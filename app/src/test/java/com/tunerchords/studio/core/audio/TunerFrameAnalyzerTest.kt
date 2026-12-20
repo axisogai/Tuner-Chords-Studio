@@ -1,0 +1,38 @@
+package com.tunerchords.studio.core.audio
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.sin
+
+class TunerFrameAnalyzerTest {
+    @Test
+    fun mapsCapturedPcmFrameToMusicalNote() {
+        val pcm = pcmSineWave(440.0)
+        val reading = TunerFrameAnalyzer().analyze(pcm, SAMPLE_RATE)
+
+        assertNotNull(reading)
+        assertEquals("A", reading!!.noteName)
+        assertEquals(4, reading.octave)
+        assertEquals(440.0, reading.frequencyHz, 0.5)
+        assertEquals(0.0, reading.cents, 2.0)
+    }
+
+    @Test
+    fun silenceDoesNotProducePitchReading() {
+        assertNull(TunerFrameAnalyzer().analyze(ShortArray(FRAME_SIZE), SAMPLE_RATE))
+    }
+
+    private fun pcmSineWave(frequencyHz: Double): ShortArray =
+        ShortArray(FRAME_SIZE) { index ->
+            val sample = 0.6 * sin(2.0 * PI * frequencyHz * index / SAMPLE_RATE)
+            (sample * Short.MAX_VALUE).toInt().toShort()
+        }
+
+    private companion object {
+        const val SAMPLE_RATE = 48_000
+        const val FRAME_SIZE = 4096
+    }
+}
