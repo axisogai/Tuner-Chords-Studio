@@ -1,8 +1,12 @@
 package com.tunerchords.studio
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,13 +21,20 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.tunerchords.studio.core.audio.TunerController
+import com.tunerchords.studio.core.audio.TunerReading
 
 private enum class AppDestination(
     val label: String,
@@ -76,10 +87,7 @@ private fun TunerChordsApp() {
                     onOpenTuner = { destination = AppDestination.TUNER },
                     onOpenChords = { destination = AppDestination.CHORDS }
                 )
-                AppDestination.TUNER -> ModulePlaceholder(
-                    title = "Afinador",
-                    description = "Afinador cromático e estroboscópico. A captura de áudio e a calibração serão integradas nesta etapa."
-                )
+                AppDestination.TUNER -> TunerScreen()
                 AppDestination.CHORDS -> ModulePlaceholder(
                     title = "Dicionário de acordes",
                     description = "Busca por nome, fundamental ou fórmula, com diagramas gerados a partir das digitações."
@@ -94,6 +102,115 @@ private fun TunerChordsApp() {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun TunerScreen() {
+    val context = LocalContext.current
+    val readingState = remember { mutableStateOf<TunerReading?>(null) }
+    var status by rememberSaveable { mutableStateOf("Pronto para afinar") }
+    var isRunning by rememberSaveable { mutableStateOf(false) }
+
+    val controller = remember(context) {
+        TunerController(
+            context = context,
+            onReading = { readingState.value = it },
+            onError = { message ->
+                isRunning = false
+                status = message
+            }
+        )
+    }
+    val currentController by rememberUpdatedState(controller)
+
+    fun beginCapture() {
+        try {
+            controller.start()
+            isRunning = true
+            status = "Ouvindo… toque uma corda"
+        } catch (error: Throwable) {
+            isRunning = false
+            status = error.message ?: "Não foi possível iniciar o microfone."
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) beginCapture()
+        else status = "Permissão do microfone negada. Autorize para usar o afinador."
+    }
+
+    DisposableEffect(controller) {
+        onDispose {
+            currentController.close()
+        }
+    }
+
+    val reading = readingState.value
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(PaddingValues(24.dp)),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("Afinador cromático", style = MaterialTheme.typography.headlineMedium)
+        Text(status, style = MaterialTheme.typography.bodyMedium)
+
+        Text(
+            text = reading?.let { it.noteName + it.octave } ?: "—",
+            style = MaterialTheme.typography.displayLarge
+        )
+        Text(
+            text = reading?.let { "%.2f Hz".format(it.frequencyHz) } ?: "Aguardando som",
+            style = MaterialTheme.typography.titleLarge
+        )
+        Text(
+            text = reading?.let {
+                val direction = when {
+                    it.cents > 0.5 -> "acima"
+                    it.cents < -0.5 -> "abaixo"
+                    else -> "afinado"
+                }
+                "%+.1f cents · %s".format(it.cents, direction)
+            } ?: "Toque uma corda perto do microfone",
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(
+            text = reading?.let {
+                "Estabilidade: ${(it.confidence * 100).toInt()}%  ·  Sinal: %.0f dBFS".format(it.signalLevelDbfs)
+            } ?: "A referência inicial é A4 = 440 Hz",
+            style = MaterialTheme.typography.bodySmall
+        )
+
+        Button(
+            onClick = {
+                if (isRunning) {
+                    controller.stop()
+                    isRunning = false
+                    status = "Afinador pausado"
+                } else if (
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.RECORD_AUDIO
+                    ) == PackageManager.PERMISSION_GRANTED
+                ) {
+                    beginCapture()
+                } else {
+                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (isRunning) "Parar afinador" else "Iniciar afinador")
+        }
+
+        Text(
+            "Dica: toque uma corda por vez e reduza o ruído ao redor para obter uma leitura mais estável.",
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }
 
