@@ -83,6 +83,7 @@ class AudioRecordCapture(
         }
 
         val running = AtomicBoolean(true)
+        val closed = AtomicBoolean(false)
         val worker = Thread({
             Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
             val buffer = ShortArray(frameSizeSamples)
@@ -111,7 +112,8 @@ class AudioRecordCapture(
         }
 
         return AudioCaptureSession {
-            if (running.getAndSet(false)) {
+            if (closed.compareAndSet(false, true)) {
+                running.set(false)
                 runCatching { recorder.stop() }
                 worker.interrupt()
                 runCatching { worker.join(750) }
