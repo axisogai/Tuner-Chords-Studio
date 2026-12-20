@@ -182,7 +182,7 @@ private fun TunerScreen() {
         )
         Text(
             text = reading?.let {
-                "Estabilidade: ${(it.confidence * 100).toInt()}%  ·  Sinal: %.0f dBFS".format(it.signalLevelDbfs)
+                "Estabilidade: ${(it.confidence * 100).toInt()}%%  ·  Sinal: %.0f dBFS".format(it.signalLevelDbfs)
             } ?: "A referência inicial é A4 = 440 Hz",
             style = MaterialTheme.typography.bodySmall
         )
