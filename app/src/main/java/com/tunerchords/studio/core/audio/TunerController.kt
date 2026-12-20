@@ -21,18 +21,22 @@ class TunerController(
         Thread(runnable, "TunerPitchAnalysis").apply { isDaemon = true }
     }
     private val processingFrame = AtomicBoolean(false)
+    private val firstFrameLogged = AtomicBoolean(false)
     private var session: AudioCaptureSession? = null
     private var closed = false
 
     @Synchronized
     fun start() {
         AppDiagnostics.record("tuner", "Start requested")
+        firstFrameLogged.set(false)
         check(!closed) { "Tuner controller is already closed." }
         if (session != null) return
 
         session = capture.start(
             onFrame = { samples ->
-                AppDiagnostics.record("audio", "Frame received: ${samples.size} samples")
+                if (firstFrameLogged.compareAndSet(false, true)) {
+                    AppDiagnostics.record("audio", "First frame received: ${samples.size} samples")
+                }
                 if (processingFrame.compareAndSet(false, true)) {
                     runCatching {
                         worker.execute {
