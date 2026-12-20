@@ -31,7 +31,23 @@ class TunerFrameAnalyzer(
         val frame = PcmFrameProcessor.process(pcm)
         if (frame.rmsDbfs < minimumSignalLevelDbfs) return null
 
-        val estimate = detector.detect(frame.samples, sampleRateHz) ?: return null
+        // 48 kHz capture is reduced to 24 kHz before YIN. A pairwise averaging
+        // low-pass step preserves guitar fundamentals while cutting the detector's
+        // quadratic workload by roughly four times on mobile CPUs.
+        val analysisSamples: FloatArray
+        val analysisSampleRate: Int
+        if (sampleRateHz > 24_000 && frame.samples.size >= 128) {
+            val outputSize = frame.samples.size / 2
+            analysisSamples = FloatArray(outputSize) { index ->
+                (frame.samples[index * 2] + frame.samples[index * 2 + 1]) * 0.5f
+            }
+            analysisSampleRate = sampleRateHz / 2
+        } else {
+            analysisSamples = frame.samples
+            analysisSampleRate = sampleRateHz
+        }
+
+        val estimate = detector.detect(analysisSamples, analysisSampleRate) ?: return null
         val pitch = PitchMath.pitchForFrequency(estimate.frequencyHz, referenceA4Hz)
 
         return TunerReading(
