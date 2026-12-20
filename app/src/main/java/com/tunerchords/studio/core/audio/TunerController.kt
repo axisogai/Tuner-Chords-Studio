@@ -1,6 +1,7 @@
 package com.tunerchords.studio.core.audio
 
 import android.content.Context
+import com.tunerchords.studio.AppDiagnostics
 import android.os.Handler
 import android.os.Looper
 import java.io.Closeable
@@ -25,11 +26,13 @@ class TunerController(
 
     @Synchronized
     fun start() {
+        AppDiagnostics.record("tuner", "Start requested")
         check(!closed) { "Tuner controller is already closed." }
         if (session != null) return
 
         session = capture.start(
             onFrame = { samples ->
+                AppDiagnostics.record("audio", "Frame received: ${samples.size} samples")
                 if (processingFrame.compareAndSet(false, true)) {
                     runCatching {
                         worker.execute {
@@ -37,6 +40,7 @@ class TunerController(
                                 val reading = analyzer.analyze(samples, 48_000)
                                 mainHandler.post { onReading(reading) }
                             } catch (error: Throwable) {
+                                AppDiagnostics.record("analysis-error", error.stackTraceToString())
                                 mainHandler.post {
                                     stop()
                                     onError(error.message ?: "Pitch analysis failed.")
@@ -54,6 +58,7 @@ class TunerController(
                 }
             },
             onError = { error ->
+                AppDiagnostics.record("capture-error", error.stackTraceToString())
                 mainHandler.post {
                     stop()
                     onError(error.message ?: "Microphone capture failed.")
@@ -64,6 +69,7 @@ class TunerController(
 
     @Synchronized
     fun stop() {
+        AppDiagnostics.record("tuner", "Stop requested")
         session?.close()
         session = null
         mainHandler.post { onReading(null) }
