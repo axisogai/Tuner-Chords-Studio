@@ -1,0 +1,17 @@
+# Tuner & Chords Studio
+
+Aplicativo Android nativo para afinação e consulta de acordes, com funcionamento offline como prioridade.
+
+- Linguagem: Kotlin
+- Interface: Jetpack Compose + Material 3
+- Android mínimo: Android 10 (API 29)
+- Pacote: `com.tunerchords.studio`
+
+## Módulos
+Início, Afinador, Acordes, Favoritos e Configurações. Músicas e cifras ficam para uma versão futura.
+
+## Documentação
+- [Escopo funcional](docs/PRODUCT_SCOPE.md)
+- [Arquitetura](docs/ARCHITECTURE.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Decisões](docs/DECISIONS.md)
