@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.tunerchords.studio"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.tunerchords.studio"
