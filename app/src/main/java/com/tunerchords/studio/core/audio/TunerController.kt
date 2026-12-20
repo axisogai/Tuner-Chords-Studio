@@ -38,6 +38,7 @@ class TunerController(
                                 mainHandler.post { onReading(reading) }
                             } catch (error: Throwable) {
                                 mainHandler.post {
+                                    stop()
                                     onError(error.message ?: "Pitch analysis failed.")
                                 }
                             } finally {
