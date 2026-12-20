@@ -2,6 +2,7 @@ package com.tunerchords.studio
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.tunerchords.studio.AppDiagnostics
 import com.tunerchords.studio.core.audio.TunerController
 import com.tunerchords.studio.core.audio.TunerReading
 
@@ -207,6 +209,27 @@ private fun TunerScreen() {
             Text(if (isRunning) "Parar afinador" else "Iniciar afinador")
         }
 
+        Button(
+            onClick = {
+                val report = AppDiagnostics.read()
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, "Diagnóstico - Tuner & Chords Studio")
+                    putExtra(Intent.EXTRA_TEXT, report)
+                }
+                context.startActivity(
+                    Intent.createChooser(shareIntent, "Compartilhar diagnóstico")
+                )
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Compartilhar diagnóstico")
+        }
+
+        Text(
+            "O relatório fica salvo somente no aparelho. Compartilhe-o aqui para investigarmos falhas.",
+            style = MaterialTheme.typography.bodySmall
+        )
         Text(
             "Dica: toque uma corda por vez e reduza o ruído ao redor para obter uma leitura mais estável.",
             style = MaterialTheme.typography.bodySmall
