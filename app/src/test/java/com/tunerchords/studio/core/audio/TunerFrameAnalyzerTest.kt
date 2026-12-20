@@ -21,6 +21,16 @@ class TunerFrameAnalyzerTest {
     }
 
     @Test
+    fun preservesLowGuitarEAfterMobileOptimizedDownsampling() {
+        val reading = TunerFrameAnalyzer().analyze(pcmSineWave(82.4069), SAMPLE_RATE)
+
+        assertNotNull(reading)
+        assertEquals(82.4069, reading!!.frequencyHz, 1.0)
+        assertEquals("E", reading.noteName)
+        assertEquals(2, reading.octave)
+    }
+
+    @Test
     fun silenceDoesNotProducePitchReading() {
         assertNull(TunerFrameAnalyzer().analyze(ShortArray(FRAME_SIZE), SAMPLE_RATE))
     }
