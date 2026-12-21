@@ -34,7 +34,7 @@ class ChordFingeringGeneratorTest {
             "D",
             formula
         )
-        val allowed = formula.semitoneOffsets.map { it % 12 }.toSet()
+        val allowed = formula.semitoneOffsets.map { (2 + it) % 12 }.toSet()
         assertTrue(shapes.isNotEmpty())
         shapes.forEach { shape ->
             assertTrue(shape.coveredPitchClasses.all { it in allowed })
