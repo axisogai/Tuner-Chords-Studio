@@ -298,7 +298,6 @@ private fun ChordDiagram(
                 val label = stringLabels.getOrNull(stringIndex).orEmpty()
                 if (label.isNotBlank()) native.drawText(label, x, 14f, labelPaint)
             }
-            native.drawText("Cordas (grave → agudo)", (left + right) / 2f, 31f, labelPaint)
             for (fretLine in 0..4) {
                 val y = top + fretLine * fretGap
                 drawLine(color = gridColor, start = Offset(left, y), end = Offset(right, y),
@@ -381,6 +380,11 @@ private fun SelectedChordFingerings(
                                 style = MaterialTheme.typography.labelLarge
                             )
                             ChordDiagram(fingering, stringLabels)
+                            Text(
+                                "Cordas identificadas da mais grave à mais aguda. Os números à esquerda indicam as casas; cada linha horizontal é um traste. A linha superior mais grossa representa a pestana.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             Text(fingering.fretNotation, style = MaterialTheme.typography.titleLarge)
                             Text(
                                 fingering.sourceLabel,
