@@ -26,7 +26,8 @@ Desenvolvimento incremental, mantendo cada etapa compilável e testável.
 - [x] Exibição de nota, oitava, Hz, cents e nível do sinal.
 - [x] Referência A4 configurável entre 430 e 450 Hz, em passos de 1 Hz, com persistência e restauração em 440 Hz.
 - [x] Teste sintético de calibração personalizada A4.
-- [ ] Seleção automática/manual da corda mais provável conforme instrumento e afinação.
+- [x] Identificação automática da corda solta mais próxima, considerando instrumento, afinação e referência A4; indicação do número da corda e desvio em cents.
+- [ ] Seleção manual da corda para afinação assistida e acompanhamento da corda escolhida.
 - [ ] Validação de precisão, latência e estabilidade em diferentes aparelhos e instrumentos.
 
 ## Etapa 3 — Afinador estroboscópico
