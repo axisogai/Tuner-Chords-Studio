@@ -70,6 +70,27 @@ object TuningCatalog {
         "guitar-7-standard", "guitar-7", "Padrão (B E A D G B E)",
         pitches("B" to 1, "E" to 2, "A" to 2, "D" to 3, "G" to 3, "B" to 3, "E" to 4)
     )
+    val guitar7DropA = TuningDefinition(
+        "guitar-7-drop-a", "guitar-7", "Drop A",
+        pitches("A" to 1, "E" to 2, "A" to 2, "D" to 3, "G" to 3, "B" to 3, "E" to 4)
+    )
+    val guitar7DropGSharp = TuningDefinition(
+        "guitar-7-drop-g-sharp", "guitar-7", "Drop G# / Ab",
+        pitches("G♯" to 1, "D♯" to 2, "G♯" to 2, "C♯" to 3, "F♯" to 3, "A♯" to 3, "D♯" to 4),
+        displayNoteNames = listOf("G#", "D#", "G#", "C#", "F#", "A#", "D#")
+    )
+    val guitar7AStandard = TuningDefinition(
+        "guitar-7-a-standard", "guitar-7", "A Standard (um tom abaixo)",
+        pitches("A" to 1, "D" to 2, "G" to 2, "C" to 3, "F" to 3, "A" to 3, "D" to 4)
+    )
+    val guitar7DropG = TuningDefinition(
+        "guitar-7-drop-g", "guitar-7", "Drop G",
+        pitches("G" to 1, "D" to 2, "G" to 2, "C" to 3, "F" to 3, "A" to 3, "D" to 4)
+    )
+    val guitar7AllFourths = TuningDefinition(
+        "guitar-7-all-fourths", "guitar-7", "Em quartas (All Fourths)",
+        pitches("B" to 1, "E" to 2, "A" to 2, "D" to 3, "G" to 3, "C" to 4, "F" to 4)
+    )
     val guitar8Standard = TuningDefinition(
         "guitar-8-standard", "guitar-8", "Padrão (F# B E A D G B E)",
         pitches("F♯" to 1, "B" to 1, "E" to 2, "A" to 2, "D" to 3, "G" to 3, "B" to 3, "E" to 4)
@@ -93,7 +114,8 @@ object TuningCatalog {
     val all = listOf(
         guitar6Standard, guitar6EbStandard, guitar6DropD, guitar6DStandard,
         guitar6DropC, guitar6OpenG, guitar6OpenD, guitar6Dadgad,
-        guitar7Standard, guitar8Standard, guitar12Standard,
+        guitar7Standard, guitar7DropA, guitar7DropGSharp, guitar7AStandard,
+        guitar7DropG, guitar7AllFourths, guitar8Standard, guitar12Standard,
         ukuleleHighG, ukuleleLowG
     )
 
