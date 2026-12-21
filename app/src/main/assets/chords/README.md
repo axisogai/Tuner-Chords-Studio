@@ -30,4 +30,4 @@ Fretwork positions are stored as absolute fret numbers and are validated separat
 
 ### Current app coverage
 
-The bundled Fretwork file contains 373 shapes across 219 chord records. The app's current 25-formula catalog matches 156 of those records (294 shapes). The remaining 63 records / 79 shapes stay bundled but are not shown until their chord formulas are added to the app catalog.
+The bundled Fretwork file contains 373 shapes across 219 chord records. Compound chord degrees (9, 11 and 13) are matched by pitch class, so the app's current 25-formula catalog can use 192 records (331 shapes). The remaining 27 records (42 shapes) are power chords, suspended dominant sevenths, and slash-chord inversions that do not yet have matching catalog entries.

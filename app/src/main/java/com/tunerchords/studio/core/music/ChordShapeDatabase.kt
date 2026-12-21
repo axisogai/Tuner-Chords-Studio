@@ -8,6 +8,13 @@ import com.tunerchords.studio.core.instruments.InstrumentFamily
 import com.tunerchords.studio.core.instruments.StringPitch
 import com.tunerchords.studio.core.instruments.TuningDefinition
 
+/** Fretwork stores interval classes (0..11); chord formulas may use compound degrees (9, 11, 13). */
+internal fun matchesFretworkIntervals(chordIntervals: List<Int>, formula: ChordFormula): Boolean {
+    val sourcePitchClasses = chordIntervals.map { it % 12 }.toSet()
+    val formulaPitchClasses = formula.semitoneOffsets.map { it % 12 }.toSet()
+    return sourcePitchClasses == formulaPitchClasses
+}
+
 /**
  * Bundled, offline chord voicings adapted from tombatossals/chords-db (MIT).
  * Database diagrams are used only when their standard tuning matches the selected
@@ -148,7 +155,7 @@ class ChordShapeDatabase private constructor(
             if (pitchClass(chord.optString("root")) != rootPc) return@flatMap emptyList()
             val intervals = chord.optJSONArray("intervals") ?: return@flatMap emptyList()
             val chordIntervals = (0 until intervals.length()).map { intervals.optInt(it, -1) }
-            if (chordIntervals != expectedIntervals) return@flatMap emptyList()
+            if (!matchesFretworkIntervals(chordIntervals, formula)) return@flatMap emptyList()
             val shapes = chord.optJSONArray("shapes") ?: return@flatMap emptyList()
 
             (0 until shapes.length()).mapNotNull { shapeIndex ->
