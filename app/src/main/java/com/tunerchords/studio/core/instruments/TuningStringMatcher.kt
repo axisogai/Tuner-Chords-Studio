@@ -23,20 +23,28 @@ object TuningStringMatcher {
         frequencyHz: Double,
         tuning: TuningDefinition,
         referenceA4Hz: Double = 440.0,
-        maximumDistanceCents: Double = 50.0
+        maximumDistanceCents: Double = 50.0,
+        physicalStringNumber: Int? = null
     ): TuningStringMatch? {
         if (!frequencyHz.isFinite() || frequencyHz <= 0.0) return null
         require(referenceA4Hz.isFinite() && referenceA4Hz > 0.0)
         require(maximumDistanceCents >= 0.0)
+        if (physicalStringNumber != null && physicalStringNumber !in 1..tuning.physicalStringPitches.size) {
+            return null
+        }
 
         return tuning.physicalStringPitches.mapIndexedNotNull { index, pitch ->
+            val currentStringNumber = tuning.physicalStringPitches.size - index
+            if (physicalStringNumber != null && currentStringNumber != physicalStringNumber) {
+                return@mapIndexedNotNull null
+            }
             val noteIndex = noteIndices[pitch.noteName] ?: return@mapIndexedNotNull null
             val midi = (pitch.octave + 1) * 12 + noteIndex
             val targetHz = referenceA4Hz * 2.0.pow((midi - 69) / 12.0)
             val cents = 1200.0 * ln(frequencyHz / targetHz) / ln(2.0)
             if (abs(cents) > maximumDistanceCents) return@mapIndexedNotNull null
             TuningStringMatch(
-                physicalStringNumber = tuning.physicalStringPitches.size - index,
+                physicalStringNumber = currentStringNumber,
                 noteName = pitch.noteName,
                 octave = pitch.octave,
                 targetFrequencyHz = targetHz,
