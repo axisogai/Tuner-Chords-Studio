@@ -28,7 +28,6 @@ data class ChordFormula(
     init {
         require(id.isNotBlank())
         require(name.isNotBlank())
-        require(symbol.isNotBlank())
         require(intervals.isNotEmpty())
         require(intervals.first().semitones == 0)
         require(intervals.zipWithNext().all { (a, b) -> a.semitones < b.semitones })
