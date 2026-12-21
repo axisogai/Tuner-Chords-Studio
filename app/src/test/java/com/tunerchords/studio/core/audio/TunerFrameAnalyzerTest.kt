@@ -142,12 +142,36 @@ class TunerFrameAnalyzerTest {
         assertEquals(110.0, reading.frequencyHz, 1.5)
     }
 
+    @Test
+    fun detectsNoteWithNaturalPluckedStringDecay() {
+        val reading = TunerFrameAnalyzer().analyze(
+            pcmSineWaveWithNaturalDecay(frequencyHz = 110.0),
+            SAMPLE_RATE
+        )
+
+        assertNotNull(reading)
+        assertEquals("A", reading!!.noteName)
+        assertEquals(2, reading.octave)
+        assertEquals(110.0, reading.frequencyHz, 1.5)
+    }
     private fun pcmSineWave(frequencyHz: Double): ShortArray =
         ShortArray(FRAME_SIZE) { index ->
             val sample = 0.6 * sin(2.0 * PI * frequencyHz * index / SAMPLE_RATE)
             (sample * Short.MAX_VALUE).toInt().toShort()
         }
 
+    private fun pcmSineWaveWithNaturalDecay(frequencyHz: Double): ShortArray =
+        ShortArray(FRAME_SIZE) { index ->
+            val time = index.toDouble() / SAMPLE_RATE
+            val fundamental = 0.58 * kotlin.math.exp(-7.0 * time) *
+                sin(2.0 * PI * frequencyHz * time)
+            val secondHarmonic = 0.22 * kotlin.math.exp(-17.0 * time) *
+                sin(2.0 * PI * frequencyHz * 2.0 * time)
+            val thirdHarmonic = 0.07 * kotlin.math.exp(-28.0 * time) *
+                sin(2.0 * PI * frequencyHz * 3.0 * time)
+            ((fundamental + secondHarmonic + thirdHarmonic) * Short.MAX_VALUE)
+                .toInt().toShort()
+        }
     private fun pcmSineWaveWithGrowingAttack(frequencyHz: Double): ShortArray =
         ShortArray(FRAME_SIZE) { index ->
             val attackProgress = index.toDouble() / (FRAME_SIZE - 1)
