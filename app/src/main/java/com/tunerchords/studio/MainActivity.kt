@@ -37,6 +37,9 @@ import androidx.core.content.ContextCompat
 import com.tunerchords.studio.AppDiagnostics
 import com.tunerchords.studio.core.audio.TunerController
 import com.tunerchords.studio.core.audio.TunerReading
+import com.tunerchords.studio.core.instruments.InstrumentCatalog
+import com.tunerchords.studio.core.instruments.TuningCatalog
+import com.tunerchords.studio.core.instruments.TuningStringMatcher
 
 private enum class AppDestination(
     val label: String,
@@ -111,6 +114,15 @@ private fun TunerScreen() {
         context.getSharedPreferences("tuner_settings", android.content.Context.MODE_PRIVATE)
             .getFloat("reference_a4_hz", 440f).toDouble()
     }
+    val selectedTuning = remember(context) {
+        val preferences = context.getSharedPreferences("instrument_settings", android.content.Context.MODE_PRIVATE)
+        val instrumentId = preferences.getString("instrument_id", InstrumentCatalog.guitar6.id)
+        val tuningId = preferences.getString("tuning_id", TuningCatalog.guitar6Standard.id)
+        TuningCatalog.all.firstOrNull { it.id == tuningId && it.instrumentId == instrumentId }
+            ?: TuningCatalog.forInstrument(
+                InstrumentCatalog.all.firstOrNull { it.id == instrumentId } ?: InstrumentCatalog.guitar6
+            ).firstOrNull()
+    }
     val readingState = remember { mutableStateOf<TunerReading?>(null) }
     var status by rememberSaveable { mutableStateOf("Pronto para afinar") }
     var isRunning by rememberSaveable { mutableStateOf(false) }
@@ -154,6 +166,11 @@ private fun TunerScreen() {
     }
 
     val reading = readingState.value
+    val stringMatch = reading?.let { current ->
+        selectedTuning?.let {
+            TuningStringMatcher.match(current.frequencyHz, it, referenceA4Hz)
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -184,6 +201,15 @@ private fun TunerScreen() {
                 }
                 "%+.1f cents · %s".format(it.cents, direction)
             } ?: "Toque uma corda perto do microfone",
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(
+            text = when {
+                selectedTuning == null -> "Selecione instrumento e afinação nas configurações"
+                reading == null -> "Corda: aguardando leitura"
+                stringMatch == null -> "Corda: nenhuma corda solta próxima nesta afinação"
+                else -> "${stringMatch.physicalStringNumber}ª corda · ${stringMatch.noteName}${stringMatch.octave} · ${stringMatch.centsFromOpenString.let { "%+.1f".format(it) }} cents"
+            },
             style = MaterialTheme.typography.titleMedium
         )
         if (strobeMode) {
