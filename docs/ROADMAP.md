@@ -16,13 +16,14 @@ Desenvolvimento incremental, mantendo cada etapa compilável e testável.
 - [x] Headstocks configuráveis por distribuição 3+3, 4+2, 4+3, 4+4, 6+6, 5+5 e em linha.
 - [x] Validação de uma tarraxa por corda física, inclusive cursos duplos.
 - [x] Testes automatizados para compatibilidade de afinações e headstocks.
-- [ ] Seleção visual e persistência de instrumento/afinação/headstock nas configurações.
+- [x] Seleção visual e persistência de instrumento/afinação/headstock nas configurações.
 
 ## Etapa 2 — Afinador cromático
 Permissão/captura de áudio, detecção da fundamental, nota/oitava/Hz/cents, seleção automática/manual de corda e indicadores de estabilidade/qualidade. Testes sintéticos e reais.
 
 ## Etapa 3 — Afinador estroboscópico
-Movimento bidirecional proporcional ao desvio e estabilidade imóvel quando afinado.
+- [x] Modelo de movimento bidirecional proporcional ao desvio, com limite de velocidade e zona neutra.
+- [x] Alternância entre visualização cromática e estroboscópica; validar animação e legibilidade em aparelho.
 
 ## Etapa 4 — Dicionário e diagramas
 Fórmulas, catálogo, busca/filtros, digitações validadas, diagramas tradicional e braço completo, notas/oitavas no topo/base, destro/canhoto e cursos.
