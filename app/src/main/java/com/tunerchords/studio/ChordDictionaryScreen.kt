@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -33,6 +34,8 @@ import com.tunerchords.studio.core.music.ChordFormula
 import com.tunerchords.studio.core.music.ChordFormulaCatalog
 import com.tunerchords.studio.core.music.ChordFingering
 import com.tunerchords.studio.core.music.ChordFingeringGenerator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val rootNoteNames = listOf(
     "C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb",
@@ -91,17 +94,25 @@ fun ChordDictionaryScreen() {
     val formulas = remember(searchQuery) { ChordFormulaCatalog.search(searchQuery) }
     val selectedFormula = formulas.firstOrNull { it.id == selectedFormulaId }
         ?: formulas.firstOrNull()
-    val fingerings = remember(rootNote, selectedFormula?.id, instrument.id, tuning?.id) {
-        if (selectedFormula == null || tuning == null) emptyList()
-        else ChordFingeringGenerator.generate(
-            instrument = instrument,
-            tuning = tuning,
-            rootNote = rootNote,
-            formula = selectedFormula,
-            maxFret = 12,
-            maxFretSpan = 4,
-            maxResults = 8
-        )
+    val fingerings by produceState(
+        initialValue = emptyList<ChordFingering>(),
+        rootNote,
+        selectedFormula?.id,
+        instrument.id,
+        tuning?.id
+    ) {
+        value = if (selectedFormula == null || tuning == null) emptyList()
+        else withContext(Dispatchers.Default) {
+            ChordFingeringGenerator.generate(
+                instrument = instrument,
+                tuning = tuning,
+                rootNote = rootNote,
+                formula = selectedFormula,
+                maxFret = 12,
+                maxFretSpan = 4,
+                maxResults = 8
+            )
+        }
     }
 
     Column(
