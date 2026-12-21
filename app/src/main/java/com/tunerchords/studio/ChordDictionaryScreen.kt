@@ -96,7 +96,8 @@ fun ChordDictionaryScreen() {
     val tuning = instrumentAndTuning.second
     val chordDatabase by produceState<ChordShapeDatabase?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO) { ChordShapeDatabase.load(context) }
-    }\n    val loadedChordDatabase = chordDatabase
+    }
+    val loadedChordDatabase = chordDatabase
 
     var rootNote by rememberSaveable { mutableStateOf("C") }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -110,11 +111,13 @@ fun ChordDictionaryScreen() {
         rootNote,
         selectedFormula?.id,
         instrument.id,
-        tuning?.id
+        tuning?.id,
+        loadedChordDatabase
     ) {
-        value = if (selectedFormula == null || tuning == null) emptyList()
-        else withContext(Dispatchers.Default) {
-            chordDatabase.find(instrument, tuning, rootNote, selectedFormula)
+        value = if (selectedFormula == null || tuning == null || loadedChordDatabase == null) {
+            emptyList()
+        } else withContext(Dispatchers.Default) {
+            loadedChordDatabase.find(instrument, tuning, rootNote, selectedFormula)
                 ?: ChordFingeringGenerator.generate(
                     instrument = instrument,
                     tuning = tuning,
