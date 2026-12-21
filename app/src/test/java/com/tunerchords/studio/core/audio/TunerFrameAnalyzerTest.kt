@@ -129,9 +129,30 @@ class TunerFrameAnalyzerTest {
         assertNull(TunerFrameAnalyzer().analyze(transient, SAMPLE_RATE))
     }
 
+    @Test
+    fun detectsNoteWithGraduallyIncreasingAttack() {
+        val reading = TunerFrameAnalyzer().analyze(
+            pcmSineWaveWithGrowingAttack(frequencyHz = 110.0),
+            SAMPLE_RATE
+        )
+
+        assertNotNull(reading)
+        assertEquals("A", reading!!.noteName)
+        assertEquals(2, reading.octave)
+        assertEquals(110.0, reading.frequencyHz, 1.5)
+    }
+
     private fun pcmSineWave(frequencyHz: Double): ShortArray =
         ShortArray(FRAME_SIZE) { index ->
             val sample = 0.6 * sin(2.0 * PI * frequencyHz * index / SAMPLE_RATE)
+            (sample * Short.MAX_VALUE).toInt().toShort()
+        }
+
+    private fun pcmSineWaveWithGrowingAttack(frequencyHz: Double): ShortArray =
+        ShortArray(FRAME_SIZE) { index ->
+            val attackProgress = index.toDouble() / (FRAME_SIZE - 1)
+            val amplitude = 0.03 + 0.57 * attackProgress
+            val sample = amplitude * sin(2.0 * PI * frequencyHz * index / SAMPLE_RATE)
             (sample * Short.MAX_VALUE).toInt().toShort()
         }
 
