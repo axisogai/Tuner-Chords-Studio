@@ -75,11 +75,64 @@ class TunerFrameAnalyzerTest {
         assertNull(TunerFrameAnalyzer().analyze(ShortArray(FRAME_SIZE), SAMPLE_RATE))
     }
 
+
+    @Test
+    fun detectsFundamentalWhenSecondAndThirdHarmonicsAreStronger() {
+        val reading = TunerFrameAnalyzer().analyze(
+            pcmHarmonicRichSignal(fundamentalHz = 110.0),
+            SAMPLE_RATE
+        )
+
+        assertNotNull(reading)
+        assertEquals("A", reading!!.noteName)
+        assertEquals(2, reading.octave)
+        assertEquals(110.0, reading.frequencyHz, 1.0)
+    }
+
+    @Test
+    fun tracksFundamentalWithDeterministicBackgroundNoise() {
+        val reading = TunerFrameAnalyzer().analyze(
+            pcmHarmonicRichSignal(
+                fundamentalHz = 82.4069,
+                fundamentalAmplitude = 0.18,
+                secondHarmonicAmplitude = 0.42,
+                thirdHarmonicAmplitude = 0.20,
+                noiseAmplitude = 0.035
+            ),
+            SAMPLE_RATE
+        )
+
+        assertNotNull(reading)
+        assertEquals("E", reading!!.noteName)
+        assertEquals(2, reading.octave)
+        assertEquals(82.4069, reading.frequencyHz, 1.5)
+    }
+
     private fun pcmSineWave(frequencyHz: Double): ShortArray =
         ShortArray(FRAME_SIZE) { index ->
             val sample = 0.6 * sin(2.0 * PI * frequencyHz * index / SAMPLE_RATE)
             (sample * Short.MAX_VALUE).toInt().toShort()
         }
+
+
+    private fun pcmHarmonicRichSignal(
+        fundamentalHz: Double,
+        fundamentalAmplitude: Double = 0.12,
+        secondHarmonicAmplitude: Double = 0.48,
+        thirdHarmonicAmplitude: Double = 0.22,
+        noiseAmplitude: Double = 0.025
+    ): ShortArray {
+        val random = java.util.Random(1234L)
+        return ShortArray(FRAME_SIZE) { index ->
+            val time = index.toDouble() / SAMPLE_RATE
+            val signal =
+                fundamentalAmplitude * sin(2.0 * PI * fundamentalHz * time) +
+                secondHarmonicAmplitude * sin(2.0 * PI * fundamentalHz * 2.0 * time) +
+                thirdHarmonicAmplitude * sin(2.0 * PI * fundamentalHz * 3.0 * time) +
+                noiseAmplitude * (random.nextDouble() * 2.0 - 1.0)
+            (signal.coerceIn(-0.98, 0.98) * Short.MAX_VALUE).toInt().toShort()
+        }
+    }
 
     private companion object {
         const val SAMPLE_RATE = 48_000
