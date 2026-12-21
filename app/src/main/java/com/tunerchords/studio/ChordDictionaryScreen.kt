@@ -1,11 +1,14 @@
 package com.tunerchords.studio
 
+import android.content.Context
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
@@ -22,9 +25,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.tunerchords.studio.core.instruments.InstrumentCatalog
+import com.tunerchords.studio.core.instruments.TuningCatalog
 import com.tunerchords.studio.core.music.ChordFormula
 import com.tunerchords.studio.core.music.ChordFormulaCatalog
+import com.tunerchords.studio.core.music.ChordFingering
+import com.tunerchords.studio.core.music.ChordFingeringGenerator
 
 private val rootNoteNames = listOf(
     "C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb",
@@ -61,18 +69,48 @@ private fun spellChordTone(root: String, interval: com.tunerchords.studio.core.m
 
 @Composable
 fun ChordDictionaryScreen() {
+    val context = LocalContext.current
+    val instrumentAndTuning = remember(context) {
+        val preferences = context.getSharedPreferences("instrument_settings", Context.MODE_PRIVATE)
+        val instrumentId = preferences.getString("instrument_id", InstrumentCatalog.guitar6.id)
+        val tuningId = preferences.getString("tuning_id", TuningCatalog.guitar6Standard.id)
+        val instrument = InstrumentCatalog.all.firstOrNull { it.id == instrumentId }
+            ?: InstrumentCatalog.guitar6
+        val tuning = TuningCatalog.all.firstOrNull {
+            it.id == tuningId && it.instrumentId == instrument.id
+        }
+        instrument to tuning
+    }
+    val instrument = instrumentAndTuning.first
+    val tuning = instrumentAndTuning.second
+
     var rootNote by rememberSaveable { mutableStateOf("C") }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedFormulaId by rememberSaveable { mutableStateOf("maj") }
     var rootMenuExpanded by remember { mutableStateOf(false) }
     val formulas = remember(searchQuery) { ChordFormulaCatalog.search(searchQuery) }
+    val selectedFormula = formulas.firstOrNull { it.id == selectedFormulaId }
+        ?: formulas.firstOrNull()
+    val fingerings = remember(rootNote, selectedFormula?.id, instrument.id, tuning?.id) {
+        if (selectedFormula == null || tuning == null) emptyList()
+        else ChordFingeringGenerator.generate(
+            instrument = instrument,
+            tuning = tuning,
+            rootNote = rootNote,
+            formula = selectedFormula,
+            maxFret = 12,
+            maxFretSpan = 4,
+            maxResults = 8
+        )
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Dicionário de acordes", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Escolha a fundamental e pesquise por qualidade, nome ou fórmula.",
+            "Escolha a fundamental, encontre a fórmula e veja posições compatíveis com seu instrumento e afinação.",
             style = MaterialTheme.typography.bodyMedium
         )
         Row(
@@ -109,46 +147,113 @@ fun ChordDictionaryScreen() {
             )
         }
         Text(
-            "${formulas.size} fórmulas disponíveis",
+            "${formulas.size} fórmulas · ${instrument.displayName}" +
+                (tuning?.let { " · ${it.displayName}" } ?: " · afinação não cadastrada"),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             items(formulas, key = ChordFormula::id) { formula ->
-                ChordFormulaCard(rootNote, formula)
+                ChordFormulaCard(
+                    rootNote = rootNote,
+                    formula = formula,
+                    selected = formula.id == selectedFormula?.id,
+                    onClick = { selectedFormulaId = formula.id }
+                )
             }
+        }
+        if (selectedFormula != null) {
+            SelectedChordFingerings(
+                rootNote = rootNote,
+                formula = selectedFormula,
+                tuningName = tuning?.displayName,
+                instrumentName = instrument.displayName,
+                fingerings = fingerings,
+                hasTuning = tuning != null
+            )
         }
     }
 }
 
 @Composable
-private fun ChordFormulaCard(rootNote: String, formula: ChordFormula) {
+private fun ChordFormulaCard(
+    rootNote: String,
+    formula: ChordFormula,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
     val chordNotes = formula.intervals
         .map { spellChordTone(rootNote, it) }
         .distinct()
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+    ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
-                text = rootNote + formula.symbol,
+                text = rootNote + formula.symbol + if (selected) "  · selecionado" else "",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(formula.name, style = MaterialTheme.typography.titleMedium)
             Text(
                 "Intervalos: ${formula.intervals.joinToString(" · ") { it.degree }}",
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodySmall
             )
             Text(
                 "Notas: ${chordNotes.joinToString(" – ")}",
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodySmall
             )
+        }
+    }
+}
+
+@Composable
+private fun SelectedChordFingerings(
+    rootNote: String,
+    formula: ChordFormula,
+    tuningName: String?,
+    instrumentName: String,
+    fingerings: List<ChordFingering>,
+    hasTuning: Boolean
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(
+            "Digitações de $rootNote${formula.symbol}",
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(
+            if (hasTuning) "$instrumentName · $tuningName"
+            else "$instrumentName · escolha uma afinação compatível nas configurações",
+            style = MaterialTheme.typography.bodySmall
+        )
+        when {
+            !hasTuning -> Text("As digitações serão exibidas quando houver uma afinação cadastrada para este instrumento.")
+            fingerings.isEmpty() -> Text("Nenhuma posição simples encontrada até a 12ª casa. Tente outra fundamental ou fórmula.")
+            else -> {
+                Text("Casas por curso, da corda/curso mais grave para o mais agudo · x = abafado", style = MaterialTheme.typography.bodySmall)
+                fingerings.take(4).forEachIndexed { index, fingering ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                "Opção ${index + 1} · ${if (fingering.difficultyScore < 25) "Fácil" else if (fingering.difficultyScore < 45) "Intermediária" else "Avançada"}",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            Text(fingering.fretNotation, style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                "${fingering.soundingCourseCount} cursos tocados · extensão de ${fingering.fretSpan} casas",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
