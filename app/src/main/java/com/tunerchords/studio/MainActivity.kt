@@ -110,6 +110,7 @@ private fun TunerScreen() {
     val readingState = remember { mutableStateOf<TunerReading?>(null) }
     var status by rememberSaveable { mutableStateOf("Pronto para afinar") }
     var isRunning by rememberSaveable { mutableStateOf(false) }
+    var strobeMode by rememberSaveable { mutableStateOf(false) }
 
     val controller = remember(context) {
         TunerController(
@@ -155,7 +156,10 @@ private fun TunerScreen() {
         verticalArrangement = Arrangement.spacedBy(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Afinador cromático", style = MaterialTheme.typography.headlineMedium)
+        Text(if (strobeMode) "Afinador estroboscópico" else "Afinador cromático", style = MaterialTheme.typography.headlineMedium)
+        Button(onClick = { strobeMode = !strobeMode }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (strobeMode) "Usar modo cromático" else "Usar modo estroboscópico")
+        }
         Text(status, style = MaterialTheme.typography.bodyMedium)
 
         Text(
@@ -177,6 +181,21 @@ private fun TunerScreen() {
             } ?: "Toque uma corda perto do microfone",
             style = MaterialTheme.typography.titleMedium
         )
+        if (strobeMode) {
+            StrobeTunerIndicator(
+                cents = reading?.cents,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                text = when {
+                    reading == null -> "Aguardando uma nota estável"
+                    kotlin.math.abs(reading.cents) <= 0.35 -> "Estável · afinado"
+                    reading.cents > 0.0 -> "Movimento para agudo"
+                    else -> "Movimento para grave"
+                },
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
         Text(
             text = reading?.let {
                 "Estabilidade: ${(it.confidence * 100).toInt()}%%  ·  Sinal: %.0f dBFS".format(it.signalLevelDbfs)
