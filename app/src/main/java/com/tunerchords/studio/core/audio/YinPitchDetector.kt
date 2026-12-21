@@ -12,7 +12,7 @@ import kotlin.math.sqrt
  * It does not choose a guitar string; instrument/tuning matching is a separate layer.
  */
 class YinPitchDetector(
-    private val minimumFrequencyHz: Double = 45.0,
+    private val minimumFrequencyHz: Double = 25.0,
     private val maximumFrequencyHz: Double = 1200.0,
     private val threshold: Double = 0.15,
     private val minimumConfidence: Double = 0.60
