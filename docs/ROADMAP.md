@@ -11,7 +11,12 @@ Desenvolvimento incremental, mantendo cada etapa compilável e testável.
 - [ ] Identidade visual e navegação inicial.
 
 ## Etapa 1 — Instrumentos e headstocks
-Modelo de instrumentos, cursos, cordas físicas, afinações e headstocks configuráveis. Preparação para guitarra 6/7/8, violão 12 cordas, ukulele e viola caipira. Testes de consistência.
+- [x] Modelo de instrumentos, cursos e cordas físicas para guitarra 6/7/8, violão 12 cordas, ukulele e viola caipira.
+- [x] Presets iniciais de afinação para guitarra 6/7/8, violão 12 cordas e ukulele.
+- [x] Headstocks configuráveis por distribuição 3+3, 4+2, 4+3, 4+4, 6+6, 5+5 e em linha.
+- [x] Validação de uma tarraxa por corda física, inclusive cursos duplos.
+- [x] Testes automatizados para compatibilidade de afinações e headstocks.
+- [ ] Seleção visual e persistência de instrumento/afinação/headstock nas configurações.
 
 ## Etapa 2 — Afinador cromático
 Permissão/captura de áudio, detecção da fundamental, nota/oitava/Hz/cents, seleção automática/manual de corda e indicadores de estabilidade/qualidade. Testes sintéticos e reais.
