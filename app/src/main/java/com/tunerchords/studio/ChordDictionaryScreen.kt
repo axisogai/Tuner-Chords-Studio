@@ -26,9 +26,38 @@ import androidx.compose.ui.unit.dp
 import com.tunerchords.studio.core.music.ChordFormula
 import com.tunerchords.studio.core.music.ChordFormulaCatalog
 
-private val chromaticNoteNames = listOf(
-    "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"
+private val rootNoteNames = listOf(
+    "C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb",
+    "G", "G#", "Ab", "A", "A#", "Bb", "B"
 )
+
+private val naturalPitchClasses = mapOf(
+    'C' to 0, 'D' to 2, 'E' to 4, 'F' to 5, 'G' to 7, 'A' to 9, 'B' to 11
+)
+
+private val naturalLetters = "CDEFGAB"
+
+private fun spellChordTone(root: String, interval: com.tunerchords.studio.core.music.ChordInterval): String {
+    val rootLetter = root.first()
+    val rootAccidental = root.drop(1)
+    val rootPitchClass = (naturalPitchClasses.getValue(rootLetter) +
+        when (rootAccidental) { "#" -> 1; "b" -> -1; else -> 0 } + 12) % 12
+    val degreeNumber = interval.degree.filter(Char::isDigit).toInt()
+    val targetLetter = naturalLetters[(naturalLetters.indexOf(rootLetter) + degreeNumber - 1) % 7]
+    val targetNatural = naturalPitchClasses.getValue(targetLetter)
+    val targetPitchClass = (rootPitchClass + interval.semitones) % 12
+    var accidental = (targetPitchClass - targetNatural + 12) % 12
+    if (accidental > 6) accidental -= 12
+    val accidentalText = when (accidental) {
+        -2 -> "bb"
+        -1 -> "b"
+        0 -> ""
+        1 -> "#"
+        2 -> "##"
+        else -> if (accidental > 0) "#$accidental" else "b${-accidental}"
+    }
+    return "$targetLetter$accidentalText"
+}
 
 @Composable
 fun ChordDictionaryScreen() {
@@ -59,7 +88,7 @@ fun ChordDictionaryScreen() {
                     expanded = rootMenuExpanded,
                     onDismissRequest = { rootMenuExpanded = false }
                 ) {
-                    chromaticNoteNames.forEach { note ->
+                    rootNoteNames.forEach { note ->
                         DropdownMenuItem(
                             text = { Text(note) },
                             onClick = {
@@ -97,9 +126,8 @@ fun ChordDictionaryScreen() {
 
 @Composable
 private fun ChordFormulaCard(rootNote: String, formula: ChordFormula) {
-    val rootIndex = chromaticNoteNames.indexOf(rootNote).coerceAtLeast(0)
-    val chordNotes = formula.semitoneOffsets
-        .map { chromaticNoteNames[(rootIndex + it) % 12] }
+    val chordNotes = formula.intervals
+        .map { spellChordTone(rootNote, it) }
         .distinct()
 
     Card(modifier = Modifier.fillMaxWidth()) {
