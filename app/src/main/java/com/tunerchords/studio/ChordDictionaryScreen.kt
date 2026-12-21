@@ -267,22 +267,24 @@ private fun ChordDiagram(
             val count = fingering.courses.size
             if (count < 2) return@Canvas
             // Traditional chord-box orientation: strings run vertically and frets horizontally.
-            val left = 42f
-            val right = size.width - 14f
-            val top = 58f
-            val bottom = size.height - 16f
+            val unit = size.minDimension
+            val left = size.width * 0.18f
+            val right = size.width * 0.94f
+            val top = size.height * 0.22f
+            val bottom = size.height * 0.94f
+            val textSize = unit * 0.055f
             val stringGap = (right - left) / (count - 1)
             val fretGap = (bottom - top) / 4f
             val native = drawContext.canvas.nativeCanvas
             val labelPaint = NativePaint(NativePaint.ANTI_ALIAS_FLAG).apply {
                 color = ink.toArgb()
-                textSize = 13f
+                textSize = textSize
                 textAlign = NativePaint.Align.CENTER
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
             val fretPaint = NativePaint(NativePaint.ANTI_ALIAS_FLAG).apply {
                 color = ink.toArgb()
-                textSize = 12f
+                textSize = textSize * 0.92f
                 textAlign = NativePaint.Align.RIGHT
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
             }
@@ -296,22 +298,22 @@ private fun ChordDiagram(
             for (stringIndex in 0 until count) {
                 val x = left + stringIndex * stringGap
                 val label = stringLabels.getOrNull(stringIndex).orEmpty()
-                if (label.isNotBlank()) native.drawText(label, x, 14f, labelPaint)
+                if (label.isNotBlank()) native.drawText(label, x, size.height * 0.075f, labelPaint)
             }
             for (fretLine in 0..4) {
                 val y = top + fretLine * fretGap
                 drawLine(color = gridColor, start = Offset(left, y), end = Offset(right, y),
-                    strokeWidth = if (fretLine == 0 && fingering.baseFret == 1) 5f else 1.7f)
+                    strokeWidth = if (fretLine == 0 && fingering.baseFret == 1) unit * 0.018f else unit * 0.006f)
             }
             for (stringIndex in 0 until count) {
                 val x = left + stringIndex * stringGap
                 drawLine(color = gridColor, start = Offset(x, top), end = Offset(x, bottom),
-                    strokeWidth = if (stringIndex == 0 || stringIndex == count - 1) 2.2f else 1.5f)
+                    strokeWidth = if (stringIndex == 0 || stringIndex == count - 1) unit * 0.009f else unit * 0.006f)
             }
             // Fret numbers identify the spaces between horizontal fret bars.
             for (fretOffset in 0 until 4) {
                 val y = top + (fretOffset + 0.5f) * fretGap + 4f
-                native.drawText((fingering.baseFret + fretOffset).toString(), left - 9f, y, fretPaint)
+                native.drawText((fingering.baseFret + fretOffset).toString(), left - unit * 0.035f, y, fretPaint)
             }
             native.drawText(if (fingering.baseFret == 1) "P" else fingering.baseFret.toString() + "ª",
                 left - 9f, top - 8f, fretPaint)
@@ -325,19 +327,19 @@ private fun ChordDiagram(
                     val lastX = left + group.maxOf { it.first } * stringGap
                     val y = top + (key.first - fingering.baseFret + 0.5f) * fretGap
                     drawLine(color = accent, start = Offset(firstX, y), end = Offset(lastX, y),
-                        strokeWidth = 17f, cap = StrokeCap.Round)
-                    native.drawText(key.second.toString(), (firstX + lastX) / 2f, y + 4f, numberPaint)
+                        strokeWidth = unit * 0.063f, cap = StrokeCap.Round)
+                    native.drawText(key.second.toString(), (firstX + lastX) / 2f, y + textSize * 0.32f, numberPaint)
                 }
             }
             fingering.courses.forEachIndexed { index, course ->
                 val x = left + index * stringGap
                 when {
-                    course.fret == null -> native.drawText("×", x, top - 8f, labelPaint)
+                    course.fret == null -> native.drawText("×", x, top - textSize * 0.5f, labelPaint)
                     course.fret == 0 -> native.drawText("○", x, top - 8f, labelPaint)
                     else -> {
                         val y = top + (course.fret - fingering.baseFret + 0.5f) * fretGap
                         if (y >= top && y <= bottom) {
-                            drawCircle(color = accent, radius = 10f, center = Offset(x, y))
+                            drawCircle(color = accent, radius = unit * 0.037f, center = Offset(x, y))
                             if (course.fingerNumber > 0 && course.fingerNumber !in fingering.barres)
                                 native.drawText(course.fingerNumber.toString(), x, y + 4f, numberPaint)
                         }
