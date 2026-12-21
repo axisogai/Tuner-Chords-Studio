@@ -98,10 +98,7 @@ private fun TunerChordsApp() {
                     title = "Favoritos",
                     description = "Seus acordes, posições e afinações favoritos ficarão disponíveis offline."
                 )
-                AppDestination.SETTINGS -> ModulePlaceholder(
-                    title = "Configurações",
-                    description = "Instrumento, afinação, referência A4, headstock, diagramas e preferências do aplicativo."
-                )
+                AppDestination.SETTINGS -> SettingsScreen()
             }
         }
     }
