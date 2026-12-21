@@ -1,7 +1,8 @@
 package com.tunerchords.studio.core.music
 
 import android.content.Context
-import org.json.JSONObject\nimport org.json.JSONArray
+import org.json.JSONObject
+import org.json.JSONArray
 import com.tunerchords.studio.core.instruments.InstrumentDefinition
 import com.tunerchords.studio.core.instruments.InstrumentFamily
 import com.tunerchords.studio.core.instruments.StringPitch
@@ -14,7 +15,8 @@ import com.tunerchords.studio.core.instruments.TuningDefinition
  */
 class ChordShapeDatabase private constructor(
     private val guitar: JSONObject,
-    private val ukulele: JSONObject
+    private val ukulele: JSONObject,
+    private val fretwork: JSONArray
 ) {
     fun find(
         instrument: InstrumentDefinition,
@@ -29,7 +31,7 @@ class ChordShapeDatabase private constructor(
         val document = when (instrument.family) {
             InstrumentFamily.GUITAR -> guitar
             InstrumentFamily.UKULELE -> ukulele
-            InstrumentFamily.VIOLA_CAIPIRA -> return curated.ifEmpty { null }
+            InstrumentFamily.VIOLA_CAIPIRA -> return curated.takeIf { it.isNotEmpty() }
         }
         if (!isTuningCompatible(document, instrument, tuning)) {
             return curated.ifEmpty { null }
@@ -304,7 +306,8 @@ class ChordShapeDatabase private constructor(
                 .bufferedReader().use { it.readText() }
             return ChordShapeDatabase(
                 guitar = JSONObject(readAsset("guitar.json")),
-                ukulele = JSONObject(readAsset("ukulele.json"))
+                ukulele = JSONObject(readAsset("ukulele.json")),
+                fretwork = JSONArray(readAsset("fretwork-guitar.json"))
             )
         }
     }
