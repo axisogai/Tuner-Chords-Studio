@@ -13,6 +13,37 @@ class InstrumentConfigurationTest {
         }
     }
 
+
+    @Test
+    fun sixStringGuitarIncludesTheRequestedEightTuningsWithCorrectNotes() {
+        val tunings = TuningCatalog.forInstrument(InstrumentCatalog.guitar6)
+        assertEquals(8, tunings.size)
+        assertEquals(
+            listOf("E", "A", "D", "G", "B", "E"),
+            TuningCatalog.guitar6Standard.physicalStringPitches.map { it.noteName }
+        )
+        assertEquals(
+            listOf("Eb", "Ab", "Db", "Gb", "Bb", "Eb"),
+            TuningCatalog.guitar6EbStandard.displayNoteNames
+        )
+        assertEquals(
+            listOf("C", "G", "C", "F", "A", "D"),
+            TuningCatalog.guitar6DropC.physicalStringPitches.map { it.noteName }
+        )
+        assertEquals(
+            listOf("D", "G", "D", "G", "B", "D"),
+            TuningCatalog.guitar6OpenG.physicalStringPitches.map { it.noteName }
+        )
+        assertEquals(
+            listOf("D", "A", "D", "F♯", "A", "D"),
+            TuningCatalog.guitar6OpenD.physicalStringPitches.map { it.noteName }
+        )
+        assertEquals(
+            listOf("D", "A", "D", "G", "A", "D"),
+            TuningCatalog.guitar6Dadgad.physicalStringPitches.map { it.noteName }
+        )
+    }
+
     @Test
     fun twelveStringTuningPreservesOctaveAndUnisonPairs() {
         val pitches = TuningCatalog.guitar12Standard.physicalStringPitches
