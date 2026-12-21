@@ -31,6 +31,17 @@ class TunerFrameAnalyzerTest {
     }
 
     @Test
+    fun appliesCustomA4ReferenceFrequency() {
+        val reading = TunerFrameAnalyzer(referenceA4Hz = 432.0)
+            .analyze(pcmSineWave(432.0), SAMPLE_RATE)
+
+        assertNotNull(reading)
+        assertEquals("A", reading!!.noteName)
+        assertEquals(4, reading.octave)
+        assertEquals(0.0, reading.cents, 2.0)
+    }
+
+    @Test
     fun silenceDoesNotProducePitchReading() {
         assertNull(TunerFrameAnalyzer().analyze(ShortArray(FRAME_SIZE), SAMPLE_RATE))
     }
