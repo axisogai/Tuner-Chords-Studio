@@ -34,7 +34,7 @@ object TuningCatalog {
         values.map { (note, octave) -> StringPitch(note, octave) }
 
     val guitar6Standard = TuningDefinition(
-        "guitar-6-standard", "guitar-6", "Padrão (E A D G B E)",
+        "guitar-6-standard", "guitar-6", "Standard (E padrão)",
         pitches("E" to 2, "A" to 2, "D" to 3, "G" to 3, "B" to 3, "E" to 4)
     )
     val guitar6DropD = TuningDefinition(
@@ -42,7 +42,7 @@ object TuningCatalog {
         pitches("D" to 2, "A" to 2, "D" to 3, "G" to 3, "B" to 3, "E" to 4)
     )
     val guitar6DStandard = TuningDefinition(
-        "guitar-6-d-standard", "guitar-6", "Ré padrão",
+        "guitar-6-d-standard", "guitar-6", "D padrão",
         pitches("D" to 2, "G" to 2, "C" to 3, "F" to 3, "A" to 3, "D" to 4)
     )
     val guitar6EbStandard = TuningDefinition(
