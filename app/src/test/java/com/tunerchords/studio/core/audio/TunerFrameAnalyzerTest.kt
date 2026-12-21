@@ -108,6 +108,27 @@ class TunerFrameAnalyzerTest {
         assertEquals(82.4069, reading.frequencyHz, 1.5)
     }
 
+
+    @Test
+    fun randomBackgroundNoiseDoesNotProduceFalsePitch() {
+        val random = java.util.Random(9876L)
+        val noise = ShortArray(FRAME_SIZE) {
+            (random.nextDouble() * 2.0 * 0.025 * Short.MAX_VALUE).toInt()
+                .minus((0.025 * Short.MAX_VALUE).toInt())
+                .toShort()
+        }
+
+        assertNull(TunerFrameAnalyzer().analyze(noise, SAMPLE_RATE))
+    }
+
+    @Test
+    fun isolatedTransientDoesNotProduceFalsePitch() {
+        val transient = ShortArray(FRAME_SIZE)
+        transient[FRAME_SIZE / 3] = (0.9 * Short.MAX_VALUE).toInt().toShort()
+
+        assertNull(TunerFrameAnalyzer().analyze(transient, SAMPLE_RATE))
+    }
+
     private fun pcmSineWave(frequencyHz: Double): ShortArray =
         ShortArray(FRAME_SIZE) { index ->
             val sample = 0.6 * sin(2.0 * PI * frequencyHz * index / SAMPLE_RATE)
