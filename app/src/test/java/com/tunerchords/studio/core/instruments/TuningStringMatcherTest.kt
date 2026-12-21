@@ -35,7 +35,7 @@ class TuningStringMatcherTest {
     @Test
     fun respectsCustomReferenceFrequency() {
         val match = TuningStringMatcher.match(
-            frequencyHz = 432.0 * kotlin.math.pow(2.0, (64 - 69) / 12.0),
+            frequencyHz = 323.63,
             tuning = TuningCatalog.guitar6Standard,
             referenceA4Hz = 432.0
         )
