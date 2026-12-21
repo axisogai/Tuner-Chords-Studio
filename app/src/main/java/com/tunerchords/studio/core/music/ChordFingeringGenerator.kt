@@ -36,9 +36,23 @@ object ChordFingeringGenerator {
         "A♭" to 8, "A" to 9, "A♯" to 10, "B♭" to 10, "B" to 11
     )
 
+    private fun normalizeNoteName(note: String): String {
+        val trimmed = note.trim()
+        if (trimmed.isEmpty()) return trimmed
+        return when {
+            trimmed.length == 1 -> trimmed
+            trimmed[1] == '#' -> trimmed[0] + "♯" + trimmed.drop(2)
+            trimmed[1] == 'b' -> trimmed[0] + "♭" + trimmed.drop(2)
+            else -> trimmed
+        }
+    }
+
     private fun pitchClass(pitch: StringPitch): Int =
-        pitchClassByName[pitch.noteName]
+        pitchClassByName[normalizeNoteName(pitch.noteName)]
             ?: error("Unsupported pitch name: ${pitch.noteName}")
+
+    private fun rootPitchClass(rootNote: String): Int =
+        pitchClassByName[normalizeNoteName(rootNote)] ?: return -1
 
     private data class CourseOption(
         val fret: Int?,
@@ -62,7 +76,8 @@ object ChordFingeringGenerator {
             tuning.physicalStringPitches.size != instrument.physicalStringCount
         ) return emptyList()
 
-        val rootPc = pitchClassByName[rootNote] ?: return emptyList()
+        val rootPc = rootPitchClass(rootNote)
+        if (rootPc !in 0..11) return emptyList()
         val chordPcs = formula.intervals.map { (rootPc + it.semitones) % 12 }.toSet()
         val requiredPcs = if (formula.intervals.size <= 4) {
             chordPcs
