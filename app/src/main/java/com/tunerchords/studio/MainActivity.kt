@@ -96,10 +96,7 @@ private fun TunerChordsApp() {
                     onOpenChords = { destination = AppDestination.CHORDS }
                 )
                 AppDestination.TUNER -> TunerScreen()
-                AppDestination.CHORDS -> ModulePlaceholder(
-                    title = "Dicionário de acordes",
-                    description = "Busca por nome, fundamental ou fórmula, com diagramas gerados a partir das digitações."
-                )
+                AppDestination.CHORDS -> ChordDictionaryScreen()
                 AppDestination.FAVORITES -> ModulePlaceholder(
                     title = "Favoritos",
                     description = "Seus acordes, posições e afinações favoritos ficarão disponíveis offline."
