@@ -28,6 +28,28 @@ class TuningStringMatcherTest {
     }
 
     @Test
+    fun manualSelectionOnlyMatchesTheRequestedString() {
+        val automatic = TuningStringMatcher.match(110.0, TuningCatalog.guitar6Standard)
+        val selected = TuningStringMatcher.match(
+            frequencyHz = 110.0,
+            tuning = TuningCatalog.guitar6Standard,
+            physicalStringNumber = 5
+        )
+
+        assertNotNull(automatic)
+        assertEquals(5, automatic!!.physicalStringNumber)
+        assertNotNull(selected)
+        assertEquals(5, selected!!.physicalStringNumber)
+        assertNull(
+            TuningStringMatcher.match(
+                frequencyHz = 110.0,
+                tuning = TuningCatalog.guitar6Standard,
+                physicalStringNumber = 1
+            )
+        )
+    }
+
+    @Test
     fun rejectsFrequencyFarFromAnyOpenString() {
         assertNull(TuningStringMatcher.match(100.0, TuningCatalog.guitar6Standard))
     }
