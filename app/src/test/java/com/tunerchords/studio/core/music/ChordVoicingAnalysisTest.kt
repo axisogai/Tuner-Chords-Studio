@@ -64,7 +64,7 @@ class ChordVoicingAnalysisTest {
     @Test
     fun supportsFlatRootNames() {
         val info = ChordVoicingAnalyzer.analyze(
-            fingering("F"), "Bb", ChordFormulaCatalog.major
+            fingering("D"), "Bb", ChordFormulaCatalog.major
         )
         assertEquals(ChordInversion.FIRST, info.inversion)
     }
