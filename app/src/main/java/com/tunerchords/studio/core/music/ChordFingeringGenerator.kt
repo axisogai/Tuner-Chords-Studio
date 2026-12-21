@@ -64,7 +64,6 @@ object ChordFingeringGenerator {
 
         val rootPc = pitchClassByName[rootNote] ?: return emptyList()
         val chordPcs = formula.intervals.map { (rootPc + it.semitones) % 12 }.toSet()
-        val intervalsByDegree = formula.intervals.associateBy { it.degree }
         val requiredPcs = if (formula.intervals.size <= 4) {
             chordPcs
         } else {
