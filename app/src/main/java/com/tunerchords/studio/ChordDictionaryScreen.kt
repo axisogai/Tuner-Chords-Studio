@@ -43,7 +43,6 @@ import com.tunerchords.studio.core.music.ChordFingering
 import com.tunerchords.studio.core.music.ChordFingeringGenerator
 import com.tunerchords.studio.core.music.ChordShapeDatabase
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.withContext
 
 private val rootNoteNames = listOf(
@@ -95,7 +94,9 @@ fun ChordDictionaryScreen() {
     }
     val instrument = instrumentAndTuning.first
     val tuning = instrumentAndTuning.second
-    val chordDatabase by produceState<ChordShapeDatabase?>(initialValue = null, context) {\n        value = withContext(IO) { ChordShapeDatabase.load(context) }\n    }\n    val loadedChordDatabase = chordDatabase
+    val chordDatabase by produceState<ChordShapeDatabase?>(initialValue = null, context) {
+        value = withContext(Dispatchers.IO) { ChordShapeDatabase.load(context) }
+    }\n    val loadedChordDatabase = chordDatabase
 
     var rootNote by rememberSaveable { mutableStateOf("C") }
     var searchQuery by rememberSaveable { mutableStateOf("") }
