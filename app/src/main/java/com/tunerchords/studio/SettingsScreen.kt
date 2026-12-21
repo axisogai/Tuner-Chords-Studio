@@ -15,6 +15,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +42,12 @@ fun SettingsScreen() {
     val context = LocalContext.current
     val preferences = remember {
         context.getSharedPreferences("instrument_settings", android.content.Context.MODE_PRIVATE)
+    }
+    val tunerPreferences = remember {
+        context.getSharedPreferences("tuner_settings", android.content.Context.MODE_PRIVATE)
+    }
+    var referenceA4Hz by rememberSaveable {
+        mutableStateOf(tunerPreferences.getFloat("reference_a4_hz", 440f))
     }
     val instruments = InstrumentCatalog.all
     var instrumentId by rememberSaveable {
@@ -116,7 +123,27 @@ fun SettingsScreen() {
         }
 
         Text("Referência de afinação", style = MaterialTheme.typography.titleMedium)
-        Text("A4 = 440 Hz (padrão atual). Ajuste de frequência de referência será disponibilizado na próxima etapa.")
+        Text("A4 = ${referenceA4Hz.toInt()} Hz", style = MaterialTheme.typography.titleLarge)
+        Slider(
+            value = referenceA4Hz,
+            onValueChange = { value ->
+                val rounded = value.toInt().toFloat()
+                referenceA4Hz = rounded
+                tunerPreferences.edit().putFloat("reference_a4_hz", rounded).apply()
+            },
+            valueRange = 430f..450f,
+            steps = 19
+        )
+        Text("Ajustável de 430 a 450 Hz, em passos de 1 Hz. O padrão é 440 Hz.")
+        OutlinedButton(
+            onClick = {
+                referenceA4Hz = 440f
+                tunerPreferences.edit().putFloat("reference_a4_hz", 440f).apply()
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Restaurar padrão (440 Hz)")
+        }
     }
 }
 
