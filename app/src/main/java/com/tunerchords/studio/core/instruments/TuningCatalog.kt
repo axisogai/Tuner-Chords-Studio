@@ -6,7 +6,9 @@ data class TuningDefinition(
     val displayName: String,
     /** One pitch per physical string, ordered from the lowest course to the highest. */
     val physicalStringPitches: List<StringPitch>,
-    val referenceFrequencyHz: Double = 440.0
+    val referenceFrequencyHz: Double = 440.0,
+    /** Optional conventional spellings for display (for example Eb instead of D♯). */
+    val displayNoteNames: List<String>? = null
 ) {
     init {
         require(id.isNotBlank())
@@ -14,6 +16,7 @@ data class TuningDefinition(
         require(displayName.isNotBlank())
         require(physicalStringPitches.isNotEmpty())
         require(referenceFrequencyHz in 400.0..480.0)
+        require(displayNoteNames == null || displayNoteNames.size == physicalStringPitches.size)
     }
 
     fun validateFor(instrument: InstrumentDefinition): List<String> = buildList {
@@ -42,6 +45,27 @@ object TuningCatalog {
         "guitar-6-d-standard", "guitar-6", "Ré padrão",
         pitches("D" to 2, "G" to 2, "C" to 3, "F" to 3, "A" to 3, "D" to 4)
     )
+    val guitar6EbStandard = TuningDefinition(
+        "guitar-6-eb-standard", "guitar-6", "Meio tom abaixo (Eb padrão)",
+        pitches("D♯" to 2, "G♯" to 2, "C♯" to 3, "F♯" to 3, "A♯" to 3, "D♯" to 4),
+        displayNoteNames = listOf("Eb", "Ab", "Db", "Gb", "Bb", "Eb")
+    )
+    val guitar6DropC = TuningDefinition(
+        "guitar-6-drop-c", "guitar-6", "Drop C",
+        pitches("C" to 2, "G" to 2, "C" to 3, "F" to 3, "A" to 3, "D" to 4)
+    )
+    val guitar6OpenG = TuningDefinition(
+        "guitar-6-open-g", "guitar-6", "Open G",
+        pitches("D" to 2, "G" to 2, "D" to 3, "G" to 3, "B" to 3, "D" to 4)
+    )
+    val guitar6OpenD = TuningDefinition(
+        "guitar-6-open-d", "guitar-6", "Open D",
+        pitches("D" to 2, "A" to 2, "D" to 3, "F♯" to 3, "A" to 3, "D" to 4)
+    )
+    val guitar6Dadgad = TuningDefinition(
+        "guitar-6-dadgad", "guitar-6", "DADGAD",
+        pitches("D" to 2, "A" to 2, "D" to 3, "G" to 3, "A" to 3, "D" to 4)
+    )
     val guitar7Standard = TuningDefinition(
         "guitar-7-standard", "guitar-7", "Padrão (B E A D G B E)",
         pitches("B" to 1, "E" to 2, "A" to 2, "D" to 3, "G" to 3, "B" to 3, "E" to 4)
@@ -67,7 +91,8 @@ object TuningCatalog {
     )
 
     val all = listOf(
-        guitar6Standard, guitar6DropD, guitar6DStandard,
+        guitar6Standard, guitar6EbStandard, guitar6DropD, guitar6DStandard,
+        guitar6DropC, guitar6OpenG, guitar6OpenD, guitar6Dadgad,
         guitar7Standard, guitar8Standard, guitar12Standard,
         ukuleleHighG, ukuleleLowG
     )
