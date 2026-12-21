@@ -6,6 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlin.random.Random
 
 class YinPitchDetectorTest {
     private val detector = YinPitchDetector()
@@ -32,6 +33,25 @@ class YinPitchDetectorTest {
 
         assertNotNull(estimate)
         assertEquals(82.4069, estimate!!.frequencyHz, 1.2)
+    }
+
+    @Test
+    fun detectsFundamentalWithStrongHarmonicsAndLowLevelNoise() {
+        val random = Random(73)
+        val samples = FloatArray(FRAME_SIZE) { index ->
+            val time = index.toDouble() / SAMPLE_RATE
+            (
+                0.28 * sin(2.0 * PI * 46.2493 * time) +
+                    0.75 * sin(2.0 * PI * 92.4986 * time) +
+                    0.16 * sin(2.0 * PI * 138.7479 * time) +
+                    0.015 * (random.nextFloat() * 2.0 - 1.0)
+                ).toFloat()
+        }
+
+        val estimate = detector.detect(samples, SAMPLE_RATE)
+
+        assertNotNull(estimate)
+        assertEquals(46.2493, estimate!!.frequencyHz, 1.5)
     }
 
     @Test
