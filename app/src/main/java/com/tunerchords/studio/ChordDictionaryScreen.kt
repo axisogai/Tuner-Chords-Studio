@@ -236,6 +236,97 @@ private fun ChordFormulaCard(
     }
 }
 
+
+@Composable
+private fun ChordDiagram(fingering: ChordFingering) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val accent = MaterialTheme.colorScheme.primary
+    Canvas(modifier = Modifier.fillMaxWidth().height(142.dp)) {
+        val count = fingering.courses.size
+        if (count < 2) return@Canvas
+        val left = 30f
+        val right = size.width - 18f
+        val top = 27f
+        val bottom = size.height - 12f
+        val stringGap = (right - left) / (count - 1)
+        val fretGap = (bottom - top) / 4f
+        val native = drawContext.canvas.nativeCanvas
+        val labelPaint = NativePaint(NativePaint.ANTI_ALIAS_FLAG).apply {
+            color = ink.toArgb()
+            textSize = 14f
+            textAlign = NativePaint.Align.CENTER
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val numberPaint = NativePaint(NativePaint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            textSize = 12f
+            textAlign = NativePaint.Align.CENTER
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val gridColor = ink.copy(alpha = 0.72f)
+        for (fretLine in 0..4) {
+            val y = top + fretLine * fretGap
+            drawLine(
+                color = gridColor,
+                start = Offset(left, y),
+                end = Offset(right, y),
+                strokeWidth = if (fretLine == 0 && fingering.baseFret == 1) 4f else 1.5f
+            )
+        }
+        for (stringIndex in 0 until count) {
+            val x = left + stringIndex * stringGap
+            drawLine(
+                color = gridColor,
+                start = Offset(x, top),
+                end = Offset(x, bottom),
+                strokeWidth = if (stringIndex == 0 || stringIndex == count - 1) 2f else 1.3f
+            )
+        }
+        if (fingering.baseFret > 1) {
+            native.drawText(fingering.baseFret.toString(), 12f, top + fretGap * 0.62f, labelPaint)
+        }
+
+        val barreGroups = fingering.courses.mapIndexedNotNull { index, course ->
+            if (course.fret != null && course.fret > 0 &&
+                course.fingerNumber in fingering.barres
+            ) Triple(index, course.fret, course.fingerNumber) else null
+        }.groupBy { it.second to it.third }
+
+        barreGroups.forEach { (key, group) ->
+            if (group.size >= 2) {
+                val firstX = left + group.minOf { it.first } * stringGap
+                val lastX = left + group.maxOf { it.first } * stringGap
+                val y = top + (key.first - fingering.baseFret + 0.5f) * fretGap
+                drawLine(
+                    color = accent,
+                    start = Offset(firstX, y),
+                    end = Offset(lastX, y),
+                    strokeWidth = 17f,
+                    cap = StrokeCap.Round
+                )
+                native.drawText(key.second.toString(), (firstX + lastX) / 2f, y + 4f, numberPaint)
+            }
+        }
+
+        fingering.courses.forEachIndexed { index, course ->
+            val x = left + index * stringGap
+            when {
+                course.fret == null -> native.drawText("×", x, top - 8f, labelPaint)
+                course.fret == 0 -> native.drawText("○", x, top - 8f, labelPaint)
+                else -> {
+                    val y = top + (course.fret - fingering.baseFret + 0.5f) * fretGap
+                    if (y >= top && y <= bottom) {
+                        drawCircle(color = accent, radius = 10f, center = Offset(x, y))
+                        if (course.fingerNumber > 0 && course.fingerNumber !in fingering.barres) {
+                            native.drawText(course.fingerNumber.toString(), x, y + 4f, numberPaint)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun SelectedChordFingerings(
     rootNote: String,
