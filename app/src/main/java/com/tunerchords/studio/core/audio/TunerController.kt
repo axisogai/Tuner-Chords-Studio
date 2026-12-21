@@ -17,6 +17,7 @@ class TunerController(
 ) : Closeable {
     private val capture = AudioRecordCapture(context.applicationContext)
     private val analyzer = TunerFrameAnalyzer(referenceA4Hz = referenceA4Hz)
+    private val stabilizer = TunerReadingStabilizer(referenceA4Hz = referenceA4Hz)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "TunerPitchAnalysis").apply { isDaemon = true }
@@ -32,6 +33,7 @@ class TunerController(
         firstFrameLogged.set(false)
         check(!closed) { "Tuner controller is already closed." }
         if (session != null) return
+        stabilizer.reset()
 
         session = capture.start(
             onFrame = { samples ->
@@ -42,7 +44,8 @@ class TunerController(
                     runCatching {
                         worker.execute {
                             try {
-                                val reading = analyzer.analyze(samples, 48_000)
+                                val analyzed = analyzer.analyze(samples, 48_000)
+                                val reading = stabilizer.accept(analyzed)
                                 mainHandler.post { onReading(reading) }
                             } catch (error: Throwable) {
                                 AppDiagnostics.record("analysis-error", error.stackTraceToString())
@@ -77,6 +80,7 @@ class TunerController(
         AppDiagnostics.record("tuner", "Stop requested")
         session?.close()
         session = null
+        stabilizer.reset()
         mainHandler.post { onReading(null) }
     }
 
