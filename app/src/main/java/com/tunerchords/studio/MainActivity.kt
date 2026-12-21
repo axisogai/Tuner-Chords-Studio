@@ -107,6 +107,10 @@ private fun TunerChordsApp() {
 @Composable
 private fun TunerScreen() {
     val context = LocalContext.current
+    val referenceA4Hz = remember(context) {
+        context.getSharedPreferences("tuner_settings", android.content.Context.MODE_PRIVATE)
+            .getFloat("reference_a4_hz", 440f).toDouble()
+    }
     val readingState = remember { mutableStateOf<TunerReading?>(null) }
     var status by rememberSaveable { mutableStateOf("Pronto para afinar") }
     var isRunning by rememberSaveable { mutableStateOf(false) }
@@ -119,7 +123,8 @@ private fun TunerScreen() {
             onError = { message ->
                 isRunning = false
                 status = message
-            }
+            },
+            referenceA4Hz = referenceA4Hz
         )
     }
     val currentController by rememberUpdatedState(controller)
@@ -199,7 +204,7 @@ private fun TunerScreen() {
         Text(
             text = reading?.let {
                 "Estabilidade: ${(it.confidence * 100).toInt()}%%  ·  Sinal: %.0f dBFS".format(it.signalLevelDbfs)
-            } ?: "A referência inicial é A4 = 440 Hz",
+            } ?: "Referência A4 = %.0f Hz".format(referenceA4Hz),
             style = MaterialTheme.typography.bodySmall
         )
 
