@@ -272,19 +272,19 @@ private fun ChordDiagram(
             val right = size.width * 0.94f
             val top = size.height * 0.22f
             val bottom = size.height * 0.94f
-            val textSize = unit * 0.055f
+            val diagramTextSize = unit * 0.055f
             val stringGap = (right - left) / (count - 1)
             val fretGap = (bottom - top) / 4f
             val native = drawContext.canvas.nativeCanvas
             val labelPaint = NativePaint(NativePaint.ANTI_ALIAS_FLAG).apply {
                 color = ink.toArgb()
-                textSize = textSize
+                textSize = diagramTextSize
                 textAlign = NativePaint.Align.CENTER
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
             val fretPaint = NativePaint(NativePaint.ANTI_ALIAS_FLAG).apply {
                 color = ink.toArgb()
-                textSize = textSize * 0.92f
+                textSize = diagramTextSize * 0.92f
                 textAlign = NativePaint.Align.RIGHT
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
             }
@@ -328,13 +328,13 @@ private fun ChordDiagram(
                     val y = top + (key.first - fingering.baseFret + 0.5f) * fretGap
                     drawLine(color = accent, start = Offset(firstX, y), end = Offset(lastX, y),
                         strokeWidth = unit * 0.063f, cap = StrokeCap.Round)
-                    native.drawText(key.second.toString(), (firstX + lastX) / 2f, y + textSize * 0.32f, numberPaint)
+                    native.drawText(key.second.toString(), (firstX + lastX) / 2f, y + diagramTextSize * 0.32f, numberPaint)
                 }
             }
             fingering.courses.forEachIndexed { index, course ->
                 val x = left + index * stringGap
                 when {
-                    course.fret == null -> native.drawText("×", x, top - textSize * 0.5f, labelPaint)
+                    course.fret == null -> native.drawText("×", x, top - diagramTextSize * 0.5f, labelPaint)
                     course.fret == 0 -> native.drawText("○", x, top - 8f, labelPaint)
                     else -> {
                         val y = top + (course.fret - fingering.baseFret + 0.5f) * fretGap
