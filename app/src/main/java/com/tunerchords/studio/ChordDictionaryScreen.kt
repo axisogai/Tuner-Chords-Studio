@@ -271,15 +271,15 @@ private fun ChordDiagram(
     val ink = MaterialTheme.colorScheme.onSurface
     val accent = MaterialTheme.colorScheme.primary
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.width(230.dp).height(270.dp)) {
+        Canvas(modifier = Modifier.width(200.dp).height(300.dp)) {
             val count = fingering.courses.size
             if (count < 2) return@Canvas
             // Traditional chord-box orientation: strings run vertically and frets horizontally.
             val unit = size.minDimension
-            val left = size.width * 0.18f
-            val right = size.width * 0.94f
-            val top = size.height * 0.22f
-            val bottom = size.height * 0.94f
+            val left = size.width * 0.20f
+            val right = size.width * 0.96f
+            val top = size.height * 0.18f
+            val bottom = size.height * 0.95f
             val diagramTextSize = unit * 0.055f
             val stringGap = (right - left) / (count - 1)
             val fretGap = (bottom - top) / 4f
