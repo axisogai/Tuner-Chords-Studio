@@ -40,6 +40,26 @@ class TunerFrameAnalyzerTest {
     }
 
     @Test
+    fun tracksLowEOfExtendedRangeGuitarAfterDownsampling() {
+        val reading = TunerFrameAnalyzer().analyze(pcmSineWave(41.2034), SAMPLE_RATE)
+
+        assertNotNull(reading)
+        assertEquals(41.2034, reading!!.frequencyHz, 1.5)
+        assertEquals("E", reading.noteName)
+        assertEquals(1, reading.octave)
+    }
+
+    @Test
+    fun tracksLowBOfFiveStringBassAfterDownsampling() {
+        val reading = TunerFrameAnalyzer().analyze(pcmSineWave(30.8677), SAMPLE_RATE)
+
+        assertNotNull(reading)
+        assertEquals(30.8677, reading!!.frequencyHz, 2.0)
+        assertEquals("B", reading.noteName)
+        assertEquals(0, reading.octave)
+    }
+
+    @Test
     fun appliesCustomA4ReferenceFrequency() {
         val reading = TunerFrameAnalyzer(referenceA4Hz = 432.0)
             .analyze(pcmSineWave(432.0), SAMPLE_RATE)
