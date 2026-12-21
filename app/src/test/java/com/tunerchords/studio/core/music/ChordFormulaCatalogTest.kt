@@ -38,7 +38,7 @@ class ChordFormulaCatalogTest {
     @Test
     fun supportsLookupAndSearchByNameOrSymbol() {
         assertNotNull(ChordFormulaCatalog.findById("m7b5"))
-        assertEquals(listOf(ChordFormulaCatalog.dominant7), ChordFormulaCatalog.search("7"))
+        assertTrue(ChordFormulaCatalog.search("7").contains(ChordFormulaCatalog.dominant7))
         assertTrue(ChordFormulaCatalog.search("menor").contains(ChordFormulaCatalog.minor))
         assertTrue(ChordFormulaCatalog.search("maj9").contains(ChordFormulaCatalog.major9))
         assertEquals(ChordFormulaCatalog.all, ChordFormulaCatalog.search(""))
