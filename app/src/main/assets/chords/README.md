@@ -27,3 +27,7 @@ The app also bundles the Fretwork guitar chord dataset:
 - The publisher supplies a verification script; the dataset reports that all 373 shapes pass checks for chord tones, root, defining intervals and slash-bass notes.
 
 Fretwork positions are stored as absolute fret numbers and are validated separately before display. Its dataset does not include individual finger numbers, so the app displays finger numbers only when a source provides them; verified barre geometry is retained. The bundled data works offline.
+
+### Current app coverage
+
+The bundled Fretwork file contains 373 shapes across 219 chord records. The app's current 25-formula catalog matches 156 of those records (294 shapes). The remaining 63 records / 79 shapes stay bundled but are not shown until their chord formulas are added to the app catalog.
