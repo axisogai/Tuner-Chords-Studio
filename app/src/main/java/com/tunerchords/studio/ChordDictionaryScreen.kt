@@ -42,6 +42,8 @@ import com.tunerchords.studio.core.instruments.InstrumentCatalog
 import com.tunerchords.studio.core.instruments.TuningCatalog
 import com.tunerchords.studio.core.music.ChordFormula
 import com.tunerchords.studio.core.music.ChordFormulaCatalog
+import com.tunerchords.studio.core.music.ChordInversion
+import com.tunerchords.studio.core.music.ChordVoicingAnalyzer
 import com.tunerchords.studio.core.music.ChordFingering
 import com.tunerchords.studio.core.music.ChordFingeringGenerator
 import com.tunerchords.studio.core.music.ChordShapeDatabase
@@ -116,6 +118,8 @@ fun ChordDictionaryScreen() {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedFormulaId by rememberSaveable { mutableStateOf("maj") }
     var rootMenuExpanded by remember { mutableStateOf(false) }
+    var inversionMenuExpanded by remember { mutableStateOf(false) }
+    var inversionFilter by rememberSaveable { mutableStateOf("all") }
     val formulas = remember(searchQuery) { ChordFormulaCatalog.search(searchQuery) }
     val selectedFormula = formulas.firstOrNull { it.id == selectedFormulaId }
         ?: formulas.firstOrNull()
@@ -212,7 +216,11 @@ fun ChordDictionaryScreen() {
                 instrumentName = instrument.displayName,
                 stringLabels = courseLabels,
                 fingerings = fingerings,
-                hasTuning = tuning != null
+                hasTuning = tuning != null,
+                inversionFilter = inversionFilter,
+                onInversionFilterChange = { inversionFilter = it },
+                inversionMenuExpanded = inversionMenuExpanded,
+                onInversionMenuExpandedChange = { inversionMenuExpanded = it }
             )
         }
     }
@@ -357,8 +365,17 @@ private fun SelectedChordFingerings(
     instrumentName: String,
     stringLabels: List<String>,
     fingerings: List<ChordFingering>,
-    hasTuning: Boolean
+    hasTuning: Boolean,
+    inversionFilter: String,
+    onInversionFilterChange: (String) -> Unit,
+    inversionMenuExpanded: Boolean,
+    onInversionMenuExpandedChange: (Boolean) -> Unit
 ) {
+    val inversionOptions = listOf(ChordInversion.ROOT, ChordInversion.FIRST, ChordInversion.SECOND, ChordInversion.THIRD, ChordInversion.OTHER)
+    val selectedInversionLabel = inversionOptions.firstOrNull { it.id == inversionFilter }?.label ?: "Todas as posições"
+    val visibleFingerings = fingerings.filter { fingering ->
+        inversionFilter == "all" || ChordVoicingAnalyzer.analyze(fingering, rootNote, formula).inversion.id == inversionFilter
+    }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(
             "Digitações de $rootNote${formula.symbol}",
@@ -369,12 +386,34 @@ private fun SelectedChordFingerings(
             else "$instrumentName · escolha uma afinação compatível nas configurações",
             style = MaterialTheme.typography.bodySmall
         )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Inversão / baixo", style = MaterialTheme.typography.labelMedium)
+                OutlinedButton(onClick = { onInversionMenuExpandedChange(true) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(selectedInversionLabel)
+                }
+                DropdownMenu(expanded = inversionMenuExpanded, onDismissRequest = { onInversionMenuExpandedChange(false) }) {
+                    DropdownMenuItem(text = { Text("Todas as posições") }, onClick = {
+                        onInversionFilterChange("all")
+                        onInversionMenuExpandedChange(false)
+                    })
+                    inversionOptions.forEach { option ->
+                        DropdownMenuItem(text = { Text(option.label) }, onClick = {
+                            onInversionFilterChange(option.id)
+                            onInversionMenuExpandedChange(false)
+                        })
+                    }
+                }
+            }
+        }
         when {
             !hasTuning -> Text("As digitações serão exibidas quando houver uma afinação cadastrada para este instrumento.")
             fingerings.isEmpty() -> Text("Nenhuma posição simples encontrada até a 12ª casa. Tente outra fundamental ou fórmula.")
+            visibleFingerings.isEmpty() -> Text("Nenhuma posição encontrada para esta inversão. Experimente outra inversão ou exiba todas as posições.")
             else -> {
+                Text("Exibindo ${visibleFingerings.size} de ${fingerings.size} posições · baixo identificado pela corda mais grave tocada.", style = MaterialTheme.typography.bodySmall)
                 Text("Casas por curso, da corda/curso mais grave para o mais agudo · x = abafado", style = MaterialTheme.typography.bodySmall)
-                fingerings.take(4).forEachIndexed { index, fingering ->
+                visibleFingerings.take(4).forEachIndexed { index, fingering ->
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
@@ -387,6 +426,7 @@ private fun SelectedChordFingerings(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            Text(ChordVoicingAnalyzer.analyze(fingering, rootNote, formula).description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                             Text(fingering.fretNotation, style = MaterialTheme.typography.titleLarge)
                             Text(
                                 fingering.sourceLabel,
