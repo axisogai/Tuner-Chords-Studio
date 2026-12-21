@@ -85,6 +85,7 @@ fun ChordDictionaryScreen() {
     }
     val instrument = instrumentAndTuning.first
     val tuning = instrumentAndTuning.second
+    val chordDatabase = remember(context) { ChordShapeDatabase.load(context) }
 
     var rootNote by rememberSaveable { mutableStateOf("C") }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -102,15 +103,16 @@ fun ChordDictionaryScreen() {
     ) {
         value = if (selectedFormula == null || tuning == null) emptyList()
         else withContext(Dispatchers.Default) {
-            ChordFingeringGenerator.generate(
-                instrument = instrument,
-                tuning = tuning,
-                rootNote = rootNote,
-                formula = selectedFormula,
-                maxFret = 12,
-                maxFretSpan = 4,
-                maxResults = 8
-            )
+            chordDatabase.find(instrument, tuning, rootNote, selectedFormula)
+                ?: ChordFingeringGenerator.generate(
+                    instrument = instrument,
+                    tuning = tuning,
+                    rootNote = rootNote,
+                    formula = selectedFormula,
+                    maxFret = 12,
+                    maxFretSpan = 4,
+                    maxResults = 8
+                )
         }
     }
 
@@ -257,7 +259,16 @@ private fun SelectedChordFingerings(
                             )
                             Text(fingering.fretNotation, style = MaterialTheme.typography.titleLarge)
                             Text(
-                                "${fingering.soundingCourseCount} cursos tocados · extensão de ${fingering.fretSpan} casas",
+                                fingering.sourceLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            val fingerText = fingering.courses.joinToString(" ") {
+                                if (it.fret == null || it.fingerNumber == 0) "–" else it.fingerNumber.toString()
+                            }
+                            Text("Dedos (grave → agudo): $fingerText", style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                "${fingering.soundingCourseCount} cursos tocados · extensão de ${fingering.fretSpan} casas · posição a partir da casa ${fingering.baseFret}",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
