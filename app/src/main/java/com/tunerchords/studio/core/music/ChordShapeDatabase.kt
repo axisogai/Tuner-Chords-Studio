@@ -174,8 +174,23 @@ class ChordShapeDatabase private constructor(
     private fun noteName(pc: Int): String =
         listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")[pc]
 
-    private fun requiredChordTones(formula: ChordFormula, root: String): Set<Int> =
-        formula.intervals.map { (pitchClass(root) + it.semitones) % 12 }.toSet()
+    private fun requiredChordTones(formula: ChordFormula, root: String): Set<Int> {
+        val rootPc = pitchClass(root)
+        if (formula.intervals.size <= 4) {
+            return formula.intervals.map { (rootPc + it.semitones) % 12 }.toSet()
+        }
+        return buildSet {
+            add(rootPc)
+            formula.intervals.firstOrNull { it.degree == "3" || it.degree == "b3" }
+                ?.let { add((rootPc + it.semitones) % 12) }
+            formula.intervals.firstOrNull {
+                it.degree.endsWith("7") || it.degree == "bb7"
+            }?.let { add((rootPc + it.semitones) % 12) }
+            formula.intervals.firstOrNull {
+                it.degree.filter(Char::isDigit).toIntOrNull()?.let { degree -> degree >= 9 } == true
+            }?.let { add((rootPc + it.semitones) % 12) }
+        }
+    }
 
     private inline fun <T> Iterable<T>.allIndexed(predicate: (Int, T) -> Boolean): Boolean {
         forEachIndexed { index, value -> if (!predicate(index, value)) return false }
