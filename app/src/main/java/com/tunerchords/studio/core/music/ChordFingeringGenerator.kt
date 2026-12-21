@@ -65,20 +65,20 @@ object ChordFingeringGenerator {
         val rootPc = pitchClassByName[rootNote] ?: return emptyList()
         val chordPcs = formula.intervals.map { (rootPc + it.semitones) % 12 }.toSet()
         val intervalsByDegree = formula.intervals.associateBy { it.degree }
-        val requiredPcs = buildSet {
-            add(rootPc)
-            val third = formula.intervals.firstOrNull { it.degree == "3" || it.degree == "b3" }
-            third?.let { add((rootPc + it.semitones) % 12) }
-            val seventh = formula.intervals.firstOrNull {
-                it.degree.endsWith("7") || it.degree == "bb7"
+        val requiredPcs = if (formula.intervals.size <= 4) {
+            chordPcs
+        } else {
+            buildSet {
+                add(rootPc)
+                formula.intervals.firstOrNull { it.degree == "3" || it.degree == "b3" }
+                    ?.let { add((rootPc + it.semitones) % 12) }
+                formula.intervals.firstOrNull {
+                    it.degree.endsWith("7") || it.degree == "bb7"
+                }?.let { add((rootPc + it.semitones) % 12) }
+                formula.intervals.firstOrNull {
+                    it.degree.filter(Char::isDigit).toIntOrNull()?.let { degree -> degree >= 9 } == true
+                }?.let { add((rootPc + it.semitones) % 12) }
             }
-            if (seventh != null) add((rootPc + seventh.semitones) % 12)
-            else formula.intervals.firstOrNull { it.degree == "5" || it.degree == "b5" || it.degree == "#5" }
-                ?.let { add((rootPc + it.semitones) % 12) }
-            val extension = formula.intervals.firstOrNull {
-                it.degree.filter(Char::isDigit).toIntOrNull()?.let { degree -> degree >= 9 } == true
-            }
-            extension?.let { add((rootPc + it.semitones) % 12) }
         }
 
         val flattenedPitches = instrument.courses
