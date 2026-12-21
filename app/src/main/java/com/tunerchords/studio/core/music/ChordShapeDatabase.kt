@@ -34,19 +34,19 @@ class ChordShapeDatabase private constructor(
             InstrumentFamily.VIOLA_CAIPIRA -> return curated.takeIf { it.isNotEmpty() }
         }
         if (!isTuningCompatible(document, instrument, tuning)) {
-            return curated.ifEmpty { null }
+            return curated.takeIf { it.isNotEmpty() }
         }
 
-        val rootKey = databaseRoot(rootNote) ?: return curated.ifEmpty { null }
-        val suffix = databaseSuffix(formula.id) ?: return curated.ifEmpty { null }
+        val rootKey = databaseRoot(rootNote) ?: return curated.takeIf { it.isNotEmpty() }
+        val suffix = databaseSuffix(formula.id) ?: return curated.takeIf { it.isNotEmpty() }
         val chord = document.optJSONObject("chords")
             ?.optJSONArray(rootKey)
-            ?: return curated.ifEmpty { null }
+            ?: return curated.takeIf { it.isNotEmpty() }
         val chordEntry = (0 until chord.length())
             .mapNotNull { chord.optJSONObject(it) }
             .firstOrNull { it.optString("suffix") == suffix }
-            ?: return curated.ifEmpty { null }
-        val positions = chordEntry.optJSONArray("positions") ?: return curated.ifEmpty { null }
+            ?: return curated.takeIf { it.isNotEmpty() }
+        val positions = chordEntry.optJSONArray("positions") ?: return curated.takeIf { it.isNotEmpty() }
         val allowedPitchClasses = formula.intervals
             .map { (pitchClass(rootNote) + it.semitones) % 12 }
             .toSet()
