@@ -123,7 +123,9 @@ fun SettingsScreen() {
 @Composable
 private fun TuningSummary(tuning: TuningDefinition) {
     Text("Notas das cordas (da mais grave para a mais aguda):")
-    Text(tuning.physicalStringPitches.joinToString("  · ") { "${it.noteName}${it.octave}" })
+    Text(tuning.physicalStringPitches.mapIndexed { index, pitch ->
+        "${tuning.displayNoteNames?.get(index) ?: pitch.noteName}${pitch.octave}"
+    }.joinToString("  · "))
     Text("Referência A4: ${tuning.referenceFrequencyHz.toInt()} Hz")
 }
 
