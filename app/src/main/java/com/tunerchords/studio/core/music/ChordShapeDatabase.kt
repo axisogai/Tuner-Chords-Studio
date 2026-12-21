@@ -33,12 +33,12 @@ class ChordShapeDatabase private constructor(
         val suffix = databaseSuffix(formula.id) ?: return null
         val chord = document.optJSONObject("chords")
             ?.optJSONArray(rootKey)
-            ?: return emptyList()
+            ?: return null
         val chordEntry = (0 until chord.length())
             .mapNotNull { chord.optJSONObject(it) }
             .firstOrNull { it.optString("suffix") == suffix }
-            ?: return emptyList()
-        val positions = chordEntry.optJSONArray("positions") ?: return emptyList()
+            ?: return null
+        val positions = chordEntry.optJSONArray("positions") ?: return null
         val allowedPitchClasses = formula.intervals
             .map { (pitchClass(rootNote) + it.semitones) % 12 }
             .toSet()
@@ -106,7 +106,8 @@ class ChordShapeDatabase private constructor(
                 coveredPitchClasses = covered,
                 soundingCourseCount = soundingCourses,
                 fretSpan = span,
-                difficultyScore = courseFingerings.sumOf { it.fingerNumber },
+                difficultyScore = (span * 5) + ((baseFret - 1) * 2) + (barres.size * 5) +
+                    courseFingerings.map { it.fingerNumber }.filter { it > 0 }.distinct().size,
                 baseFret = baseFret,
                 barres = barres,
                 sourceLabel = "Banco de diagramas (chords-db)"
