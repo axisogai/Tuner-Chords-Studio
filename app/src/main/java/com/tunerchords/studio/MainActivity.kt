@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -127,6 +130,10 @@ private fun TunerScreen() {
     var status by rememberSaveable { mutableStateOf("Pronto para afinar") }
     var isRunning by rememberSaveable { mutableStateOf(false) }
     var strobeMode by rememberSaveable { mutableStateOf(false) }
+    var selectedStringNumber by rememberSaveable { mutableStateOf(0) }
+    var stringMenuExpanded by remember { mutableStateOf(false) }
+    val stringCount = selectedTuning?.physicalStringPitches?.size ?: 0
+    val effectiveStringNumber = selectedStringNumber.takeIf { it in 1..stringCount } ?: 0
 
     val controller = remember(context) {
         TunerController(
@@ -168,7 +175,12 @@ private fun TunerScreen() {
     val reading = readingState.value
     val stringMatch = reading?.let { current ->
         selectedTuning?.let {
-            TuningStringMatcher.match(current.frequencyHz, it, referenceA4Hz)
+            TuningStringMatcher.match(
+                current.frequencyHz,
+                it,
+                referenceA4Hz,
+                physicalStringNumber = effectiveStringNumber.takeIf { number -> number > 0 }
+            )
         }
     }
     Column(
@@ -212,6 +224,40 @@ private fun TunerScreen() {
             },
             style = MaterialTheme.typography.titleMedium
         )
+        androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { stringMenuExpanded = true },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = stringCount > 0
+            ) {
+                Text(
+                    if (effectiveStringNumber == 0) "Corda: automática"
+                    else "Acompanhar ${effectiveStringNumber}ª corda"
+                )
+            }
+            DropdownMenu(
+                expanded = stringMenuExpanded,
+                onDismissRequest = { stringMenuExpanded = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Automática (qualquer corda)") },
+                    onClick = {
+                        selectedStringNumber = 0
+                        stringMenuExpanded = false
+                    }
+                )
+                (1..stringCount).forEach { number ->
+                    val pitch = selectedTuning!!.physicalStringPitches[stringCount - number]
+                    DropdownMenuItem(
+                        text = { Text("${number}ª corda · ${pitch.noteName}${pitch.octave}") },
+                        onClick = {
+                            selectedStringNumber = number
+                            stringMenuExpanded = false
+                        }
+                    )
+                }
+            }
+        }
         if (strobeMode) {
             StrobeTunerIndicator(
                 cents = reading?.cents,
