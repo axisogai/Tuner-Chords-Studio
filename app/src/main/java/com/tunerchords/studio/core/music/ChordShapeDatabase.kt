@@ -1,7 +1,7 @@
 package com.tunerchords.studio.core.music
 
 import android.content.Context
-import org.json.JSONObject
+import org.json.JSONObject\nimport org.json.JSONArray
 import com.tunerchords.studio.core.instruments.InstrumentDefinition
 import com.tunerchords.studio.core.instruments.InstrumentFamily
 import com.tunerchords.studio.core.instruments.StringPitch
@@ -22,28 +22,34 @@ class ChordShapeDatabase private constructor(
         rootNote: String,
         formula: ChordFormula
     ): List<ChordFingering>? {
+        val curated = if (instrument.family == InstrumentFamily.GUITAR) {
+            findFretwork(instrument, tuning, rootNote, formula)
+        } else emptyList()
+
         val document = when (instrument.family) {
             InstrumentFamily.GUITAR -> guitar
             InstrumentFamily.UKULELE -> ukulele
-            InstrumentFamily.VIOLA_CAIPIRA -> return null
+            InstrumentFamily.VIOLA_CAIPIRA -> return curated.ifEmpty { null }
         }
-        if (!isTuningCompatible(document, instrument, tuning)) return null
+        if (!isTuningCompatible(document, instrument, tuning)) {
+            return curated.ifEmpty { null }
+        }
 
-        val rootKey = databaseRoot(rootNote) ?: return null
-        val suffix = databaseSuffix(formula.id) ?: return null
+        val rootKey = databaseRoot(rootNote) ?: return curated.ifEmpty { null }
+        val suffix = databaseSuffix(formula.id) ?: return curated.ifEmpty { null }
         val chord = document.optJSONObject("chords")
             ?.optJSONArray(rootKey)
-            ?: return null
+            ?: return curated.ifEmpty { null }
         val chordEntry = (0 until chord.length())
             .mapNotNull { chord.optJSONObject(it) }
             .firstOrNull { it.optString("suffix") == suffix }
-            ?: return null
-        val positions = chordEntry.optJSONArray("positions") ?: return null
+            ?: return curated.ifEmpty { null }
+        val positions = chordEntry.optJSONArray("positions") ?: return curated.ifEmpty { null }
         val allowedPitchClasses = formula.intervals
             .map { (pitchClass(rootNote) + it.semitones) % 12 }
             .toSet()
 
-        return (0 until positions.length()).mapNotNull { index ->
+        val legacy = (0 until positions.length()).mapNotNull { index ->
             val position = positions.optJSONObject(index) ?: return@mapNotNull null
             val frets = position.optJSONArray("frets") ?: return@mapNotNull null
             val fingers = position.optJSONArray("fingers") ?: return@mapNotNull null
@@ -94,9 +100,8 @@ class ChordShapeDatabase private constructor(
                     fingerNumber = fingers.optInt(courseIndex, 0)
                 )
             }
-            if (invalid || soundingCourses < 3 || !covered.containsAll(
-                    requiredChordTones(formula, rootNote)
-                )
+            if (invalid || soundingCourses < minimumSoundingCourses(formula) ||
+                !covered.containsAll(requiredChordTones(formula, rootNote))
             ) return@mapNotNull null
 
             val fretted = courseFingerings.mapNotNull { it.fret }.filter { it > 0 }
@@ -112,8 +117,97 @@ class ChordShapeDatabase private constructor(
                 barres = barres,
                 sourceLabel = "Banco de diagramas (chords-db)"
             )
-        }.distinctBy { it.fretNotation }
+        }
+        return (curated + legacy).distinctBy { it.fretNotation }
     }
+
+    /**
+     * Independently curated guitar shapes from Fretwork (CC BY 4.0).
+     * Its frets are absolute fret numbers, low E to high e, unlike chords-db's
+     * baseFret-relative positions. Finger numbers are not supplied; only verified
+     * barre geometry is represented in the diagram.
+     */
+    private fun findFretwork(
+        instrument: InstrumentDefinition,
+        tuning: TuningDefinition,
+        rootNote: String,
+        formula: ChordFormula
+    ): List<ChordFingering> {
+        if (!isTuningCompatible(guitar, instrument, tuning)) return emptyList()
+        val rootPc = pitchClass(rootNote)
+        if (rootPc !in 0..11) return emptyList()
+        val expectedIntervals = formula.semitoneOffsets
+        val allowedPitchClasses = expectedIntervals.map { (rootPc + it) % 12 }.toSet()
+        val courseDefinitions = instrument.courses.sortedBy { it.order }
+        val physicalPitches = tuning.physicalStringPitches
+
+        return (0 until fretwork.length()).flatMap { chordIndex ->
+            val chord = fretwork.optJSONObject(chordIndex) ?: return@flatMap emptyList()
+            if (pitchClass(chord.optString("root")) != rootPc) return@flatMap emptyList()
+            val intervals = chord.optJSONArray("intervals") ?: return@flatMap emptyList()
+            val chordIntervals = (0 until intervals.length()).map { intervals.optInt(it, -1) }
+            if (chordIntervals != expectedIntervals) return@flatMap emptyList()
+            val shapes = chord.optJSONArray("shapes") ?: return@flatMap emptyList()
+
+            (0 until shapes.length()).mapNotNull { shapeIndex ->
+                val shape = shapes.optJSONObject(shapeIndex) ?: return@mapNotNull null
+                val frets = shape.optJSONArray("frets") ?: return@mapNotNull null
+                if (frets.length() != courseDefinitions.size) return@mapNotNull null
+                val actualFrets = (0 until frets.length()).map { index ->
+                    if (frets.isNull(index)) null else frets.optInt(index, -1)
+                }
+                if (actualFrets.any { it != null && it < 0 }) return@mapNotNull null
+                val fretted = actualFrets.filterNotNull().filter { it > 0 }
+                val baseFret = fretted.minOrNull() ?: 1
+                val span = if (fretted.isEmpty()) 0 else fretted.max() - baseFret
+                val hasBarre = shape.optBoolean("barre", false)
+                var physicalIndex = 0
+                val covered = mutableSetOf<Int>()
+                var invalid = false
+                var soundingCourses = 0
+
+                val courseFingerings = courseDefinitions.mapIndexed { courseIndex, course ->
+                    val actualFret = actualFrets[courseIndex]
+                    val noteNames = course.strings.sortedBy { it.orderInCourse }.map {
+                        val openPitch = physicalPitches.getOrNull(physicalIndex++)
+                            ?: run { invalid = true; StringPitch("C", 4) }
+                        if (actualFret == null) "" else {
+                            val pc = (pitchClass(openPitch) + actualFret) % 12
+                            if (pc !in allowedPitchClasses) invalid = true
+                            covered += pc
+                            noteName(pc)
+                        }
+                    }
+                    if (actualFret != null) soundingCourses++
+                    CourseFingering(
+                        courseNumber = courseDefinitions.size - courseIndex,
+                        fret = actualFret,
+                        noteNames = noteNames,
+                        fingerNumber = if (hasBarre && actualFret == baseFret && actualFret > 0) 1 else 0
+                    )
+                }
+                if (invalid || soundingCourses < minimumSoundingCourses(formula) ||
+                    !covered.containsAll(requiredChordTones(formula, rootNote))
+                ) return@mapNotNull null
+
+                val barres = if (hasBarre) setOf(1) else emptySet()
+                ChordFingering(
+                    courses = courseFingerings,
+                    coveredPitchClasses = covered,
+                    soundingCourseCount = soundingCourses,
+                    fretSpan = span,
+                    difficultyScore = (span * 5) + ((baseFret - 1) * 2) +
+                        (if (hasBarre) 5 else 0),
+                    baseFret = baseFret,
+                    barres = barres,
+                    sourceLabel = "Fretwork · forma verificada"
+                )
+            }
+        }
+    }
+
+    private fun minimumSoundingCourses(formula: ChordFormula): Int =
+        if (formula.semitoneOffsets.size <= 2) 2 else 3
 
     private fun isTuningCompatible(
         document: JSONObject,
