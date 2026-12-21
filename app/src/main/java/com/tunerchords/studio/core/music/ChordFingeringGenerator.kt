@@ -149,7 +149,9 @@ object ChordFingeringGenerator {
                     coveredPitchClasses = covered,
                     soundingCourseCount = sounding,
                     fretSpan = span,
-                    difficultyScore = score
+                    difficultyScore = score,
+                    baseFret = fretted.filter { it > 0 }.minOrNull() ?: 1,
+                    sourceLabel = "Gerada pela teoria · conferir ergonomia"
                 )
                 return
             }
