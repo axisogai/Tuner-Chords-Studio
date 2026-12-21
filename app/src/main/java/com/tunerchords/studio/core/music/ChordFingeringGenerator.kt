@@ -52,7 +52,7 @@ object ChordFingeringGenerator {
             ?: error("Unsupported pitch name: ${pitch.noteName}")
 
     private fun rootPitchClass(rootNote: String): Int =
-        pitchClassByName[normalizeNoteName(rootNote)] ?: return -1
+        pitchClassByName[normalizeNoteName(rootNote)] ?: -1
 
     private data class CourseOption(
         val fret: Int?,
