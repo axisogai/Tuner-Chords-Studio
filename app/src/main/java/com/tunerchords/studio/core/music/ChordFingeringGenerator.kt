@@ -8,7 +8,8 @@ data class CourseFingering(
     val courseNumber: Int,
     /** null means muted; zero means open. */
     val fret: Int?,
-    val noteNames: List<String>
+    val noteNames: List<String>,
+    val fingerNumber: Int = 0
 )
 
 data class ChordFingering(
@@ -16,7 +17,10 @@ data class ChordFingering(
     val coveredPitchClasses: Set<Int>,
     val soundingCourseCount: Int,
     val fretSpan: Int,
-    val difficultyScore: Int
+    val difficultyScore: Int,
+    val baseFret: Int = 1,
+    val barres: Set<Int> = emptySet(),
+    val sourceLabel: String = "Cálculo teórico"
 ) {
     /** Low-to-high course notation, with x for muted courses. */
     val fretNotation: String
