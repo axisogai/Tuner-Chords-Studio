@@ -6,24 +6,33 @@ Desenvolvimento incremental, mantendo cada etapa compilável e testável.
 - [x] Escopo funcional consolidado.
 - [x] Android mínimo API 29 definido.
 - [x] Documentação inicial.
-- [ ] Projeto Android compilável.
-- [ ] Build, lint e testes automatizados.
-- [ ] Identidade visual e navegação inicial.
+- [x] Projeto Android compilável.
+- [x] Build de debug e testes automatizados no CI.
+- [x] Navegação inicial entre Início, Afinador, Acordes, Favoritos e Configurações.
+- [ ] Revisão final de identidade visual e acessibilidade.
 
 ## Etapa 1 — Instrumentos e headstocks
 - [x] Modelo de instrumentos, cursos e cordas físicas para guitarra 6/7/8, violão 12 cordas, ukulele e viola caipira.
 - [x] Presets iniciais de afinação para guitarra 6/7/8, violão 12 cordas e ukulele.
+- [x] Oito afinações de guitarra de 6 cordas e seis afinações de guitarra de 7 cordas, incluindo Drop, Open e All Fourths.
 - [x] Headstocks configuráveis por distribuição 3+3, 4+2, 4+3, 4+4, 6+6, 5+5 e em linha.
 - [x] Validação de uma tarraxa por corda física, inclusive cursos duplos.
 - [x] Testes automatizados para compatibilidade de afinações e headstocks.
 - [x] Seleção visual e persistência de instrumento/afinação/headstock nas configurações.
 
 ## Etapa 2 — Afinador cromático
-Permissão/captura de áudio, detecção da fundamental, nota/oitava/Hz/cents, seleção automática/manual de corda e indicadores de estabilidade/qualidade. Testes sintéticos e reais.
+- [x] Permissão e captura de áudio via AudioRecord.
+- [x] Detecção de frequência fundamental com YIN e análise de confiança/sinal.
+- [x] Exibição de nota, oitava, Hz, cents e nível do sinal.
+- [x] Referência A4 configurável entre 430 e 450 Hz, em passos de 1 Hz, com persistência e restauração em 440 Hz.
+- [x] Teste sintético de calibração personalizada A4.
+- [ ] Seleção automática/manual da corda mais provável conforme instrumento e afinação.
+- [ ] Validação de precisão, latência e estabilidade em diferentes aparelhos e instrumentos.
 
 ## Etapa 3 — Afinador estroboscópico
 - [x] Modelo de movimento bidirecional proporcional ao desvio, com limite de velocidade e zona neutra.
-- [x] Alternância entre visualização cromática e estroboscópica; validar animação e legibilidade em aparelho.
+- [x] Alternância entre visualização cromática e estroboscópica.
+- [ ] Validar animação, sentido e legibilidade em aparelho real.
 
 ## Etapa 4 — Dicionário e diagramas
 Fórmulas, catálogo, busca/filtros, digitações validadas, diagramas tradicional e braço completo, notas/oitavas no topo/base, destro/canhoto e cursos.
