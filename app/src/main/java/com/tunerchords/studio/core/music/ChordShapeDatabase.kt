@@ -189,7 +189,7 @@ class ChordShapeDatabase private constructor(
                     )
                 }
                 if (invalid || soundingCourses < minimumSoundingCourses(formula) ||
-                    !covered.containsAll(requiredChordTones(formula, rootNote))
+                    !covered.containsAll(requiredFretworkChordTones(formula, rootNote))
                 ) return@mapNotNull null
 
                 val barres = if (hasBarre) setOf(1) else emptySet()
@@ -205,6 +205,33 @@ class ChordShapeDatabase private constructor(
                     sourceLabel = "Fretwork · forma verificada"
                 )
             }
+        }
+    }
+
+    private fun requiredFretworkChordTones(formula: ChordFormula, root: String): Set<Int> {
+        val rootPc = pitchClass(root)
+        return buildSet {
+            add(rootPc)
+            val thirdOrSuspension = formula.intervals.firstOrNull {
+                it.degree in setOf("3", "b3", "2", "4")
+            }
+            if (thirdOrSuspension != null) {
+                add((rootPc + thirdOrSuspension.semitones) % 12)
+            } else {
+                formula.intervals.firstOrNull { it.degree == "5" }
+                    ?.let { add((rootPc + it.semitones) % 12) }
+            }
+            formula.intervals.filter { it.degree == "b5" || it.degree == "#5" }
+                .forEach { add((rootPc + it.semitones) % 12) }
+            formula.intervals.firstOrNull {
+                it.degree in setOf("b7", "7", "bb7")
+            }?.let { add((rootPc + it.semitones) % 12) }
+            formula.intervals.firstOrNull { it.degree == "6" }
+                ?.let { add((rootPc + it.semitones) % 12) }
+            formula.intervals
+                .filter { it.degree.filter(Char::isDigit).toIntOrNull()?.let { degree -> degree >= 9 } == true }
+                .maxByOrNull { it.degree.filter(Char::isDigit).toIntOrNull() ?: 0 }
+                ?.let { add((rootPc + it.semitones) % 12) }
         }
     }
 
