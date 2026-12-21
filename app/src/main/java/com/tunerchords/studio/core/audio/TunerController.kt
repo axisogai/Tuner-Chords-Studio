@@ -12,10 +12,11 @@ import java.util.concurrent.atomic.AtomicBoolean
 class TunerController(
     context: Context,
     private val onReading: (TunerReading?) -> Unit,
-    private val onError: (String) -> Unit
+    private val onError: (String) -> Unit,
+    referenceA4Hz: Double = 440.0
 ) : Closeable {
     private val capture = AudioRecordCapture(context.applicationContext)
-    private val analyzer = TunerFrameAnalyzer()
+    private val analyzer = TunerFrameAnalyzer(referenceA4Hz = referenceA4Hz)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "TunerPitchAnalysis").apply { isDaemon = true }
