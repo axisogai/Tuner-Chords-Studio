@@ -1,0 +1,166 @@
+package com.tunerchords.studio.core.music
+
+import com.tunerchords.studio.core.instruments.InstrumentDefinition
+import com.tunerchords.studio.core.instruments.StringPitch
+import com.tunerchords.studio.core.instruments.TuningDefinition
+
+data class CourseFingering(
+    val courseNumber: Int,
+    /** null means muted; zero means open. */
+    val fret: Int?,
+    val noteNames: List<String>
+)
+
+data class ChordFingering(
+    val courses: List<CourseFingering>,
+    val coveredPitchClasses: Set<Int>,
+    val soundingCourseCount: Int,
+    val fretSpan: Int,
+    val difficultyScore: Int
+) {
+    /** Low-to-high course notation, with x for muted courses. */
+    val fretNotation: String
+        get() = courses.joinToString(" ") { it.fret?.toString() ?: "x" }
+}
+
+/**
+ * Generates practical, bounded chord voicings for the selected instrument and tuning.
+ * Paired strings in one course always receive the same fret, including octave courses.
+ */
+object ChordFingeringGenerator {
+    private const val MAX_VISITED_NODES = 300_000
+
+    private val pitchClassByName = mapOf(
+        "C" to 0, "C♯" to 1, "D♭" to 1, "D" to 2, "D♯" to 3, "E♭" to 3,
+        "E" to 4, "F" to 5, "F♯" to 6, "G♭" to 6, "G" to 7, "G♯" to 8,
+        "A♭" to 8, "A" to 9, "A♯" to 10, "B♭" to 10, "B" to 11
+    )
+
+    private fun pitchClass(pitch: StringPitch): Int =
+        pitchClassByName[pitch.noteName]
+            ?: error("Unsupported pitch name: ${pitch.noteName}")
+
+    private data class CourseOption(
+        val fret: Int?,
+        val pitchClasses: Set<Int>,
+        val noteNames: List<String>
+    )
+
+    fun generate(
+        instrument: InstrumentDefinition,
+        tuning: TuningDefinition,
+        rootNote: String,
+        formula: ChordFormula,
+        maxFret: Int = 12,
+        maxFretSpan: Int = 4,
+        maxResults: Int = 12
+    ): List<ChordFingering> {
+        require(maxFret in 1..24)
+        require(maxFretSpan in 1..maxFret)
+        require(maxResults > 0)
+        if (tuning.instrumentId != instrument.id ||
+            tuning.physicalStringPitches.size != instrument.physicalStringCount
+        ) return emptyList()
+
+        val rootPc = pitchClassByName[rootNote] ?: return emptyList()
+        val chordPcs = formula.intervals.map { (rootPc + it.semitones) % 12 }.toSet()
+        val intervalsByDegree = formula.intervals.associateBy { it.degree }
+        val requiredPcs = buildSet {
+            add(rootPc)
+            val third = formula.intervals.firstOrNull { it.degree == "3" || it.degree == "b3" }
+            third?.let { add((rootPc + it.semitones) % 12) }
+            val seventh = formula.intervals.firstOrNull {
+                it.degree.endsWith("7") || it.degree == "bb7"
+            }
+            if (seventh != null) add((rootPc + seventh.semitones) % 12)
+            else formula.intervals.firstOrNull { it.degree == "5" || it.degree == "b5" || it.degree == "#5" }
+                ?.let { add((rootPc + it.semitones) % 12) }
+            val extension = formula.intervals.firstOrNull {
+                it.degree.filter(Char::isDigit).toIntOrNull()?.let { degree -> degree >= 9 } == true
+            }
+            extension?.let { add((rootPc + it.semitones) % 12) }
+        }
+
+        val flattenedPitches = instrument.courses
+            .sortedBy { it.order }
+            .flatMap { course -> course.strings.sortedBy { it.orderInCourse }.map { it.pitch } }
+        if (flattenedPitches.size != tuning.physicalStringPitches.size || flattenedPitches.any { it == null }) {
+            return emptyList()
+        }
+
+        var pitchIndex = 0
+        val courseOptions = instrument.courses.sortedBy { it.order }.map { course ->
+            val openPitches = course.strings.sortedBy { it.orderInCourse }.map {
+                tuning.physicalStringPitches[pitchIndex++]
+            }
+            val options = mutableListOf(CourseOption(null, emptySet(), emptyList()))
+            for (fret in 0..maxFret) {
+                val pcs = openPitches.map { (pitchClass(it) + fret) % 12 }
+                if (pcs.all { it in chordPcs }) {
+                    options += CourseOption(
+                        fret = fret,
+                        pitchClasses = pcs.toSet(),
+                        noteNames = pcs.map { pc -> noteNameForPitchClass(pc) }
+                    )
+                }
+            }
+            options
+        }
+
+        val results = mutableListOf<ChordFingering>()
+        val chosen = mutableListOf<CourseOption>()
+        var visited = 0
+
+        fun search(index: Int, covered: Set<Int>, sounding: Int, minFret: Int, maxChosenFret: Int) {
+            if (visited++ >= MAX_VISITED_NODES || results.size >= maxResults * 20) return
+            if (index == courseOptions.size) {
+                if (sounding < 3 || !covered.containsAll(requiredPcs)) return
+                val fretted = chosen.mapNotNull { it.fret }
+                val span = if (fretted.isEmpty()) 0 else fretted.max() - fretted.min()
+                val muteCount = chosen.count { it.fret == null }
+                val score = (fretted.sum() * 2) + (span * 5) + (muteCount * 4) +
+                    (if (fretted.any { it > 7 }) 8 else 0)
+                results += ChordFingering(
+                    courses = chosen.mapIndexed { i, option ->
+                        CourseFingering(
+                            courseNumber = courseOptions.size - i,
+                            fret = option.fret,
+                            noteNames = option.noteNames
+                        )
+                    },
+                    coveredPitchClasses = covered,
+                    soundingCourseCount = sounding,
+                    fretSpan = span,
+                    difficultyScore = score
+                )
+                return
+            }
+
+            val remaining = courseOptions.size - index
+            if (sounding + remaining < 3) return
+            val possibleCoverage = covered + courseOptions.drop(index)
+                .flatMap { options -> options.flatMap { it.pitchClasses } }
+            if (!possibleCoverage.containsAll(requiredPcs)) return
+
+            for (option in courseOptions[index]) {
+                val nextSounding = sounding + if (option.fret == null) 0 else 1
+                if (nextSounding > 6) continue
+                val nextMin = if (option.fret == null) minFret else minOf(minFret, option.fret)
+                val nextMax = if (option.fret == null) maxChosenFret else maxOf(maxChosenFret, option.fret)
+                if (nextMin != Int.MAX_VALUE && nextMax - nextMin > maxFretSpan) continue
+                chosen += option
+                search(index + 1, covered + option.pitchClasses, nextSounding, nextMin, nextMax)
+                chosen.removeAt(chosen.lastIndex)
+                if (visited >= MAX_VISITED_NODES || results.size >= maxResults * 20) break
+            }
+        }
+
+        search(0, emptySet(), 0, Int.MAX_VALUE, 0)
+        return results.distinctBy { it.fretNotation }
+            .sortedWith(compareBy<ChordFingering> { it.difficultyScore }.thenByDescending { it.soundingCourseCount })
+            .take(maxResults)
+    }
+
+    private fun noteNameForPitchClass(pitchClass: Int): String =
+        listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")[pitchClass]
+}
