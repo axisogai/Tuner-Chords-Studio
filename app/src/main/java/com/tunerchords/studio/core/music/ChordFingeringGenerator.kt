@@ -113,9 +113,8 @@ object ChordFingeringGenerator {
                 formula.intervals.firstOrNull {
                     it.degree.endsWith("7") || it.degree == "bb7"
                 }?.let { add((rootPc + it.semitones) % 12) }
-                formula.intervals.firstOrNull {
-                    it.degree.filter(Char::isDigit).toIntOrNull()?.let { degree -> degree >= 9 } == true
-                }?.let { add((rootPc + it.semitones) % 12) }
+                highestChordExtension(formula)
+                    ?.let { add((rootPc + it.semitones) % 12) }
             }
         }
 

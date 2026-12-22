@@ -326,9 +326,7 @@ class ChordShapeDatabase private constructor(
             }?.let { add((rootPc + it.semitones) % 12) }
             formula.intervals.firstOrNull { it.degree == "6" }
                 ?.let { add((rootPc + it.semitones) % 12) }
-            formula.intervals
-                .filter { it.degree.filter(Char::isDigit).toIntOrNull()?.let { degree -> degree >= 9 } == true }
-                .maxByOrNull { it.degree.filter(Char::isDigit).toIntOrNull() ?: 0 }
+            highestChordExtension(formula)
                 ?.let { add((rootPc + it.semitones) % 12) }
         }
     }
@@ -408,9 +406,8 @@ class ChordShapeDatabase private constructor(
             formula.intervals.firstOrNull {
                 it.degree.endsWith("7") || it.degree == "bb7"
             }?.let { add((rootPc + it.semitones) % 12) }
-            formula.intervals.firstOrNull {
-                it.degree.filter(Char::isDigit).toIntOrNull()?.let { degree -> degree >= 9 } == true
-            }?.let { add((rootPc + it.semitones) % 12) }
+            highestChordExtension(formula)
+                ?.let { add((rootPc + it.semitones) % 12) }
         }
     }
 

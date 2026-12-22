@@ -55,4 +55,14 @@ class ChordFormulaCatalogTest {
         assertTrue(ChordFormulaCatalog.search("maj9").contains(ChordFormulaCatalog.major9))
         assertEquals(ChordFormulaCatalog.all, ChordFormulaCatalog.search(""))
     }
+
+    @Test
+    fun compactVoicingsPrioritizeHighestAvailableExtension() {
+        assertEquals("9", highestChordExtension(ChordFormulaCatalog.dominant9)?.degree)
+        assertEquals("11", highestChordExtension(ChordFormulaCatalog.minor11)?.degree)
+        assertEquals("13", highestChordExtension(ChordFormulaCatalog.minor13)?.degree)
+        assertEquals("13", highestChordExtension(ChordFormulaCatalog.dominant13)?.degree)
+        assertEquals("#11", highestChordExtension(ChordFormulaCatalog.dominantSharp11)?.degree)
+        assertEquals(null, highestChordExtension(ChordFormulaCatalog.major7))
+    }
 }

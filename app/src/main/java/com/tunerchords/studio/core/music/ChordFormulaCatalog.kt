@@ -147,6 +147,17 @@ object ChordFormulaCatalog {
 }
 
 
+
+/** Highest available compound extension (9, 11 or 13) used as the defining tension in compact voicings. */
+internal fun highestChordExtension(formula: ChordFormula): ChordInterval? =
+    formula.intervals
+        .filter { interval ->
+            interval.degree.filter(Char::isDigit).toIntOrNull()?.let { it >= 9 } == true
+        }
+        .maxByOrNull { interval ->
+            interval.degree.filter(Char::isDigit).toIntOrNull() ?: 0
+        }
+
 /** A complete chord-symbol query resolved into a root note and a catalog formula. */
 data class ParsedChordSearch(
     val rootNote: String,
