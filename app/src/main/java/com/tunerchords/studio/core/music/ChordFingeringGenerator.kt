@@ -125,6 +125,7 @@ object ChordFingeringGenerator {
             options
         }
 
+        val minimumCourses = if (formula.family == ChordFamily.POWER) 2 else 3
         val results = mutableListOf<ChordFingering>()
         val chosen = mutableListOf<CourseOption>()
         var visited = 0
@@ -132,7 +133,6 @@ object ChordFingeringGenerator {
         fun search(index: Int, covered: Set<Int>, sounding: Int, minFret: Int, maxChosenFret: Int) {
             if (visited++ >= MAX_VISITED_NODES || results.size >= maxResults * 20) return
             if (index == courseOptions.size) {
-                val minimumCourses = if (formula.family == ChordFamily.POWER) 2 else 3
                 if (sounding < minimumCourses || !covered.containsAll(requiredPcs)) return
                 val fretted = chosen.mapNotNull { it.fret }.filter { it > 0 }
                 val span = if (fretted.isEmpty()) 0 else fretted.max() - fretted.min()
@@ -161,7 +161,7 @@ object ChordFingeringGenerator {
             }
 
             val remaining = courseOptions.size - index
-            if (sounding + remaining < 3) return
+            if (sounding + remaining < minimumCourses) return
             val possibleCoverage = covered + courseOptions.drop(index)
                 .flatMap { options -> options.flatMap { it.pitchClasses } }
             if (!possibleCoverage.containsAll(requiredPcs)) return
