@@ -76,4 +76,21 @@ class ChordFingeringRankingTest {
         assertEquals(1, ranked.size)
         assertEquals(8, ranked.single().difficultyScore)
     }
+
+    @Test
+    fun batchRankingKeepsBestDuplicateRegardlessOfInputOrder() {
+        val harder = shape(listOf(1, 2, 3), score = 15, sounding = 3)
+        val easier = shape(listOf(1, 2, 3), score = 6, sounding = 3)
+        val other = shape(listOf(0, 2, 3), score = 9, sounding = 3)
+
+        listOf(
+            listOf(harder, easier, other),
+            listOf(easier, other, harder),
+            listOf(other, harder, easier)
+        ).forEach { candidates ->
+            val ranked = rankChordFingerings(candidates, limit = 3)
+            assertEquals(2, ranked.size)
+            assertEquals(6, ranked.first { it.fretNotation == harder.fretNotation }.difficultyScore)
+        }
+    }
 }
