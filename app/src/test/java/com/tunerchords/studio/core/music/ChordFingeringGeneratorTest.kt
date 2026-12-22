@@ -171,8 +171,11 @@ class ChordFingeringGeneratorTest {
                 CourseFingering(4, 3, listOf("F"), 4)
             )).difficulty
         )
+        assertEquals(FingeringDifficulty.INTERMEDIATE, easy.copy(fretSpan = 3).difficulty)
+        assertEquals(FingeringDifficulty.INTERMEDIATE, easy.copy(baseFret = 5).difficulty)
         assertEquals(FingeringDifficulty.ADVANCED, easy.copy(fretSpan = 4).difficulty)
         assertEquals(FingeringDifficulty.ADVANCED, easy.copy(baseFret = 8).difficulty)
+        assertEquals(FingeringDifficulty.ADVANCED, easy.copy(barres = setOf(1, 2)).difficulty)
     }
 
 
