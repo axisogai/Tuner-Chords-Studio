@@ -62,6 +62,17 @@ class ChordShapeDatabaseTest {
     }
 
     @Test
+    fun doesNotJoinSeparateBarreSegmentsAcrossMutedCourses() {
+        val assignment = inferFretworkFingerAssignment(
+            listOf(1, 2, null, 1, 2, null),
+            hasBarre = true
+        )!!
+
+        assertEquals(listOf(1, 3, 0, 2, 4, 0), assignment.fingers)
+        assertTrue(assignment.barres.isEmpty())
+    }
+
+    @Test
     fun rejectsFretworkShapeThatWouldRequireMoreThanFourFingers() {
         assertEquals(
             null,
