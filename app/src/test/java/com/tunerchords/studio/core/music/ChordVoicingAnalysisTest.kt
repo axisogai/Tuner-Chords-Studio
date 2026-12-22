@@ -204,4 +204,47 @@ class ChordVoicingAnalysisTest {
             }
         }
     }
+
+    @Test
+    fun generatesAndAnalyzesEveryCatalogFormulaInStandardAndDropDTunings() {
+        val tunings = listOf(
+            TuningCatalog.guitar6Standard,
+            TuningCatalog.guitar6DropD
+        )
+        val pitchClassByName = mapOf(
+            "C" to 0, "C♯" to 1, "D" to 2, "D♯" to 3, "E" to 4, "F" to 5,
+            "F♯" to 6, "G" to 7, "G♯" to 8, "A" to 9, "A♯" to 10, "B" to 11
+        )
+
+        tunings.forEach { tuning ->
+            ChordFormulaCatalog.all.forEach { formula ->
+                val shapes = ChordFingeringGenerator.generate(
+                    InstrumentCatalog.guitar6,
+                    tuning,
+                    "G",
+                    formula,
+                    maxResults = 1
+                )
+                assertTrue(
+                    "No generated voicing for ${formula.id} in ${tuning.displayName}",
+                    shapes.isNotEmpty()
+                )
+
+                shapes.forEach { shape ->
+                    val bassNote = shape.courses.first { it.fret != null }.noteNames.first()
+                    val bassPitchClass = pitchClassByName.getValue(bassNote)
+                    val expectedDegree = formula.intervals.firstOrNull {
+                        (7 + it.semitones) % 12 == bassPitchClass
+                    }?.degree
+                    val analysis = ChordVoicingAnalyzer.analyze(shape, "G", formula)
+
+                    assertEquals(
+                        "${formula.id} in ${tuning.displayName}: bass degree",
+                        expectedDegree,
+                        analysis.bassDegree
+                    )
+                }
+            }
+        }
+    }
 }
