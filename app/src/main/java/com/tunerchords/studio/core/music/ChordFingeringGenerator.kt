@@ -132,25 +132,29 @@ object ChordFingeringGenerator {
         fun search(index: Int, covered: Set<Int>, sounding: Int, minFret: Int, maxChosenFret: Int) {
             if (visited++ >= MAX_VISITED_NODES || results.size >= maxResults * 20) return
             if (index == courseOptions.size) {
-                if (sounding < 3 || !covered.containsAll(requiredPcs)) return
-                val fretted = chosen.mapNotNull { it.fret }
+                val minimumCourses = if (formula.family == ChordFamily.POWER) 2 else 3
+                if (sounding < minimumCourses || !covered.containsAll(requiredPcs)) return
+                val fretted = chosen.mapNotNull { it.fret }.filter { it > 0 }
                 val span = if (fretted.isEmpty()) 0 else fretted.max() - fretted.min()
                 val muteCount = chosen.count { it.fret == null }
+                val fingeringPlan = assignFingers(chosen.map { it.fret }) ?: return
                 val score = (fretted.sum() * 2) + (span * 5) + (muteCount * 4) +
-                    (if (fretted.any { it > 7 }) 8 else 0)
+                    (fingeringPlan.barres.size * 5) + (if (fretted.any { it > 7 }) 8 else 0)
                 results += ChordFingering(
                     courses = chosen.mapIndexed { i, option ->
                         CourseFingering(
                             courseNumber = courseOptions.size - i,
                             fret = option.fret,
-                            noteNames = option.noteNames
+                            noteNames = option.noteNames,
+                            fingerNumber = fingeringPlan.fingers[i]
                         )
                     },
                     coveredPitchClasses = covered,
                     soundingCourseCount = sounding,
                     fretSpan = span,
                     difficultyScore = score,
-                    baseFret = fretted.filter { it > 0 }.minOrNull() ?: 1,
+                    baseFret = fretted.minOrNull() ?: 1,
+                    barres = fingeringPlan.barres,
                     sourceLabel = "Gerada pela teoria · conferir ergonomia"
                 )
                 return
@@ -164,7 +168,6 @@ object ChordFingeringGenerator {
 
             for (option in courseOptions[index]) {
                 val nextSounding = sounding + if (option.fret == null) 0 else 1
-                if (nextSounding > 6) continue
                 val nextMin = if (option.fret == null) minFret else minOf(minFret, option.fret)
                 val nextMax = if (option.fret == null) maxChosenFret else maxOf(maxChosenFret, option.fret)
                 if (nextMin != Int.MAX_VALUE && nextMax - nextMin > maxFretSpan) continue
@@ -181,6 +184,32 @@ object ChordFingeringGenerator {
             .take(maxResults)
     }
 
+    private data class FingerAssignment(val fingers: List<Int>, val barres: Set<Int>)
+
+    /** Assigns at most four fingers; adjacent courses at one fret share a barre. */
+    private fun assignFingers(frets: List<Int?>): FingerAssignment? {
+        val fingers = MutableList(frets.size) { 0 }
+        val barres = mutableSetOf<Int>()
+        var nextFinger = 1
+        var index = 0
+        while (index < frets.size) {
+            val fret = frets[index]
+            if (fret == null || fret == 0) {
+                index++
+                continue
+            }
+            var end = index
+            while (end + 1 < frets.size && frets[end + 1] == fret) end++
+            val finger = nextFinger++
+            for (course in index..end) fingers[course] = finger
+            if (end > index) barres += finger
+            index = end + 1
+        }
+        if (nextFinger > 5) return null
+        return FingerAssignment(fingers, barres)
+    }
+
     private fun noteNameForPitchClass(pitchClass: Int): String =
+        listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")[pitchClass]    private fun noteNameForPitchClass(pitchClass: Int): String =
         listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")[pitchClass]
 }
