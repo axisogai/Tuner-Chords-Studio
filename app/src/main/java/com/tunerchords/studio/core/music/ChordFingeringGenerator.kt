@@ -151,7 +151,7 @@ object ChordFingeringGenerator {
         var visited = 0
 
         fun search(index: Int, covered: Set<Int>, sounding: Int, minFret: Int, maxChosenFret: Int) {
-            if (visited++ >= MAX_VISITED_NODES || results.size >= maxResults * 20) return
+            if (visited++ >= MAX_VISITED_NODES) return
             if (index == courseOptions.size) {
                 if (sounding < minimumCourses || !covered.containsAll(requiredPcs)) return
                 val fretted = chosen.mapNotNull { it.fret }.filter { it > 0 }
@@ -165,7 +165,7 @@ object ChordFingeringGenerator {
                     usedFingerCount = usedFingers,
                     barreCount = fingeringPlan.barres.size
                 )
-                results += ChordFingering(
+                val candidate = ChordFingering(
                     courses = chosen.mapIndexed { i, option ->
                         CourseFingering(
                             courseNumber = courseOptions.size - i,
@@ -182,6 +182,7 @@ object ChordFingeringGenerator {
                     barres = fingeringPlan.barres,
                     sourceLabel = "Gerada automaticamente · dificuldade estimada"
                 )
+                retainBestChordFingering(results, candidate, maxResults * 20)
                 return
             }
 
@@ -199,14 +200,12 @@ object ChordFingeringGenerator {
                 chosen += option
                 search(index + 1, covered + option.pitchClasses, nextSounding, nextMin, nextMax)
                 chosen.removeAt(chosen.lastIndex)
-                if (visited >= MAX_VISITED_NODES || results.size >= maxResults * 20) break
+                if (visited >= MAX_VISITED_NODES) break
             }
         }
 
         search(0, emptySet(), 0, Int.MAX_VALUE, 0)
-        return results.distinctBy { it.fretNotation }
-            .sortedWith(compareBy<ChordFingering> { it.difficultyScore }.thenByDescending { it.soundingCourseCount })
-            .take(maxResults)
+        return rankChordFingerings(results, maxResults)
     }
 
     private data class FingerAssignment(val fingers: List<Int>, val barres: Set<Int>)
