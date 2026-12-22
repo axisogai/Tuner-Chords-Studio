@@ -211,14 +211,7 @@ class ChordShapeDatabase private constructor(
                 sourceLabel = "Banco de diagramas (chords-db)"
             )
         }
-        return (curated + legacy)
-            .distinctBy { it.fretNotation }
-            .sortedWith(
-                compareBy<ChordFingering> { it.difficultyScore }
-                    .thenByDescending { it.soundingCourseCount }
-                    .thenBy { it.baseFret }
-                    .thenBy { it.fretNotation }
-            )
+        return rankChordFingerings(curated + legacy, Int.MAX_VALUE)
             .takeIf { it.isNotEmpty() }
     }
 
