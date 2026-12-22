@@ -32,6 +32,7 @@ class FingeringDifficultyScoreTest {
     @Test
     fun clampsInvalidInputsToSafeRanges() {
         assertEquals(0, fingeringDifficultyScore(-1, 1, -3, -2))
-        assertEquals(12, fingeringDifficultyScore(1, 1, 8, 0))
+        // One fret of span contributes 5 points; the finger count is clamped to four (12 points).
+        assertEquals(17, fingeringDifficultyScore(1, 1, 8, 0))
     }
 }
