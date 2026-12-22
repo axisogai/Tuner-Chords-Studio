@@ -76,4 +76,22 @@ class ChordVoicingAnalysisTest {
         )
         assertEquals(ChordInversion.FIRST, info.inversion)
     }
+
+    @Test
+    fun suspendedSecondInBassIsNotMisclassifiedAsFirstInversion() {
+        val info = ChordVoicingAnalyzer.analyze(
+            fingering("D"), "C", ChordFormulaCatalog.sus2
+        )
+        assertEquals(ChordInversion.OTHER, info.inversion)
+        assertEquals("2", info.bassDegree)
+    }
+
+    @Test
+    fun suspendedFourthInBassIsNotMisclassifiedAsFirstInversion() {
+        val info = ChordVoicingAnalyzer.analyze(
+            fingering("F"), "C", ChordFormulaCatalog.sus4
+        )
+        assertEquals(ChordInversion.OTHER, info.inversion)
+        assertEquals("4", info.bassDegree)
+    }
 }

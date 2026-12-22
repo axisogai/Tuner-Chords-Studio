@@ -60,7 +60,7 @@ object ChordVoicingAnalyzer {
 
         val inversion = when (interval.degree) {
             "1" -> ChordInversion.ROOT
-            "3", "b3", "2", "4" -> ChordInversion.FIRST
+            "3", "b3" -> ChordInversion.FIRST
             "5", "b5", "#5" -> ChordInversion.SECOND
             "7", "b7", "bb7" -> ChordInversion.THIRD
             else -> ChordInversion.OTHER
