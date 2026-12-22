@@ -62,6 +62,14 @@ class ChordVoicingAnalysisTest {
     }
 
     @Test
+    fun supportsCbAsEnharmonicBRoot() {
+        val info = ChordVoicingAnalyzer.analyze(
+            fingering("B"), "Cb", ChordFormulaCatalog.major
+        )
+        assertEquals(ChordInversion.ROOT, info.inversion)
+    }
+
+    @Test
     fun supportsFlatRootNames() {
         val info = ChordVoicingAnalyzer.analyze(
             fingering("D"), "Bb", ChordFormulaCatalog.major
