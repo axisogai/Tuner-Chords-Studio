@@ -70,6 +70,53 @@ class ChordFingeringGeneratorTest {
     }
 
     @Test
+    fun generatedSixStringShapesIncludeFingerAssignmentsAndRespectFourFingerLimit() {
+        val shapes = ChordFingeringGenerator.generate(
+            InstrumentCatalog.guitar6,
+            TuningCatalog.guitar6Standard,
+            "G",
+            ChordFormulaCatalog.major
+        )
+        assertTrue(shapes.isNotEmpty())
+        shapes.forEach { shape ->
+            assertTrue(shape.courses.all { it.fret == null || it.fret == 0 || it.fingerNumber in 1..4 })
+            assertTrue(shape.barres.all { it in 1..4 })
+        }
+    }
+
+    @Test
+    fun supportsSevenAndEightCourseInstruments() {
+        val seven = ChordFingeringGenerator.generate(
+            InstrumentCatalog.guitar7,
+            TuningCatalog.guitar7Standard,
+            "G",
+            ChordFormulaCatalog.major
+        )
+        val eight = ChordFingeringGenerator.generate(
+            InstrumentCatalog.guitar8,
+            TuningCatalog.guitar8Standard,
+            "G",
+            ChordFormulaCatalog.major
+        )
+        assertTrue("Expected seven-course voicings", seven.isNotEmpty())
+        assertTrue("Expected eight-course voicings", eight.isNotEmpty())
+        assertTrue(seven.all { it.courses.size == 7 })
+        assertTrue(eight.all { it.courses.size == 8 })
+    }
+
+    @Test
+    fun powerChordsCanUseTwoSoundingCourses() {
+        val shapes = ChordFingeringGenerator.generate(
+            InstrumentCatalog.guitar6,
+            TuningCatalog.guitar6Standard,
+            "E",
+            ChordFormulaCatalog.power
+        )
+        assertTrue(shapes.isNotEmpty())
+        assertTrue(shapes.all { it.soundingCourseCount >= 2 })
+    }
+
+    @Test
     fun rejectsInstrumentAndTuningMismatch() {
         assertFalse(
             ChordFingeringGenerator.generate(
