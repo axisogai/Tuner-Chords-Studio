@@ -27,12 +27,31 @@ internal fun inferFretworkFingerAssignment(
     val barres = mutableSetOf<Int>()
     val baseFret = frets.filterNotNull().filter { it > 0 }.minOrNull()
         ?: return FretworkFingerAssignment(fingers, emptySet())
-    val baseIndices = frets.indices.filter { frets[it] == baseFret }
-    val sourceBarre = hasBarre && baseIndices.size >= 2
     var nextFinger = 1
 
-    if (sourceBarre) {
-        baseIndices.forEach { fingers[it] = nextFinger }
+    // A source barre may span higher-fretted courses, but it cannot press
+    // across an open or muted course without changing that course's sound.
+    val barreSegments = mutableListOf<List<Int>>()
+    if (hasBarre) {
+        var index = 0
+        while (index < frets.size) {
+            if (frets[index] == null || frets[index] == 0) {
+                index++
+                continue
+            }
+            val segment = mutableListOf<Int>()
+            while (index < frets.size && frets[index] != null && frets[index] != 0) {
+                if (frets[index] == baseFret) segment += index
+                index++
+            }
+            if (segment.size >= 2) barreSegments += segment
+        }
+    }
+
+    val barreCourses = barreSegments.flatten().toSet()
+    barreSegments.forEach { courses ->
+        if (nextFinger > 4) return null
+        courses.forEach { fingers[it] = nextFinger }
         barres += nextFinger
         nextFinger++
     }
@@ -41,14 +60,15 @@ internal fun inferFretworkFingerAssignment(
     var index = 0
     while (index < frets.size) {
         val fret = frets[index]
-        if (fret == null || fret <= 0 || (sourceBarre && fret == baseFret)) {
+        if (fret == null || fret <= 0 || index in barreCourses) {
             index++
             continue
         }
         val courses = mutableListOf(index)
         var end = index
-        while (end + 1 < frets.size && frets[end + 1] == fret &&
-            !(sourceBarre && frets[end + 1] == baseFret)
+        while (end + 1 < frets.size &&
+            frets[end + 1] == fret &&
+            end + 1 !in barreCourses
         ) {
             end++
             courses += end
