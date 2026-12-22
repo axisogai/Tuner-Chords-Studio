@@ -255,7 +255,8 @@ class ChordShapeDatabase private constructor(
                         noteNames = noteNames,
                         fingerNumber = fingerAssignment.fingers[courseIndex]
                     )
-                }                if (invalid || soundingCourses < minimumSoundingCourses(formula) ||
+                }
+                if (invalid || soundingCourses < minimumSoundingCourses(formula) ||
                     !covered.containsAll(requiredFretworkChordTones(formula, rootNote))
                 ) return@mapNotNull null
 
