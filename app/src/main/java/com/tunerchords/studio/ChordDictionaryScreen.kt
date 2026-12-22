@@ -54,6 +54,7 @@ import com.tunerchords.studio.core.instruments.InstrumentCatalog
 import com.tunerchords.studio.core.instruments.TuningCatalog
 import com.tunerchords.studio.core.music.ChordFormula
 import com.tunerchords.studio.core.music.ChordFormulaCatalog
+import com.tunerchords.studio.core.music.ChordSearchQuery
 import com.tunerchords.studio.core.music.ChordInversion
 import com.tunerchords.studio.core.music.ChordVoicingAnalyzer
 import com.tunerchords.studio.core.music.ChordFingering
