@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -186,11 +187,16 @@ fun ChordDictionaryScreen() {
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Bottom
         ) {
             Column(modifier = Modifier.weight(0.32f)) {
                 Text("Fundamental", style = MaterialTheme.typography.labelMedium)
-                OutlinedButton(onClick = { rootMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { rootMenuExpanded = true },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = MaterialTheme.shapes.small
+                ) {
                     Text(rootNote)
                 }
                 DropdownMenu(
@@ -209,15 +215,22 @@ fun ChordDictionaryScreen() {
                     }
                 }
             }
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                modifier = Modifier.weight(0.68f).height(50.dp),
-                textStyle = MaterialTheme.typography.bodySmall,
-                label = { Text("Buscar acorde", style = MaterialTheme.typography.labelSmall) },
-                placeholder = { Text("Maior, menor, maj7…") },
-                singleLine = true
-            )
+            Column(modifier = Modifier.weight(0.68f)) {
+                Text("Buscar acorde", style = MaterialTheme.typography.labelMedium)
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    textStyle = MaterialTheme.typography.bodySmall,
+                    placeholder = { Text("Maior, menor, maj7…") },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.small,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedBorderColor = MaterialTheme.colorScheme.outline
+                    )
+                )
+            }
         }
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
