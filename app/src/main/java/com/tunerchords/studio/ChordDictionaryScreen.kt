@@ -1,6 +1,7 @@
 package com.tunerchords.studio
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Paint as NativePaint
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
@@ -13,8 +14,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -46,6 +47,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.tunerchords.studio.core.instruments.InstrumentCatalog
 import com.tunerchords.studio.core.instruments.TuningCatalog
@@ -95,6 +97,7 @@ private fun spellChordTone(root: String, interval: com.tunerchords.studio.core.m
 @Composable
 fun ChordDictionaryScreen() {
     val context = LocalContext.current
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val instrumentAndTuning = remember(context) {
         val preferences = context.getSharedPreferences("instrument_settings", Context.MODE_PRIVATE)
         val instrumentId = preferences.getString("instrument_id", InstrumentCatalog.guitar6.id)
@@ -218,9 +221,10 @@ fun ChordDictionaryScreen() {
             Text("Grupo", style = MaterialTheme.typography.labelMedium)
             InfoHint("Escolha um grupo para ver suas variações logo abaixo.")
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             formulaGroups.forEach { group ->
                 FilterChip(
@@ -241,6 +245,7 @@ fun ChordDictionaryScreen() {
                         selectedFormulaId = formulas.firstOrNull { it.id in ids }?.id ?: ""
                         inversionFilter = "all"
                     },
+                    modifier = Modifier.heightIn(min = 30.dp),
                     label = { Text(group, style = MaterialTheme.typography.labelSmall) }
                 )
             }
@@ -272,6 +277,7 @@ fun ChordDictionaryScreen() {
                 hasTuning = tuning != null,
                 inversionFilter = inversionFilter,
                 onInversionFilterChange = { inversionFilter = it },
+                isLandscape = isLandscape,
                 inversionMenuExpanded = inversionMenuExpanded,
                 onInversionMenuExpandedChange = { inversionMenuExpanded = it }
             )
@@ -441,6 +447,7 @@ private fun SelectedChordFingerings(
     hasTuning: Boolean,
     inversionFilter: String,
     onInversionFilterChange: (String) -> Unit,
+    isLandscape: Boolean,
     inversionMenuExpanded: Boolean,
     onInversionMenuExpandedChange: (Boolean) -> Unit
 ) {
@@ -465,13 +472,15 @@ private fun SelectedChordFingerings(
             FilterChip(
                 selected = inversionFilter == "all",
                 onClick = { onInversionFilterChange("all") },
-                label = { Text("Todas") }
+                modifier = Modifier.heightIn(min = 30.dp),
+            label = { Text("Todas", style = MaterialTheme.typography.labelSmall) }
             )
             inversionOptions.forEach { option ->
                 FilterChip(
                     selected = inversionFilter == option.id,
                     onClick = { onInversionFilterChange(option.id) },
-                    label = { Text(option.label) }
+                    modifier = Modifier.heightIn(min = 30.dp),
+                    label = { Text(when (option) { ChordInversion.ROOT -> "Fund."; ChordInversion.FIRST -> "1ª"; ChordInversion.SECOND -> "2ª"; ChordInversion.THIRD -> "3ª"; else -> "Outras" }, style = MaterialTheme.typography.labelSmall) }
                 )
             }
         }
@@ -482,8 +491,14 @@ private fun SelectedChordFingerings(
             else -> {
                 Text("${visibleFingerings.size} posições", style = MaterialTheme.typography.labelSmall)
                 InfoHint("As posições são organizadas da mais grave para a mais aguda. × indica corda abafada; ○ indica corda solta.")
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    maxItemsInEachRow = if (isLandscape) 2 else 1,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                 visibleFingerings.take(4).forEachIndexed { index, fingering ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(modifier = if (isLandscape) Modifier.weight(1f) else Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 "Opção ${index + 1} · ${if (fingering.difficultyScore < 25) "Fácil" else if (fingering.difficultyScore < 45) "Intermediária" else "Avançada"}",
@@ -508,6 +523,7 @@ private fun SelectedChordFingerings(
                             Text("${fingering.soundingCourseCount} cursos · ${fingering.fretSpan} casas", style = MaterialTheme.typography.labelSmall)
                         }
                     }
+                }
                 }
             }
         }
