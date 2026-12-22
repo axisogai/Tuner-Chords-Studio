@@ -217,10 +217,6 @@ fun ChordDictionaryScreen() {
                 singleLine = true
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("Grupo", style = MaterialTheme.typography.labelMedium)
-            InfoHint("Escolha um grupo para ver suas variações logo abaixo.")
-        }
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -464,24 +460,41 @@ private fun SelectedChordFingerings(
             Text("Inversão", style = MaterialTheme.typography.labelMedium)
             InfoHint("Define qual nota do acorde fica no baixo.")
         }
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            FilterChip(
-                selected = inversionFilter == "all",
-                onClick = { onInversionFilterChange("all") },
-                modifier = Modifier.heightIn(min = 30.dp),
-            label = { Text("Todas", style = MaterialTheme.typography.labelSmall) }
-            )
-            inversionOptions.forEach { option ->
-                FilterChip(
-                    selected = inversionFilter == option.id,
-                    onClick = { onInversionFilterChange(option.id) },
-                    modifier = Modifier.heightIn(min = 30.dp),
-                    label = { Text(when (option) { ChordInversion.ROOT -> "Fund."; ChordInversion.FIRST -> "1ª"; ChordInversion.SECOND -> "2ª"; ChordInversion.THIRD -> "3ª"; else -> "Outras" }, style = MaterialTheme.typography.labelSmall) }
+        Box {
+            val selectedInversionLabel = when (inversionFilter) {
+                "all" -> "Todas"
+                ChordInversion.ROOT.id -> "Fundamental"
+                ChordInversion.FIRST.id -> "1ª inversão"
+                ChordInversion.SECOND.id -> "2ª inversão"
+                ChordInversion.THIRD.id -> "3ª inversão"
+                else -> "Outras"
+            }
+            OutlinedButton(
+                onClick = { onInversionMenuExpandedChange(true) },
+                modifier = Modifier.heightIn(min = 30.dp)
+            ) {
+                Text("Inversão: $selectedInversionLabel", style = MaterialTheme.typography.labelSmall)
+            }
+            DropdownMenu(
+                expanded = inversionMenuExpanded,
+                onDismissRequest = { onInversionMenuExpandedChange(false) }
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Todas") },
+                    onClick = {
+                        onInversionFilterChange("all")
+                        onInversionMenuExpandedChange(false)
+                    }
                 )
+                inversionOptions.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option.label) },
+                        onClick = {
+                            onInversionFilterChange(option.id)
+                            onInversionMenuExpandedChange(false)
+                        }
+                    )
+                }
             }
         }
         when {
