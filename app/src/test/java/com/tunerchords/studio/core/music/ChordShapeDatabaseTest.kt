@@ -73,6 +73,17 @@ class ChordShapeDatabaseTest {
     }
 
     @Test
+    fun doesNotInferBarreAcrossMutedCourse() {
+        val assignment = inferFretworkFingerAssignment(
+            listOf(1, null, 1, 2, 2),
+            hasBarre = true
+        )!!
+
+        assertEquals(listOf(1, 2, 3, 3, 0), assignment.fingers)
+        assertEquals(setOf(3), assignment.barres)
+    }
+
+    @Test
     fun rejectsFretworkShapeThatWouldRequireMoreThanFourFingers() {
         assertEquals(
             null,
