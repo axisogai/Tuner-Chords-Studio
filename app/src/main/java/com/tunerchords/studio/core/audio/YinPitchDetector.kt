@@ -87,6 +87,8 @@ class YinPitchDetector(
         }
 
         if (selectedTau <= 0) return null
+        selectedTau = refineSubharmonicCandidate(normalized, selectedTau, maxTau)
+
         val confidence = (1.0 - normalized[selectedTau]).coerceIn(0.0, 1.0)
         if (confidence < minimumConfidence) return null
 
@@ -101,6 +103,35 @@ class YinPitchDetector(
         ) return null
 
         return Estimate(frequencyHz = frequency, confidence = confidence)
+    }
+
+    private fun refineSubharmonicCandidate(
+        normalized: DoubleArray,
+        initialTau: Int,
+        maxTau: Int
+    ): Int {
+        var selectedTau = initialTau
+        var selectedValue = normalized[initialTau]
+
+        // A strong upper harmonic can create an earlier YIN minimum than the
+        // fundamental. Check integer multiples for a substantially better
+        // periodicity minimum before accepting that shorter period.
+        for (multiple in 2..4) {
+            val expectedTau = initialTau * multiple
+            if (expectedTau > maxTau) break
+
+            val searchStart = max(initialTau + 1, expectedTau - 2)
+            val searchEnd = min(maxTau, expectedTau + 2)
+            for (candidate in searchStart..searchEnd) {
+                if (candidate <= 0) continue
+                val value = normalized[candidate]
+                if (value < selectedValue * 0.5) {
+                    selectedTau = candidate
+                    selectedValue = value
+                }
+            }
+        }
+        return selectedTau
     }
 
     private fun parabolicOffset(values: DoubleArray, index: Int): Double {
