@@ -45,6 +45,53 @@ class TunerReadingStabilizerTest {
         assertEquals(4, result.octave)
     }
 
+    @Test
+    fun smallOscillationsAroundSameNoteDoNotTriggerNoteChanges() {
+        val stabilizer = TunerReadingStabilizer()
+        stabilizer.accept(reading(440.0))
+
+        val frequencies = listOf(441.2, 439.4, 442.0, 438.9, 440.7)
+        var result: TunerReading? = null
+        frequencies.forEach { result = stabilizer.accept(reading(it)) }
+
+        assertEquals("A", result!!.noteName)
+        assertEquals(4, result!!.octave)
+        assertEquals(440.7, result!!.frequencyHz, 0.01)
+    }
+
+    @Test
+    fun interruptedCandidateDoesNotCausePrematureNoteChange() {
+        val stabilizer = TunerReadingStabilizer()
+        stabilizer.accept(reading(440.0))
+
+        val firstB = stabilizer.accept(reading(493.88))
+        assertEquals("A4", "${firstB!!.noteName}${firstB.octave}")
+
+        val returnedToA = stabilizer.accept(reading(440.0))
+        assertEquals("A4", "${returnedToA!!.noteName}${returnedToA.octave}")
+
+        val firstNewB = stabilizer.accept(reading(493.88))
+        assertEquals("A4", "${firstNewB!!.noteName}${firstNewB.octave}")
+
+        val confirmedB = stabilizer.accept(reading(493.88))
+        assertEquals("B4", "${confirmedB!!.noteName}${confirmedB.octave}")
+    }
+
+    @Test
+    fun followsSeveralConfirmedNoteChangesInSequence() {
+        val stabilizer = TunerReadingStabilizer()
+        stabilizer.accept(reading(440.0))
+
+        stabilizer.accept(reading(493.88))
+        val b = stabilizer.accept(reading(493.88))
+        assertEquals("B4", "${b!!.noteName}${b.octave}")
+
+        stabilizer.accept(reading(523.25))
+        val c = stabilizer.accept(reading(523.25))
+        assertEquals("C5", "${c!!.noteName}${c.octave}")
+        assertEquals(523.25, c.frequencyHz, 0.01)
+    }
+
     private fun reading(frequencyHz: Double): TunerReading {
         val pitch = com.tunerchords.studio.core.music.PitchMath.pitchForFrequency(frequencyHz, 440.0)
         return TunerReading(
