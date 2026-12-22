@@ -113,6 +113,11 @@ class YinPitchDetector(
         var selectedTau = initialTau
         var selectedValue = normalized[initialTau]
 
+        // Do not move an already strong periodicity minimum: pure tones can
+        // also produce very low CMND values at integer multiples of a period.
+        // This refinement is intended for ambiguous harmonic-dominated minima.
+        if (selectedValue <= 0.01) return initialTau
+
         // A strong upper harmonic can create an earlier YIN minimum than the
         // fundamental. Check integer multiples for a substantially better
         // periodicity minimum before accepting that shorter period.
