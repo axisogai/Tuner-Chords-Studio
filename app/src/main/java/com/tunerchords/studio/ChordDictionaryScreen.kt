@@ -194,7 +194,7 @@ fun ChordDictionaryScreen() {
                 Text("Fundamental", style = MaterialTheme.typography.labelMedium)
                 OutlinedButton(
                     onClick = { rootMenuExpanded = true },
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
                     shape = MaterialTheme.shapes.small
                 ) {
                     Text(rootNote)
@@ -220,7 +220,7 @@ fun ChordDictionaryScreen() {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
                     textStyle = MaterialTheme.typography.bodySmall,
                     placeholder = { Text("Maior, menor, maj7…") },
                     singleLine = true,
