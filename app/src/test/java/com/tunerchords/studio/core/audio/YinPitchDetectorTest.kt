@@ -55,6 +55,34 @@ class YinPitchDetectorTest {
     }
 
     @Test
+    fun detectsFundamentalWhenThirdHarmonicDominates() {
+        val samples = FloatArray(FRAME_SIZE) { index ->
+            val time = index.toDouble() / SAMPLE_RATE
+            (
+                0.08 * sin(2.0 * PI * 110.0 * time) +
+                    0.12 * sin(2.0 * PI * 220.0 * time) +
+                    0.80 * sin(2.0 * PI * 330.0 * time)
+                ).toFloat()
+        }
+
+        val estimate = detector.detect(samples, SAMPLE_RATE)
+
+        assertNotNull(estimate)
+        assertEquals(110.0, estimate!!.frequencyHz, 1.2)
+    }
+
+    @Test
+    fun distinguishesAdjacentSemitonesAtConcertPitch() {
+        val a4 = detector.detect(sineWave(440.0), SAMPLE_RATE)
+        val aSharp4 = detector.detect(sineWave(466.1637615), SAMPLE_RATE)
+
+        assertNotNull(a4)
+        assertNotNull(aSharp4)
+        assertEquals(440.0, a4!!.frequencyHz, 0.5)
+        assertEquals(466.1637615, aSharp4!!.frequencyHz, 0.5)
+    }
+
+    @Test
     fun rejectsSilence() {
         assertNull(detector.detect(FloatArray(FRAME_SIZE), SAMPLE_RATE))
     }
