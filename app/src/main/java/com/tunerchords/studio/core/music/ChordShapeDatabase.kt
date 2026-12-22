@@ -8,6 +8,58 @@ import com.tunerchords.studio.core.instruments.InstrumentFamily
 import com.tunerchords.studio.core.instruments.StringPitch
 import com.tunerchords.studio.core.instruments.TuningDefinition
 
+/**
+ * Estimates finger placement for Fretwork shapes, whose source records frets and
+ * whether a barre is used but does not provide individual finger numbers.
+ * The source-identified barre stays on the lowest fret; adjacent repeated frets
+ * can form additional partial barres when that is the economical assignment.
+ */
+internal data class FretworkFingerAssignment(
+    val fingers: List<Int>,
+    val barres: Set<Int>
+)
+
+internal fun inferFretworkFingerAssignment(
+    frets: List<Int?>,
+    hasBarre: Boolean
+): FretworkFingerAssignment? {
+    val fingers = MutableList(frets.size) { 0 }
+    val barres = mutableSetOf<Int>()
+    val baseFret = frets.filterNotNull().filter { it > 0 }.minOrNull()
+        ?: return FretworkFingerAssignment(fingers, emptySet())
+    val baseIndices = frets.indices.filter { frets[it] == baseFret }
+    var nextFinger = 1
+
+    if (hasBarre && baseIndices.size >= 2) {
+        baseIndices.forEach { fingers[it] = nextFinger }
+        barres += nextFinger
+        nextFinger++
+    }
+
+    var index = 0
+    while (index < frets.size) {
+        val fret = frets[index]
+        if (fret == null || fret <= 0 || (hasBarre && baseIndices.size >= 2 && fret == baseFret)) {
+            index++
+            continue
+        }
+        val group = mutableListOf(index)
+        var end = index
+        while (end + 1 < frets.size && frets[end + 1] == fret &&
+            !(hasBarre && baseIndices.size >= 2 && frets[end + 1] == baseFret)
+        ) {
+            end++
+            group += end
+        }
+        if (nextFinger > 4) return null
+        group.forEach { fingers[it] = nextFinger }
+        if (group.size > 1) barres += nextFinger
+        nextFinger++
+        index = end + 1
+    }
+    return FretworkFingerAssignment(fingers, barres)
+}
+
 /** Fretwork stores interval classes (0..11); chord formulas may use compound degrees (9, 11, 13). */
 internal fun matchesFretworkIntervals(chordIntervals: List<Int>, formula: ChordFormula): Boolean {
     val sourcePitchClasses = chordIntervals.map { it % 12 }.toSet()
@@ -127,7 +179,7 @@ class ChordShapeDatabase private constructor(
                 sourceLabel = "Banco de diagramas (chords-db)"
             )
         }
-        return (curated + legacy).distinctBy { it.fretNotation }
+        return (curated + legacy).distinctBy { it.fretNotation }.takeIf { it.isNotEmpty() }
     }
 
     /**
@@ -170,6 +222,8 @@ class ChordShapeDatabase private constructor(
                 val baseFret = fretted.minOrNull() ?: 1
                 val span = if (fretted.isEmpty()) 0 else fretted.max() - baseFret
                 val hasBarre = shape.optBoolean("barre", false)
+                val fingerAssignment = inferFretworkFingerAssignment(actualFrets, hasBarre)
+                    ?: return@mapNotNull null
                 var physicalIndex = 0
                 val covered = mutableSetOf<Int>()
                 var invalid = false
@@ -192,24 +246,23 @@ class ChordShapeDatabase private constructor(
                         courseNumber = courseDefinitions.size - courseIndex,
                         fret = actualFret,
                         noteNames = noteNames,
-                        fingerNumber = if (hasBarre && actualFret == baseFret && actualFret > 0) 1 else 0
+                        fingerNumber = fingerAssignment.fingers[courseIndex]
                     )
-                }
-                if (invalid || soundingCourses < minimumSoundingCourses(formula) ||
+                }                if (invalid || soundingCourses < minimumSoundingCourses(formula) ||
                     !covered.containsAll(requiredFretworkChordTones(formula, rootNote))
                 ) return@mapNotNull null
 
-                val barres = if (hasBarre) setOf(1) else emptySet()
+                val usedFingers = fingerAssignment.fingers.filter { it in 1..4 }.distinct().size
                 ChordFingering(
                     courses = courseFingerings,
                     coveredPitchClasses = covered,
                     soundingCourseCount = soundingCourses,
                     fretSpan = span,
                     difficultyScore = (span * 5) + ((baseFret - 1) * 2) +
-                        (if (hasBarre) 5 else 0),
+                        (usedFingers * 3) + (fingerAssignment.barres.size * 9),
                     baseFret = baseFret,
-                    barres = barres,
-                    sourceLabel = "Fretwork · forma verificada"
+                    barres = fingerAssignment.barres,
+                    sourceLabel = "Fretwork · dedos estimados"
                 )
             }
         }

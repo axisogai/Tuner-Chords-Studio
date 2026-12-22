@@ -28,6 +28,36 @@ class ChordShapeDatabaseTest {
     }
 
     @Test
+    fun estimatesFingerNumbersAndBothBarresForAShape() {
+        val assignment = inferFretworkFingerAssignment(
+            listOf(null, 3, 5, 5, 5, 3),
+            hasBarre = true
+        )!!
+
+        assertEquals(listOf(0, 1, 2, 2, 2, 1), assignment.fingers)
+        assertEquals(setOf(1, 2), assignment.barres)
+    }
+
+    @Test
+    fun estimatesFingerNumbersForAnOpenPositionWithoutInventingBarres() {
+        val assignment = inferFretworkFingerAssignment(
+            listOf(null, 3, 2, 0, 1, 0),
+            hasBarre = false
+        )!!
+
+        assertEquals(listOf(0, 3, 2, 0, 1, 0), assignment.fingers)
+        assertTrue(assignment.barres.isEmpty())
+    }
+
+    @Test
+    fun rejectsFretworkShapeThatWouldRequireMoreThanFourFingers() {
+        assertEquals(
+            null,
+            inferFretworkFingerAssignment(listOf(1, 2, 3, 4, 5), hasBarre = false)
+        )
+    }
+
+    @Test
     fun doesNotMatchDifferentChordPitchClasses() {
         assertFalse(
             matchesFretworkIntervals(
