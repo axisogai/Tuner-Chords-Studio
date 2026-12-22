@@ -527,12 +527,18 @@ private fun SelectedChordFingerings(
                 visibleFingerings.take(4).forEachIndexed { index, fingering ->
                     Card(modifier = if (isLandscape) Modifier.weight(1f) else Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                "Opção ${index + 1} · ${if (fingering.difficultyScore < 25) "Fácil" else if (fingering.difficultyScore < 45) "Intermediária" else "Avançada"}",
-                                style = MaterialTheme.typography.labelLarge
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    "Opção ${index + 1} · ${if (fingering.difficultyScore < 25) "Fácil" else if (fingering.difficultyScore < 45) "Intermediária" else "Avançada"}",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                                InfoHint("As cordas aparecem da mais grave à mais aguda. Os números à esquerda indicam as casas; linhas horizontais são trastes. A linha superior mais grossa representa a pestana.")
+                            }
                             ChordDiagram(fingering, stringLabels)
-                            InfoHint("As cordas aparecem da mais grave à mais aguda. Os números à esquerda indicam as casas; linhas horizontais são trastes. A linha superior mais grossa representa a pestana.")
                             Text(ChordVoicingAnalyzer.analyze(fingering, rootNote, formula).description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                             Text(fingering.fretNotation, style = MaterialTheme.typography.titleLarge)
                             Text(
@@ -540,14 +546,6 @@ private fun SelectedChordFingerings(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
-                            val fingerText = fingering.courses.joinToString(" ") {
-                                if (it.fret == null || it.fingerNumber == 0) "–" else it.fingerNumber.toString()
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text("Dedos: $fingerText", style = MaterialTheme.typography.bodySmall)
-                                InfoHint("1 indicador, 2 médio, 3 anelar e 4 mínimo. Traço indica curso sem dedo pressionado.")
-                            }
-                            Text("${fingering.soundingCourseCount} cursos · ${fingering.fretSpan} casas", style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
