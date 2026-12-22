@@ -154,6 +154,18 @@ class TunerFrameAnalyzerTest {
         assertEquals(2, reading.octave)
         assertEquals(110.0, reading.frequencyHz, 1.5)
     }
+    @Test
+    fun tracksNoteWithSmallNaturalPitchModulation() {
+        val reading = TunerFrameAnalyzer().analyze(
+            pcmSineWaveWithGentleVibrato(frequencyHz = 110.0),
+            SAMPLE_RATE
+        )
+
+        assertNotNull(reading)
+        assertEquals("A", reading!!.noteName)
+        assertEquals(2, reading.octave)
+        assertEquals(110.0, reading.frequencyHz, 2.0)
+    }
     private fun pcmSineWave(frequencyHz: Double): ShortArray =
         ShortArray(FRAME_SIZE) { index ->
             val sample = 0.6 * sin(2.0 * PI * frequencyHz * index / SAMPLE_RATE)
@@ -172,6 +184,17 @@ class TunerFrameAnalyzerTest {
             ((fundamental + secondHarmonic + thirdHarmonic) * Short.MAX_VALUE)
                 .toInt().toShort()
         }
+    private fun pcmSineWaveWithGentleVibrato(frequencyHz: Double): ShortArray {
+        var phase = 0.0
+        return ShortArray(FRAME_SIZE) { index ->
+            val time = index.toDouble() / SAMPLE_RATE
+            val instantaneousFrequency = frequencyHz +
+                0.65 * sin(2.0 * PI * 5.0 * time)
+            val sample = 0.58 * sin(phase)
+            phase += 2.0 * PI * instantaneousFrequency / SAMPLE_RATE
+            (sample * Short.MAX_VALUE).toInt().toShort()
+        }
+    }
     private fun pcmSineWaveWithGrowingAttack(frequencyHz: Double): ShortArray =
         ShortArray(FRAME_SIZE) { index ->
             val attackProgress = index.toDouble() / (FRAME_SIZE - 1)
