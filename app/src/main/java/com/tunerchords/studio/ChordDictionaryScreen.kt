@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.tunerchords.studio.core.instruments.InstrumentCatalog
 import com.tunerchords.studio.core.instruments.TuningCatalog
 import com.tunerchords.studio.core.music.ChordFormula
@@ -232,8 +234,12 @@ fun ChordDictionaryScreen() {
                         }
                     },
                     modifier = Modifier.fillMaxWidth().height(44.dp),
-                    textStyle = MaterialTheme.typography.bodySmall,
-                    placeholder = { Text("Maior, menor, maj7…") },
+                    textStyle = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp
+                    ),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    placeholder = { Text("Maior, menor, maj7…", style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, lineHeight = 12.sp)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
                     colors = OutlinedTextFieldDefaults.colors(
