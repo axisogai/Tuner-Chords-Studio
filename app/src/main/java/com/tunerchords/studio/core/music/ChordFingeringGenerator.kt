@@ -186,11 +186,14 @@ object ChordFingeringGenerator {
 
     private data class FingerAssignment(val fingers: List<Int>, val barres: Set<Int>)
 
-    /** Assigns at most four fingers; adjacent courses at one fret share a barre. */
+    /**
+     * Assigns fingers in ascending fret order. A barre is used only for one
+     * uninterrupted block of adjacent sounding courses at the same fret;
+     * muted or open courses always break a barre.
+     */
     private fun assignFingers(frets: List<Int?>): FingerAssignment? {
         val fingers = MutableList(frets.size) { 0 }
-        val barres = mutableSetOf<Int>()
-        var nextFinger = 1
+        val groups = mutableListOf<Pair<Int, List<Int>>>()
         var index = 0
         while (index < frets.size) {
             val fret = frets[index]
@@ -198,14 +201,27 @@ object ChordFingeringGenerator {
                 index++
                 continue
             }
+            val indices = mutableListOf(index)
             var end = index
-            while (end + 1 < frets.size && frets[end + 1] == fret) end++
-            val finger = nextFinger++
-            for (course in index..end) fingers[course] = finger
-            if (end > index) barres += finger
+            while (end + 1 < frets.size && frets[end + 1] == fret) {
+                end++
+                indices += end
+            }
+            groups += fret to indices
             index = end + 1
         }
-        if (nextFinger > 5) return null
+
+        val orderedGroups = groups.sortedWith(
+            compareBy<Pair<Int, List<Int>>> { it.first }.thenBy { it.second.first() }
+        )
+        if (orderedGroups.size > 4) return null
+
+        val barres = mutableSetOf<Int>()
+        orderedGroups.forEachIndexed { groupIndex, (fret, courseIndices) ->
+            val finger = groupIndex + 1
+            courseIndices.forEach { fingers[it] = finger }
+            if (courseIndices.size > 1) barres += finger
+        }
         return FingerAssignment(fingers, barres)
     }
 
