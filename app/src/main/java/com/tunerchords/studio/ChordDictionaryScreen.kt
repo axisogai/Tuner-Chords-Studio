@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -233,12 +232,11 @@ fun ChordDictionaryScreen() {
                             inversionFilter = "all"
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
                     textStyle = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 10.sp,
-                        lineHeight = 12.sp
+                        lineHeight = 14.sp
                     ),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     placeholder = { Text("Maior, menor, maj7…", style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, lineHeight = 12.sp)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
