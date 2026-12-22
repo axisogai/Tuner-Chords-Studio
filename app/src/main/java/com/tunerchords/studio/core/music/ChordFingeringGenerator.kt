@@ -210,6 +210,5 @@ object ChordFingeringGenerator {
     }
 
     private fun noteNameForPitchClass(pitchClass: Int): String =
-        listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")[pitchClass]    private fun noteNameForPitchClass(pitchClass: Int): String =
         listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")[pitchClass]
 }
