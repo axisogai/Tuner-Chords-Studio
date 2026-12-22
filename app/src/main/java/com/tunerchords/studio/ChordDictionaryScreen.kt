@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
@@ -148,14 +150,13 @@ fun ChordDictionaryScreen() {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Dicionário de acordes", style = MaterialTheme.typography.headlineMedium)
-        Text(
-            "Escolha a fundamental, encontre a fórmula e veja posições compatíveis com seu instrumento e afinação.",
-            style = MaterialTheme.typography.bodyMedium
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Acordes", style = MaterialTheme.typography.titleLarge)
+            InfoHint("Escolha a nota fundamental e a fórmula. As digitações compatíveis aparecem primeiro.")
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -189,25 +190,6 @@ fun ChordDictionaryScreen() {
                 singleLine = true
             )
         }
-        Text(
-            "${formulas.size} fórmulas · ${instrument.displayName}" +
-                (tuning?.let { " · ${it.displayName}" } ?: " · afinação não cadastrada"),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            items(formulas, key = ChordFormula::id) { formula ->
-                ChordFormulaCard(
-                    rootNote = rootNote,
-                    formula = formula,
-                    selected = formula.id == selectedFormula?.id,
-                    onClick = { selectedFormulaId = formula.id }
-                )
-            }
-        }
         if (selectedFormula != null) {
             SelectedChordFingerings(
                 rootNote = rootNote,
@@ -222,6 +204,34 @@ fun ChordDictionaryScreen() {
                 inversionMenuExpanded = inversionMenuExpanded,
                 onInversionMenuExpandedChange = { inversionMenuExpanded = it }
             )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Outras fórmulas", style = MaterialTheme.typography.titleSmall)
+            InfoHint("Toque em uma fórmula para atualizar o diagrama e as digitações.")
+            Text("${formulas.size}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            formulas.forEach { formula ->
+                ChordFormulaCard(
+                    rootNote = rootNote,
+                    formula = formula,
+                    selected = formula.id == selectedFormula?.id,
+                    onClick = { selectedFormulaId = formula.id }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoHint(message: String) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        Text("(i)", modifier = Modifier.clickable { expanded = true },
+            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(text = { Text(message, style = MaterialTheme.typography.bodySmall) },
+                onClick = { expanded = false })
         }
     }
 }
@@ -377,18 +387,16 @@ private fun SelectedChordFingerings(
         inversionFilter == "all" || ChordVoicingAnalyzer.analyze(fingering, rootNote, formula).inversion.id == inversionFilter
     }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(
-            "Digitações de $rootNote${formula.symbol}",
-            style = MaterialTheme.typography.titleMedium
-        )
-        Text(
-            if (hasTuning) "$instrumentName · $tuningName"
-            else "$instrumentName · escolha uma afinação compatível nas configurações",
-            style = MaterialTheme.typography.bodySmall
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("$rootNote${formula.symbol}", style = MaterialTheme.typography.titleMedium)
+            InfoHint("Instrumento: $instrumentName. Afinação: ${tuningName ?: "não cadastrada"}.")
+        }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Inversão / baixo", style = MaterialTheme.typography.labelMedium)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Inversão", style = MaterialTheme.typography.labelMedium)
+                    InfoHint("Define qual nota do acorde fica no baixo.")
+                }
                 OutlinedButton(onClick = { onInversionMenuExpandedChange(true) }, modifier = Modifier.fillMaxWidth()) {
                     Text(selectedInversionLabel)
                 }
@@ -411,8 +419,8 @@ private fun SelectedChordFingerings(
             fingerings.isEmpty() -> Text("Nenhuma posição simples encontrada até a 12ª casa. Tente outra fundamental ou fórmula.")
             visibleFingerings.isEmpty() -> Text("Nenhuma posição encontrada para esta inversão. Experimente outra inversão ou exiba todas as posições.")
             else -> {
-                Text("Exibindo ${visibleFingerings.size} de ${fingerings.size} posições · baixo identificado pela corda mais grave tocada.", style = MaterialTheme.typography.bodySmall)
-                Text("Casas por curso, da corda/curso mais grave para o mais agudo · x = abafado", style = MaterialTheme.typography.bodySmall)
+                Text("${visibleFingerings.size} posições", style = MaterialTheme.typography.labelSmall)
+                InfoHint("As posições são organizadas da mais grave para a mais aguda. × indica corda abafada; ○ indica corda solta.")
                 visibleFingerings.take(4).forEachIndexed { index, fingering ->
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -421,11 +429,7 @@ private fun SelectedChordFingerings(
                                 style = MaterialTheme.typography.labelLarge
                             )
                             ChordDiagram(fingering, stringLabels)
-                            Text(
-                                "Cordas identificadas da mais grave à mais aguda. Os números à esquerda indicam as casas; cada linha horizontal é um traste. A linha superior mais grossa representa a pestana.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            InfoHint("As cordas aparecem da mais grave à mais aguda. Os números à esquerda indicam as casas; linhas horizontais são trastes. A linha superior mais grossa representa a pestana.")
                             Text(ChordVoicingAnalyzer.analyze(fingering, rootNote, formula).description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                             Text(fingering.fretNotation, style = MaterialTheme.typography.titleLarge)
                             Text(
@@ -436,11 +440,11 @@ private fun SelectedChordFingerings(
                             val fingerText = fingering.courses.joinToString(" ") {
                                 if (it.fret == null || it.fingerNumber == 0) "–" else it.fingerNumber.toString()
                             }
-                            Text("Dedos (grave → agudo): $fingerText", style = MaterialTheme.typography.bodySmall)
-                            Text(
-                                "${fingering.soundingCourseCount} cursos tocados · extensão de ${fingering.fretSpan} casas · posição a partir da casa ${fingering.baseFret}",
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("Dedos: $fingerText", style = MaterialTheme.typography.bodySmall)
+                                InfoHint("1 indicador, 2 médio, 3 anelar e 4 mínimo. Traço indica curso sem dedo pressionado.")
+                            }
+                            Text("${fingering.soundingCourseCount} cursos · ${fingering.fretSpan} casas", style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
