@@ -125,12 +125,28 @@ fun ChordDictionaryScreen() {
     var rootNote by rememberSaveable { mutableStateOf("C") }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedFormulaId by rememberSaveable { mutableStateOf("maj") }
+    var selectedFormulaGroup by rememberSaveable { mutableStateOf("M") }
     var rootMenuExpanded by remember { mutableStateOf(false) }
     var inversionMenuExpanded by remember { mutableStateOf(false) }
     var inversionFilter by rememberSaveable { mutableStateOf("all") }
+    val formulaGroups = listOf("M", "m", "dim", "aum", "7", "5", "9", "add")
     val formulas = remember(searchQuery) { ChordFormulaCatalog.search(searchQuery) }
-    val selectedFormula = formulas.firstOrNull { it.id == selectedFormulaId }
-        ?: formulas.firstOrNull()
+    val groupedFormulas = remember(formulas, selectedFormulaGroup) {
+        val ids = when (selectedFormulaGroup) {
+            "M" -> setOf("maj", "maj7", "6")
+            "m" -> setOf("m", "m6", "m7")
+            "dim" -> setOf("dim", "dim7", "m7b5")
+            "aum" -> setOf("aug")
+            "7" -> setOf("7", "7b9", "7#9", "7#11")
+            "5" -> setOf("5", "sus2", "sus4")
+            "9" -> setOf("9", "maj9", "m9", "m11", "13", "maj13", "m13")
+            "add" -> setOf("add9", "add11")
+            else -> emptySet()
+        }
+        formulas.filter { it.id in ids }
+    }
+    val selectedFormula = groupedFormulas.firstOrNull { it.id == selectedFormulaId }
+        ?: groupedFormulas.firstOrNull()
     val fingerings by produceState(
         initialValue = emptyList<ChordFingering>(),
         rootNote,
@@ -197,6 +213,54 @@ fun ChordDictionaryScreen() {
                 singleLine = true
             )
         }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("Grupo", style = MaterialTheme.typography.labelMedium)
+            InfoHint("Escolha um grupo para ver suas variações logo abaixo.")
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            formulaGroups.forEach { group ->
+                FilterChip(
+                    selected = group == selectedFormulaGroup,
+                    onClick = {
+                        selectedFormulaGroup = group
+                        val ids = when (group) {
+                            "M" -> setOf("maj", "maj7", "6")
+                            "m" -> setOf("m", "m6", "m7")
+                            "dim" -> setOf("dim", "dim7", "m7b5")
+                            "aum" -> setOf("aug")
+                            "7" -> setOf("7", "7b9", "7#9", "7#11")
+                            "5" -> setOf("5", "sus2", "sus4")
+                            "9" -> setOf("9", "maj9", "m9", "m11", "13", "maj13", "m13")
+                            "add" -> setOf("add9", "add11")
+                            else -> emptySet()
+                        }
+                        selectedFormulaId = formulas.firstOrNull { it.id in ids }?.id ?: ""
+                        inversionFilter = "all"
+                    },
+                    label = { Text(group, style = MaterialTheme.typography.labelSmall) }
+                )
+            }
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            groupedFormulas.forEach { formula ->
+                FilterChip(
+                    selected = formula.id == selectedFormula?.id,
+                    onClick = {
+                        selectedFormulaId = formula.id
+                        inversionFilter = "all"
+                    },
+                    label = { Text(if (formula.symbol.isBlank()) "M" else formula.symbol, style = MaterialTheme.typography.labelSmall) }
+                )
+            }
+        }
         if (selectedFormula != null) {
             SelectedChordFingerings(
                 rootNote = rootNote,
@@ -211,27 +275,6 @@ fun ChordDictionaryScreen() {
                 inversionMenuExpanded = inversionMenuExpanded,
                 onInversionMenuExpandedChange = { inversionMenuExpanded = it }
             )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Outras fórmulas", style = MaterialTheme.typography.titleSmall)
-            InfoHint("Toque em uma fórmula para atualizar o diagrama e as digitações.")
-            Text("${formulas.size}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            formulas.forEach { formula ->
-                FilterChip(
-                    selected = formula.id == selectedFormula?.id,
-                    onClick = {
-                        selectedFormulaId = formula.id
-                        inversionFilter = "all"
-                    },
-                    label = { Text(formula.symbol, style = MaterialTheme.typography.labelMedium) }
-                )
-            }
         }
     }
 }
