@@ -145,3 +145,40 @@ object ChordFormulaCatalog {
         }
     }
 }
+
+
+/** A complete chord-symbol query resolved into a root note and a catalog formula. */
+data class ParsedChordSearch(
+    val rootNote: String,
+    val formula: ChordFormula
+)
+
+/**
+ * Parses complete chord symbols such as C#, Cb, Caum and Cadd9.
+ * Non-symbol text is left to the catalog's name/symbol search.
+ */
+object ChordSearchQuery {
+    private val symbolPattern = Regex("^([A-Ga-g])([#b♯♭]?)(.*)$")
+
+    fun parse(query: String): ParsedChordSearch? {
+        val match = symbolPattern.matchEntire(query.trim()) ?: return null
+        val letter = match.groupValues[1].uppercase()
+        val accidental = match.groupValues[2]
+            .replace("♯", "#")
+            .replace("♭", "b")
+        val suffix = match.groupValues[3].trim().lowercase()
+        val formula = when (suffix) {
+            "", "maj", "major" -> majorFormula()
+            "m", "min", "minor", "-" -> ChordFormulaCatalog.minor
+            "aum", "aug", "augmented", "+" -> ChordFormulaCatalog.augmented
+            "dim", "diminished", "°", "o" -> ChordFormulaCatalog.diminished
+            else -> ChordFormulaCatalog.all.firstOrNull { candidate ->
+                candidate.id.equals(suffix, ignoreCase = true) ||
+                    candidate.symbol.equals(suffix, ignoreCase = true)
+            } ?: return null
+        }
+        return ParsedChordSearch(letter + accidental, formula)
+    }
+
+    private fun majorFormula(): ChordFormula = ChordFormulaCatalog.major
+}
