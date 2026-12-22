@@ -135,7 +135,8 @@ fun ChordDictionaryScreen() {
     var inversionFilter by rememberSaveable { mutableStateOf("all") }
     val formulaGroups = listOf("M", "m", "dim", "aum", "7", "5", "9", "add")
     val formulas = remember(searchQuery) { ChordFormulaCatalog.search(searchQuery) }
-    val groupedFormulas = remember(formulas, selectedFormulaGroup) {
+    val groupedFormulas = remember(formulas, selectedFormulaGroup, searchQuery) {
+        if (searchQuery.isNotBlank()) return@remember formulas
         val ids = when (selectedFormulaGroup) {
             "M" -> setOf("maj", "maj7", "6")
             "m" -> setOf("m", "m6", "m7")
@@ -211,8 +212,9 @@ fun ChordDictionaryScreen() {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                modifier = Modifier.weight(0.68f),
-                label = { Text("Buscar acorde") },
+                modifier = Modifier.weight(0.68f).height(50.dp),
+                textStyle = MaterialTheme.typography.bodySmall,
+                label = { Text("Buscar acorde", style = MaterialTheme.typography.labelSmall) },
                 placeholder = { Text("Maior, menor, maj7…") },
                 singleLine = true
             )
@@ -456,12 +458,14 @@ private fun SelectedChordFingerings(
             Text("$rootNote${formula.symbol}", style = MaterialTheme.typography.titleMedium)
             InfoHint("Instrumento: $instrumentName. Afinação: ${tuningName ?: "não cadastrada"}.")
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             Text("Inversão", style = MaterialTheme.typography.labelMedium)
-            InfoHint("Define qual nota do acorde fica no baixo.")
-        }
-        Box {
-            val selectedInversionLabel = when (inversionFilter) {
+            Box {
+                val selectedInversionLabel = when (inversionFilter) {
                 "all" -> "Todas"
                 ChordInversion.ROOT.id -> "Fundamental"
                 ChordInversion.FIRST.id -> "1ª inversão"
@@ -469,16 +473,16 @@ private fun SelectedChordFingerings(
                 ChordInversion.THIRD.id -> "3ª inversão"
                 else -> "Outras"
             }
-            OutlinedButton(
-                onClick = { onInversionMenuExpandedChange(true) },
-                modifier = Modifier.heightIn(min = 30.dp)
-            ) {
-                Text("Inversão: $selectedInversionLabel", style = MaterialTheme.typography.labelSmall)
-            }
-            DropdownMenu(
-                expanded = inversionMenuExpanded,
-                onDismissRequest = { onInversionMenuExpandedChange(false) }
-            ) {
+                OutlinedButton(
+                    onClick = { onInversionMenuExpandedChange(true) },
+                    modifier = Modifier.heightIn(min = 30.dp)
+                ) {
+                    Text(selectedInversionLabel, style = MaterialTheme.typography.labelSmall)
+                }
+                DropdownMenu(
+                    expanded = inversionMenuExpanded,
+                    onDismissRequest = { onInversionMenuExpandedChange(false) }
+                ) {
                 DropdownMenuItem(
                     text = { Text("Todas") },
                     onClick = {
@@ -495,6 +499,7 @@ private fun SelectedChordFingerings(
                         }
                     )
                 }
+                }
             }
         }
         when {
@@ -502,8 +507,13 @@ private fun SelectedChordFingerings(
             fingerings.isEmpty() -> Text("Procurando digitações para $rootNote${formula.symbol}…", style = MaterialTheme.typography.bodyMedium)
             visibleFingerings.isEmpty() -> Text("Nenhuma posição encontrada para esta inversão. Experimente outra inversão ou exiba todas as posições.")
             else -> {
-                Text("${visibleFingerings.size} posições", style = MaterialTheme.typography.labelSmall)
-                InfoHint("As posições são organizadas da mais grave para a mais aguda. × indica corda abafada; ○ indica corda solta.")
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text("${visibleFingerings.size} posições", style = MaterialTheme.typography.labelSmall)
+                    InfoHint("As posições são organizadas da mais grave para a mais aguda. × indica corda abafada; ○ indica corda solta.")
+                }
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     maxItemsInEachRow = if (isLandscape) 2 else 1,
