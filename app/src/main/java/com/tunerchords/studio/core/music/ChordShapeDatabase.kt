@@ -28,35 +28,42 @@ internal fun inferFretworkFingerAssignment(
     val baseFret = frets.filterNotNull().filter { it > 0 }.minOrNull()
         ?: return FretworkFingerAssignment(fingers, emptySet())
     val baseIndices = frets.indices.filter { frets[it] == baseFret }
+    val sourceBarre = hasBarre && baseIndices.size >= 2
     var nextFinger = 1
 
-    if (hasBarre && baseIndices.size >= 2) {
+    if (sourceBarre) {
         baseIndices.forEach { fingers[it] = nextFinger }
         barres += nextFinger
         nextFinger++
     }
 
+    val groups = mutableListOf<Pair<Int, List<Int>>>()
     var index = 0
     while (index < frets.size) {
         val fret = frets[index]
-        if (fret == null || fret <= 0 || (hasBarre && baseIndices.size >= 2 && fret == baseFret)) {
+        if (fret == null || fret <= 0 || (sourceBarre && fret == baseFret)) {
             index++
             continue
         }
-        val group = mutableListOf(index)
+        val courses = mutableListOf(index)
         var end = index
         while (end + 1 < frets.size && frets[end + 1] == fret &&
-            !(hasBarre && baseIndices.size >= 2 && frets[end + 1] == baseFret)
+            !(sourceBarre && frets[end + 1] == baseFret)
         ) {
             end++
-            group += end
+            courses += end
         }
-        if (nextFinger > 4) return null
-        group.forEach { fingers[it] = nextFinger }
-        if (group.size > 1) barres += nextFinger
-        nextFinger++
+        groups += fret to courses
         index = end + 1
     }
+
+    groups.sortedWith(compareBy<Pair<Int, List<Int>>> { it.first }.thenBy { it.second.first() })
+        .forEach { (_, courses) ->
+            if (nextFinger > 4) return null
+            courses.forEach { fingers[it] = nextFinger }
+            if (courses.size > 1) barres += nextFinger
+            nextFinger++
+        }
     return FretworkFingerAssignment(fingers, barres)
 }
 
