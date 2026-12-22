@@ -16,7 +16,10 @@ internal fun rankChordFingerings(
     limit: Int
 ): List<ChordFingering> {
     require(limit > 0)
-    return candidates.distinctBy { it.fretNotation }
+    return candidates
+        .groupBy { it.fretNotation }
+        .values
+        .map { duplicates -> duplicates.minWith(chordFingeringComparator) }
         .sortedWith(chordFingeringComparator)
         .take(limit)
 }
