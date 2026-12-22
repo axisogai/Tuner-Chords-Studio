@@ -159,9 +159,12 @@ object ChordFingeringGenerator {
                 val fingeringPlan = assignFingers(chosen.map { it.fret }) ?: return
                 val baseFret = fretted.minOrNull() ?: 1
                 val usedFingers = fingeringPlan.fingers.filter { it in 1..4 }.distinct().size
-                val score = (span * 5) + (usedFingers * 3) +
-                    (fingeringPlan.barres.size * 9) + (maxOf(0, baseFret - 5) * 2) +
-                    (fretted.sumOf { maxOf(0, it - 1) })
+                val score = fingeringDifficultyScore(
+                    fretSpan = span,
+                    baseFret = baseFret,
+                    usedFingerCount = usedFingers,
+                    barreCount = fingeringPlan.barres.size
+                )
                 results += ChordFingering(
                     courses = chosen.mapIndexed { i, option ->
                         CourseFingering(

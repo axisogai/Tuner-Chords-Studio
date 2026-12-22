@@ -179,14 +179,27 @@ class ChordShapeDatabase private constructor(
                 coveredPitchClasses = covered,
                 soundingCourseCount = soundingCourses,
                 fretSpan = span,
-                difficultyScore = (span * 5) + ((baseFret - 1) * 2) + (barres.size * 5) +
-                    courseFingerings.map { it.fingerNumber }.filter { it > 0 }.distinct().size,
+                difficultyScore = fingeringDifficultyScore(
+                    fretSpan = span,
+                    baseFret = baseFret,
+                    usedFingerCount = courseFingerings.map { it.fingerNumber }
+                        .filter { it in 1..4 }.distinct().size,
+                    barreCount = barres.size
+                ),
                 baseFret = baseFret,
                 barres = barres,
                 sourceLabel = "Banco de diagramas (chords-db)"
             )
         }
-        return (curated + legacy).distinctBy { it.fretNotation }.takeIf { it.isNotEmpty() }
+        return (curated + legacy)
+            .distinctBy { it.fretNotation }
+            .sortedWith(
+                compareBy<ChordFingering> { it.difficultyScore }
+                    .thenByDescending { it.soundingCourseCount }
+                    .thenBy { it.baseFret }
+                    .thenBy { it.fretNotation }
+            )
+            .takeIf { it.isNotEmpty() }
     }
 
     /**
@@ -266,8 +279,12 @@ class ChordShapeDatabase private constructor(
                     coveredPitchClasses = covered,
                     soundingCourseCount = soundingCourses,
                     fretSpan = span,
-                    difficultyScore = (span * 5) + ((baseFret - 1) * 2) +
-                        (usedFingers * 3) + (fingerAssignment.barres.size * 9),
+                    difficultyScore = fingeringDifficultyScore(
+                        fretSpan = span,
+                        baseFret = baseFret,
+                        usedFingerCount = usedFingers,
+                        barreCount = fingerAssignment.barres.size
+                    ),
                     baseFret = baseFret,
                     barres = fingerAssignment.barres,
                     sourceLabel = "Fretwork · dedos estimados"
