@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ChordVoicingAnalysisTest {
+    private val noteNames = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+
     private fun fingering(bass: String) = ChordFingering(
         courses = listOf(
             CourseFingering(6, 0, listOf(bass)),
@@ -93,5 +95,49 @@ class ChordVoicingAnalysisTest {
         )
         assertEquals(ChordInversion.OTHER, info.inversion)
         assertEquals("4", info.bassDegree)
+    }
+
+    @Test
+    fun skipsMutedLowestCoursesAndReadsLowestStringOfAnOctaveCourse() {
+        val shape = ChordFingering(
+            courses = listOf(
+                CourseFingering(6, null, listOf("", "")),
+                CourseFingering(5, 0, listOf("E", "E")),
+                CourseFingering(4, 2, listOf("A"))
+            ),
+            coveredPitchClasses = emptySet(),
+            soundingCourseCount = 2,
+            fretSpan = 2,
+            difficultyScore = 10
+        )
+
+        val info = ChordVoicingAnalyzer.analyze(shape, "C", ChordFormulaCatalog.major)
+
+        assertEquals("E", info.bassNote)
+        assertEquals("3", info.bassDegree)
+        assertEquals(ChordInversion.FIRST, info.inversion)
+    }
+
+    @Test
+    fun classifiesEveryCatalogFormulaDegreeConsistently() {
+        ChordFormulaCatalog.all.forEach { formula ->
+            formula.intervals.forEach { interval ->
+                val bass = noteNames[interval.semitones % 12]
+                val expected = when (interval.degree) {
+                    "1" -> ChordInversion.ROOT
+                    "3", "b3" -> ChordInversion.FIRST
+                    "5", "b5", "#5" -> ChordInversion.SECOND
+                    "7", "b7", "bb7" -> ChordInversion.THIRD
+                    else -> ChordInversion.OTHER
+                }
+
+                val info = ChordVoicingAnalyzer.analyze(
+                    fingering(bass), "C", formula
+                )
+
+                assertEquals("${formula.id} with ${interval.degree} in bass", expected, info.inversion)
+                assertEquals("${formula.id} bass degree", interval.degree, info.bassDegree)
+            }
+        }
     }
 }
