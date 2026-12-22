@@ -24,6 +24,9 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -238,7 +241,11 @@ private fun InfoHint(message: String) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Text("ⓘ", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+            Icon(
+                imageVector = Icons.Outlined.Info,
+                contentDescription = "Informações",
+                tint = MaterialTheme.colorScheme.primary
+            )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
