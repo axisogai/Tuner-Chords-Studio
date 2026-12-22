@@ -108,7 +108,7 @@ class ChordFingeringGeneratorTest {
                     shape.courses[it].fingerNumber == finger
                 }
                 assertTrue(indices.size >= 2)
-                assertEquals(indices.first()..indices.last(), indices)
+                assertEquals((indices.first()..indices.last()).toList(), indices)
                 assertTrue(indices.all { shape.courses[it].fret == shape.courses[indices.first()].fret })
             }
         }
@@ -259,7 +259,7 @@ class ChordFingeringGeneratorTest {
                             shape.courses[it].fingerNumber == finger
                         }
                         assertTrue("A barre must cover at least two courses", indices.size >= 2)
-                        assertEquals(indices.first()..indices.last(), indices)
+                        assertEquals((indices.first()..indices.last()).toList(), indices)
                         assertTrue(indices.all { index ->
                             shape.courses[index].fret != null && shape.courses[index].fret!! > 0
                         })
