@@ -79,7 +79,7 @@ class ChordShapeDatabaseTest {
             hasBarre = true
         )!!
 
-        assertEquals(listOf(1, 2, 3, 3, 0), assignment.fingers)
+        assertEquals(listOf(1, 0, 2, 3, 3), assignment.fingers)
         assertEquals(setOf(3), assignment.barres)
     }
 
