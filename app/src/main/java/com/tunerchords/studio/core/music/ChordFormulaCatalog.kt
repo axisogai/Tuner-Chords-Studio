@@ -39,7 +39,7 @@ data class ChordFormula(
 
 enum class ChordFamily {
     MAJOR, MINOR, DIMINISHED, AUGMENTED, SUSPENDED, SIXTH, DOMINANT,
-    MAJOR_SEVENTH, MINOR_SEVENTH, EXTENDED, ADDED_TONE, ALTERED
+    MAJOR_SEVENTH, MINOR_SEVENTH, EXTENDED, ADDED_TONE, ALTERED, POWER
 }
 
 object ChordFormulaCatalog {
@@ -56,6 +56,9 @@ object ChordFormulaCatalog {
     ))
     val augmented = ChordFormula("aug", "Aumentado", "aug", ChordFamily.AUGMENTED, listOf(
         interval("1", 0), interval("3", 4), interval("#5", 8)
+    ))
+    val power = ChordFormula("5", "Quinta (power chord)", "5", ChordFamily.POWER, listOf(
+        interval("1", 0), interval("5", 7)
     ))
     val sus2 = ChordFormula("sus2", "Suspenso de segunda", "sus2", ChordFamily.SUSPENDED, listOf(
         interval("1", 0), interval("2", 2), interval("5", 7)
@@ -122,7 +125,7 @@ object ChordFormulaCatalog {
     ))
 
     val all = listOf(
-        major, minor, diminished, augmented, sus2, sus4, sixth, minorSixth,
+        major, minor, diminished, augmented, power, sus2, sus4, sixth, minorSixth,
         dominant7, major7, minor7, diminished7, halfDiminished7,
         dominant9, major9, minor9, dominantFlat9, dominantSharp9,
         minor11, dominantSharp11, dominant13, major13, minor13, add9, add11
