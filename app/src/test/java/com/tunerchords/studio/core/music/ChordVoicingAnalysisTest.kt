@@ -1,5 +1,7 @@
 package com.tunerchords.studio.core.music
 
+import com.tunerchords.studio.core.instruments.InstrumentCatalog
+import com.tunerchords.studio.core.instruments.TuningCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -137,6 +139,68 @@ class ChordVoicingAnalysisTest {
 
                 assertEquals("${formula.id} with ${interval.degree} in bass", expected, info.inversion)
                 assertEquals("${formula.id} bass degree", interval.degree, info.bassDegree)
+            }
+        }
+    }
+
+    @Test
+    fun analyzesGeneratedBassDegreesAcrossAlternativeSixStringTunings() {
+        val tunings = listOf(
+            TuningCatalog.guitar6Standard,
+            TuningCatalog.guitar6EbStandard,
+            TuningCatalog.guitar6DropD,
+            TuningCatalog.guitar6DStandard,
+            TuningCatalog.guitar6DropC,
+            TuningCatalog.guitar6OpenG,
+            TuningCatalog.guitar6OpenD,
+            TuningCatalog.guitar6Dadgad
+        )
+        val formulas = listOf(
+            ChordFormulaCatalog.major,
+            ChordFormulaCatalog.minor,
+            ChordFormulaCatalog.dominant7,
+            ChordFormulaCatalog.sus4,
+            ChordFormulaCatalog.power
+        )
+        val pitchClassByName = mapOf(
+            "C" to 0, "C♯" to 1, "D" to 2, "D♯" to 3, "E" to 4, "F" to 5,
+            "F♯" to 6, "G" to 7, "G♯" to 8, "A" to 9, "A♯" to 10, "B" to 11
+        )
+
+        tunings.forEach { tuning ->
+            formulas.forEach { formula ->
+                val shapes = ChordFingeringGenerator.generate(
+                    InstrumentCatalog.guitar6,
+                    tuning,
+                    "G",
+                    formula,
+                    maxResults = 3
+                )
+                assertEquals(
+                    "Expected generated shapes for ${formula.id} in ${tuning.displayName}",
+                    3.coerceAtMost(shapes.size),
+                    shapes.size
+                )
+                shapes.forEach { shape ->
+                    val actualBass = shape.courses.first { it.fret != null }
+                        .noteNames.first()
+                    val bassPc = pitchClassByName.getValue(actualBass)
+                    val expectedInterval = formula.intervals.firstOrNull {
+                        (7 + it.semitones) % 12 == bassPc
+                    }
+                    val info = ChordVoicingAnalyzer.analyze(shape, "G", formula)
+
+                    assertEquals(
+                        "${formula.id} in ${tuning.displayName}: bass note",
+                        actualBass,
+                        info.bassNote
+                    )
+                    assertEquals(
+                        "${formula.id} in ${tuning.displayName}: bass degree",
+                        expectedInterval?.degree,
+                        info.bassDegree
+                    )
+                }
             }
         }
     }
