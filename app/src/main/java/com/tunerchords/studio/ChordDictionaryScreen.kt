@@ -561,10 +561,14 @@ private fun SelectedChordFingerings(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    "Opção ${index + 1} · ${if (fingering.difficultyScore < 25) "Fácil" else if (fingering.difficultyScore < 45) "Intermediária" else "Avançada"}",
+                                    "Opção ${index + 1} · ${fingering.difficulty.label}",
                                     style = MaterialTheme.typography.labelLarge
                                 )
-                                InfoHint("As cordas aparecem da mais grave à mais aguda. Os números à esquerda indicam as casas; linhas horizontais são trastes. A linha superior mais grossa representa a pestana.")
+                                InfoHint(
+                                    "Dificuldade estimada: ${fingering.difficulty.explanation}. " +
+                                        "As cordas aparecem da mais grave à mais aguda; × indica corda abafada e ○ corda solta. " +
+                                        "Os números indicam os dedos; a linha superior mais grossa representa a pestana."
+                                )
                             }
                             ChordDiagram(fingering, stringLabels)
                             Text(ChordVoicingAnalyzer.analyze(fingering, rootNote, formula).description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)

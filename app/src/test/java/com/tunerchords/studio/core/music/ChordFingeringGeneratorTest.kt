@@ -147,6 +147,35 @@ class ChordFingeringGeneratorTest {
     }
 
     @Test
+    fun difficultyEstimateUsesStretchPositionFingerCountAndBarres() {
+        val easy = ChordFingering(
+            courses = listOf(CourseFingering(1, 1, listOf("F"), 1)),
+            coveredPitchClasses = setOf(0, 4, 7),
+            soundingCourseCount = 3,
+            fretSpan = 2,
+            difficultyScore = 0,
+            baseFret = 1
+        )
+        assertEquals(FingeringDifficulty.EASY, easy.difficulty)
+
+        assertEquals(
+            FingeringDifficulty.INTERMEDIATE,
+            easy.copy(barres = setOf(1)).difficulty
+        )
+        assertEquals(
+            FingeringDifficulty.INTERMEDIATE,
+            easy.copy(courses = listOf(
+                CourseFingering(1, 1, listOf("F"), 1),
+                CourseFingering(2, 2, listOf("A"), 2),
+                CourseFingering(3, 3, listOf("C"), 3),
+                CourseFingering(4, 3, listOf("F"), 4)
+            )).difficulty
+        )
+        assertEquals(FingeringDifficulty.ADVANCED, easy.copy(fretSpan = 4).difficulty)
+        assertEquals(FingeringDifficulty.ADVANCED, easy.copy(baseFret = 8).difficulty)
+    }
+
+    @Test
     fun rejectsInstrumentAndTuningMismatch() {
         assertFalse(
             ChordFingeringGenerator.generate(

@@ -4,6 +4,12 @@ import com.tunerchords.studio.core.instruments.InstrumentDefinition
 import com.tunerchords.studio.core.instruments.StringPitch
 import com.tunerchords.studio.core.instruments.TuningDefinition
 
+enum class FingeringDifficulty(val label: String, val explanation: String) {
+    EASY("Fácil", "abertura curta, até três dedos e sem pestana"),
+    INTERMEDIATE("Intermediária", "exige pestana, quatro dedos, abertura de três casas ou posição mais alta"),
+    ADVANCED("Avançada", "abertura de quatro ou mais casas, posição muito alta ou múltiplas pestanas")
+}
+
 data class CourseFingering(
     val courseNumber: Int,
     /** null means muted; zero means open. */
@@ -25,6 +31,20 @@ data class ChordFingering(
     /** Low-to-high course notation, with x for muted courses. */
     val fretNotation: String
         get() = courses.joinToString(" ") { it.fret?.toString() ?: "x" }
+
+    val usedFingerCount: Int
+        get() = courses.mapNotNull { course ->
+            course.fingerNumber.takeIf { course.fret != null && course.fret > 0 && it in 1..4 }
+        }.distinct().size
+
+    /** Heuristic estimate; it describes physical demands, not a guarantee of comfort. */
+    val difficulty: FingeringDifficulty
+        get() = when {
+            fretSpan >= 4 || baseFret >= 8 || barres.size >= 2 -> FingeringDifficulty.ADVANCED
+            barres.isNotEmpty() || usedFingerCount >= 4 || baseFret >= 5 || fretSpan >= 3 ->
+                FingeringDifficulty.INTERMEDIATE
+            else -> FingeringDifficulty.EASY
+        }
 }
 
 /**
@@ -136,10 +156,12 @@ object ChordFingeringGenerator {
                 if (sounding < minimumCourses || !covered.containsAll(requiredPcs)) return
                 val fretted = chosen.mapNotNull { it.fret }.filter { it > 0 }
                 val span = if (fretted.isEmpty()) 0 else fretted.max() - fretted.min()
-                val muteCount = chosen.count { it.fret == null }
                 val fingeringPlan = assignFingers(chosen.map { it.fret }) ?: return
-                val score = (fretted.sum() * 2) + (span * 5) + (muteCount * 4) +
-                    (fingeringPlan.barres.size * 5) + (if (fretted.any { it > 7 }) 8 else 0)
+                val baseFret = fretted.minOrNull() ?: 1
+                val usedFingers = fingeringPlan.fingers.filter { it in 1..4 }.distinct().size
+                val score = (span * 5) + (usedFingers * 3) +
+                    (fingeringPlan.barres.size * 9) + (maxOf(0, baseFret - 5) * 2) +
+                    (fretted.sumOf { maxOf(0, it - 1) })
                 results += ChordFingering(
                     courses = chosen.mapIndexed { i, option ->
                         CourseFingering(
@@ -153,9 +175,9 @@ object ChordFingeringGenerator {
                     soundingCourseCount = sounding,
                     fretSpan = span,
                     difficultyScore = score,
-                    baseFret = fretted.minOrNull() ?: 1,
+                    baseFret = baseFret,
                     barres = fingeringPlan.barres,
-                    sourceLabel = "Gerada pela teoria · conferir ergonomia"
+                    sourceLabel = "Gerada automaticamente · dificuldade estimada"
                 )
                 return
             }
