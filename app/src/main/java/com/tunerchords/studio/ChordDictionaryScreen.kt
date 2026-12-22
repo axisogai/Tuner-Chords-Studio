@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tunerchords.studio.core.instruments.InstrumentCatalog
 import com.tunerchords.studio.core.instruments.TuningCatalog
 import com.tunerchords.studio.core.music.ChordFormula
@@ -195,11 +194,10 @@ fun ChordDictionaryScreen() {
                 Text("Fundamental", style = MaterialTheme.typography.labelMedium)
                 OutlinedButton(
                     onClick = { rootMenuExpanded = true },
-                    modifier = Modifier.fillMaxWidth().height(31.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
                     shape = MaterialTheme.shapes.small
                 ) {
-                    Text(rootNote, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
+                    Text(rootNote)
                 }
                 DropdownMenu(
                     expanded = rootMenuExpanded,
@@ -207,7 +205,7 @@ fun ChordDictionaryScreen() {
                 ) {
                     rootNoteNames.forEach { note ->
                         DropdownMenuItem(
-                            text = { Text(note, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp)) },
+                            text = { Text(note) },
                             onClick = {
                                 rootNote = note
                                 inversionFilter = "all"
@@ -222,9 +220,9 @@ fun ChordDictionaryScreen() {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    modifier = Modifier.fillMaxWidth().height(31.dp),
-                    textStyle = MaterialTheme.typography.bodySmall.copy(fontSize = 9.sp),
-                    placeholder = { Text("Maior, menor, maj7…", style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.sp)) },
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    textStyle = MaterialTheme.typography.bodySmall,
+                    placeholder = { Text("Maior, menor, maj7…") },
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
                     colors = OutlinedTextFieldDefaults.colors(
