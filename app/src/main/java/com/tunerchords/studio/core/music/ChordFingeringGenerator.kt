@@ -35,9 +35,9 @@ object ChordFingeringGenerator {
     private const val MAX_VISITED_NODES = 300_000
 
     private val pitchClassByName = mapOf(
-        "C" to 0, "C♯" to 1, "D♭" to 1, "D" to 2, "D♯" to 3, "E♭" to 3,
-        "E" to 4, "F" to 5, "F♯" to 6, "G♭" to 6, "G" to 7, "G♯" to 8,
-        "A♭" to 8, "A" to 9, "A♯" to 10, "B♭" to 10, "B" to 11
+        "C♭" to 11, "C" to 0, "C♯" to 1, "D♭" to 1, "D" to 2, "D♯" to 3, "E♭" to 3,
+        "E" to 4, "E♯" to 5, "F♭" to 4, "F" to 5, "F♯" to 6, "G♭" to 6, "G" to 7, "G♯" to 8,
+        "A♭" to 8, "A" to 9, "A♯" to 10, "B♭" to 10, "B" to 11, "B♯" to 0
     )
 
     private fun normalizeNoteName(note: String): String {
