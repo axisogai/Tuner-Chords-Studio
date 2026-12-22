@@ -63,8 +63,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private val rootNoteNames = listOf(
-    "C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb",
-    "G", "G#", "Ab", "A", "A#", "Bb", "B"
+    "Cb", "C", "C#", "Db", "D", "D#", "Eb", "E", "E#", "Fb", "F", "F#", "Gb",
+    "G", "G#", "Ab", "A", "A#", "Bb", "B", "B#"
 )
 
 private val naturalPitchClasses = mapOf(
@@ -135,7 +135,10 @@ fun ChordDictionaryScreen() {
     var inversionMenuExpanded by remember { mutableStateOf(false) }
     var inversionFilter by rememberSaveable { mutableStateOf("all") }
     val formulaGroups = listOf("M", "m", "dim", "aum", "7", "5", "9", "add")
-    val formulas = remember(searchQuery) { ChordFormulaCatalog.search(searchQuery) }
+    val formulas = remember(searchQuery) {
+        ChordSearchQuery.parse(searchQuery)?.let { listOf(it.formula) }
+            ?: ChordFormulaCatalog.search(searchQuery)
+    }
     val groupedFormulas = remember(formulas, selectedFormulaGroup, searchQuery) {
         if (searchQuery.isNotBlank()) return@remember formulas
         val ids = when (selectedFormulaGroup) {
@@ -219,7 +222,14 @@ fun ChordDictionaryScreen() {
                 Text("Buscar acorde", style = MaterialTheme.typography.labelMedium)
                 OutlinedTextField(
                     value = searchQuery,
-                    onValueChange = { searchQuery = it },
+                    onValueChange = { query ->
+                        searchQuery = query
+                        ChordSearchQuery.parse(query)?.let { parsed ->
+                            rootNote = parsed.rootNote
+                            selectedFormulaId = parsed.formula.id
+                            inversionFilter = "all"
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth().height(44.dp),
                     textStyle = MaterialTheme.typography.bodySmall,
                     placeholder = { Text("Maior, menor, maj7…") },
