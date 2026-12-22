@@ -175,6 +175,37 @@ class ChordFingeringGeneratorTest {
         assertEquals(FingeringDifficulty.ADVANCED, easy.copy(baseFret = 8).difficulty)
     }
 
+
+    @Test
+    fun generatesErgonomicallyClassifiedShapesAcrossSixStringTunings() {
+        val tunings = listOf(
+            TuningCatalog.guitar6Standard,
+            TuningCatalog.guitar6EbStandard,
+            TuningCatalog.guitar6DropD,
+            TuningCatalog.guitar6DStandard,
+            TuningCatalog.guitar6DropC,
+            TuningCatalog.guitar6OpenG,
+            TuningCatalog.guitar6OpenD,
+            TuningCatalog.guitar6Dadgad
+        )
+        tunings.forEach { tuning ->
+            val shapes = ChordFingeringGenerator.generate(
+                InstrumentCatalog.guitar6,
+                tuning,
+                "G",
+                ChordFormulaCatalog.major,
+                maxResults = 8
+            )
+            assertTrue("Expected G major shapes for ${tuning.displayName}", shapes.isNotEmpty())
+            shapes.forEach { shape ->
+                assertTrue(shape.courses.all {
+                    it.fret == null || it.fret == 0 || it.fingerNumber in 1..4
+                })
+                assertTrue(shape.barres.all { it in 1..4 })
+            }
+        }
+    }
+
     @Test
     fun rejectsInstrumentAndTuningMismatch() {
         assertFalse(
