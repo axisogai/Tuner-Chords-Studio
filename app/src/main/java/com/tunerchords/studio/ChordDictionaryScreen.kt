@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -175,6 +178,7 @@ fun ChordDictionaryScreen() {
                             text = { Text(note) },
                             onClick = {
                                 rootNote = note
+                                inversionFilter = "all"
                                 rootMenuExpanded = false
                             }
                         )
@@ -210,13 +214,19 @@ fun ChordDictionaryScreen() {
             InfoHint("Toque em uma fórmula para atualizar o diagrama e as digitações.")
             Text("${formulas.size}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             formulas.forEach { formula ->
-                ChordFormulaCard(
-                    rootNote = rootNote,
-                    formula = formula,
+                FilterChip(
                     selected = formula.id == selectedFormula?.id,
-                    onClick = { selectedFormulaId = formula.id }
+                    onClick = {
+                        selectedFormulaId = formula.id
+                        inversionFilter = "all"
+                    },
+                    label = { Text(formula.symbol, style = MaterialTheme.typography.labelMedium) }
                 )
             }
         }
@@ -227,11 +237,14 @@ fun ChordDictionaryScreen() {
 private fun InfoHint(message: String) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        Text("(i)", modifier = Modifier.clickable { expanded = true },
-            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+        IconButton(onClick = { expanded = true }) {
+            Text("ⓘ", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+        }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(text = { Text(message, style = MaterialTheme.typography.bodySmall) },
-                onClick = { expanded = false })
+            DropdownMenuItem(
+                text = { Text(message, style = MaterialTheme.typography.bodySmall) },
+                onClick = { expanded = false }
+            )
         }
     }
 }
@@ -382,7 +395,6 @@ private fun SelectedChordFingerings(
     onInversionMenuExpandedChange: (Boolean) -> Unit
 ) {
     val inversionOptions = listOf(ChordInversion.ROOT, ChordInversion.FIRST, ChordInversion.SECOND, ChordInversion.THIRD, ChordInversion.OTHER)
-    val selectedInversionLabel = inversionOptions.firstOrNull { it.id == inversionFilter }?.label ?: "Todas as posições"
     val visibleFingerings = fingerings.filter { fingering ->
         inversionFilter == "all" || ChordVoicingAnalyzer.analyze(fingering, rootNote, formula).inversion.id == inversionFilter
     }
@@ -391,32 +403,31 @@ private fun SelectedChordFingerings(
             Text("$rootNote${formula.symbol}", style = MaterialTheme.typography.titleMedium)
             InfoHint("Instrumento: $instrumentName. Afinação: ${tuningName ?: "não cadastrada"}.")
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Inversão", style = MaterialTheme.typography.labelMedium)
-                    InfoHint("Define qual nota do acorde fica no baixo.")
-                }
-                OutlinedButton(onClick = { onInversionMenuExpandedChange(true) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(selectedInversionLabel)
-                }
-                DropdownMenu(expanded = inversionMenuExpanded, onDismissRequest = { onInversionMenuExpandedChange(false) }) {
-                    DropdownMenuItem(text = { Text("Todas as posições") }, onClick = {
-                        onInversionFilterChange("all")
-                        onInversionMenuExpandedChange(false)
-                    })
-                    inversionOptions.forEach { option ->
-                        DropdownMenuItem(text = { Text(option.label) }, onClick = {
-                            onInversionFilterChange(option.id)
-                            onInversionMenuExpandedChange(false)
-                        })
-                    }
-                }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Inversão", style = MaterialTheme.typography.labelMedium)
+            InfoHint("Define qual nota do acorde fica no baixo.")
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            FilterChip(
+                selected = inversionFilter == "all",
+                onClick = { onInversionFilterChange("all") },
+                label = { Text("Todas") }
+            )
+            inversionOptions.forEach { option ->
+                FilterChip(
+                    selected = inversionFilter == option.id,
+                    onClick = { onInversionFilterChange(option.id) },
+                    label = { Text(option.label) }
+                )
             }
         }
         when {
             !hasTuning -> Text("As digitações serão exibidas quando houver uma afinação cadastrada para este instrumento.")
-            fingerings.isEmpty() -> Text("Nenhuma posição simples encontrada até a 12ª casa. Tente outra fundamental ou fórmula.")
+            fingerings.isEmpty() -> Text("Procurando digitações para $rootNote${formula.symbol}…", style = MaterialTheme.typography.bodyMedium)
             visibleFingerings.isEmpty() -> Text("Nenhuma posição encontrada para esta inversão. Experimente outra inversão ou exiba todas as posições.")
             else -> {
                 Text("${visibleFingerings.size} posições", style = MaterialTheme.typography.labelSmall)
