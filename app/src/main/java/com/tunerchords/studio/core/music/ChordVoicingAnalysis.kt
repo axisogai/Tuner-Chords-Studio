@@ -33,11 +33,11 @@ data class ChordVoicingInfo(
 /** Classifies a voicing from its actual lowest sounding course, not from its shape label. */
 object ChordVoicingAnalyzer {
     private val pitchClasses = mapOf(
-        "C" to 0, "C#" to 1, "C♯" to 1, "Db" to 1, "D♭" to 1,
+        "Cb" to 11, "C♭" to 11, "C" to 0, "C#" to 1, "C♯" to 1, "Db" to 1, "D♭" to 1,
         "D" to 2, "D#" to 3, "D♯" to 3, "Eb" to 3, "E♭" to 3,
-        "E" to 4, "F" to 5, "F#" to 6, "F♯" to 6, "Gb" to 6, "G♭" to 6,
+        "E" to 4, "E#" to 5, "E♯" to 5, "Fb" to 4, "F♭" to 4, "F" to 5, "F#" to 6, "F♯" to 6, "Gb" to 6, "G♭" to 6,
         "G" to 7, "G#" to 8, "G♯" to 8, "Ab" to 8, "A♭" to 8,
-        "A" to 9, "A#" to 10, "A♯" to 10, "Bb" to 10, "B♭" to 10, "B" to 11
+        "A" to 9, "A#" to 10, "A♯" to 10, "Bb" to 10, "B♭" to 10, "B" to 11, "B#" to 0, "B♯" to 0
     )
 
     fun analyze(
