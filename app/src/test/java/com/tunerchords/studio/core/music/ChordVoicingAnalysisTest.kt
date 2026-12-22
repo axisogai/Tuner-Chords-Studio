@@ -209,7 +209,13 @@ class ChordVoicingAnalysisTest {
     fun generatesAndAnalyzesEveryCatalogFormulaInStandardAndDropDTunings() {
         val tunings = listOf(
             TuningCatalog.guitar6Standard,
-            TuningCatalog.guitar6DropD
+            TuningCatalog.guitar6EbStandard,
+            TuningCatalog.guitar6DropD,
+            TuningCatalog.guitar6DStandard,
+            TuningCatalog.guitar6DropC,
+            TuningCatalog.guitar6OpenG,
+            TuningCatalog.guitar6OpenD,
+            TuningCatalog.guitar6Dadgad
         )
         val pitchClassByName = mapOf(
             "C" to 0, "C♯" to 1, "D" to 2, "D♯" to 3, "E" to 4, "F" to 5,
