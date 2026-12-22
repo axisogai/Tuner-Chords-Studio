@@ -85,6 +85,36 @@ class ChordFingeringGeneratorTest {
     }
 
     @Test
+    fun fingersFollowAscendingFretOrderAndBarresNeverCrossMutedCourses() {
+        val shapes = ChordFingeringGenerator.generate(
+            InstrumentCatalog.guitar6,
+            TuningCatalog.guitar6Standard,
+            "G",
+            ChordFormulaCatalog.major
+        )
+        assertTrue(shapes.isNotEmpty())
+        shapes.forEach { shape ->
+            val frettedGroups = shape.courses
+                .filter { it.fret != null && it.fret > 0 }
+                .groupBy { it.fingerNumber }
+            val fingerFrets = frettedGroups.mapValues { (_, courses) ->
+                assertEquals(1, courses.map { it.fret }.distinct().size)
+                courses.first().fret!!
+            }
+            val ordered = fingerFrets.entries.sortedBy { it.value }
+            assertEquals(ordered.map { it.key }.sorted(), ordered.map { it.key })
+            shape.barres.forEach { finger ->
+                val indices = shape.courses.indices.filter {
+                    shape.courses[it].fingerNumber == finger
+                }
+                assertTrue(indices.size >= 2)
+                assertEquals(indices.first()..indices.last(), indices)
+                assertTrue(indices.all { shape.courses[it].fret == shape.courses[indices.first()].fret })
+            }
+        }
+    }
+
+    @Test
     fun supportsSevenAndEightCourseInstruments() {
         val seven = ChordFingeringGenerator.generate(
             InstrumentCatalog.guitar7,
