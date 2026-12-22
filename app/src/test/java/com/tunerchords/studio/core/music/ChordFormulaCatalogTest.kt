@@ -36,6 +36,18 @@ class ChordFormulaCatalogTest {
     }
 
     @Test
+    fun parsesCompleteChordSymbolsWithAccidentalsAndSuffixes() {
+        assertEquals("C#", ChordSearchQuery.parse("C#")?.rootNote)
+        assertEquals("Cb", ChordSearchQuery.parse("Cb")?.rootNote)
+        assertEquals(ChordFormulaCatalog.augmented, ChordSearchQuery.parse("Caum")?.formula)
+        assertEquals(ChordFormulaCatalog.augmented, ChordSearchQuery.parse("Caug")?.formula)
+        assertEquals(ChordFormulaCatalog.add9, ChordSearchQuery.parse("Cadd9")?.formula)
+        assertEquals(ChordFormulaCatalog.major9, ChordSearchQuery.parse("Cmaj9")?.formula)
+        assertEquals(ChordFormulaCatalog.minor, ChordSearchQuery.parse("Cm")?.formula)
+        assertEquals(null, ChordSearchQuery.parse("acorde maior"))
+    }
+
+    @Test
     fun supportsLookupAndSearchByNameOrSymbol() {
         assertNotNull(ChordFormulaCatalog.findById("m7b5"))
         assertTrue(ChordFormulaCatalog.search("7").contains(ChordFormulaCatalog.dominant7))
