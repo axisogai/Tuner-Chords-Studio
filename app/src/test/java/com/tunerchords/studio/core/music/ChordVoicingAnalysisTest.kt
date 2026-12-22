@@ -83,6 +83,23 @@ class ChordVoicingAnalysisTest {
     }
 
     @Test
+    fun supportsEnharmonicRootsWithSharpsAndFlats() {
+        val cases = listOf(
+            "E#" to "F",
+            "Fb" to "E",
+            "B#" to "C"
+        )
+
+        cases.forEach { (root, bass) ->
+            val info = ChordVoicingAnalyzer.analyze(
+                fingering(bass), root, ChordFormulaCatalog.major
+            )
+            assertEquals("$root enharmonic root", ChordInversion.ROOT, info.inversion)
+            assertEquals("$root enharmonic degree", "1", info.bassDegree)
+        }
+    }
+
+    @Test
     fun suspendedSecondInBassIsNotMisclassifiedAsFirstInversion() {
         val info = ChordVoicingAnalyzer.analyze(
             fingering("D"), "C", ChordFormulaCatalog.sus2
