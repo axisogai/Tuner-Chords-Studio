@@ -33,8 +33,16 @@ internal fun retainBestChordFingering(
         if (chordFingeringComparator.compare(candidate, ranked[existing]) >= 0) return
         ranked.removeAt(existing)
     }
-    val insertion = ranked.binarySearchWith(chordFingeringComparator, candidate)
-        .let { if (it < 0) -it - 1 else it }
-    ranked.add(insertion, candidate)
+    var low = 0
+    var high = ranked.size
+    while (low < high) {
+        val middle = (low + high) ushr 1
+        if (chordFingeringComparator.compare(ranked[middle], candidate) <= 0) {
+            low = middle + 1
+        } else {
+            high = middle
+        }
+    }
+    ranked.add(low, candidate)
     if (ranked.size > limit) ranked.removeAt(ranked.lastIndex)
 }
