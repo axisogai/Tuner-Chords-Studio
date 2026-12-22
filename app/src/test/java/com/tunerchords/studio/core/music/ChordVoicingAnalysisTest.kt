@@ -3,6 +3,7 @@ package com.tunerchords.studio.core.music
 import com.tunerchords.studio.core.instruments.InstrumentCatalog
 import com.tunerchords.studio.core.instruments.TuningCatalog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChordVoicingAnalysisTest {
@@ -176,10 +177,9 @@ class ChordVoicingAnalysisTest {
                     formula,
                     maxResults = 3
                 )
-                assertEquals(
+                assertTrue(
                     "Expected generated shapes for ${formula.id} in ${tuning.displayName}",
-                    3.coerceAtMost(shapes.size),
-                    shapes.size
+                    shapes.isNotEmpty()
                 )
                 shapes.forEach { shape ->
                     val actualBass = shape.courses.first { it.fret != null }
