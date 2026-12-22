@@ -52,6 +52,19 @@ class ChordFingeringRankingTest {
     }
 
     @Test
+    fun rankingUsesFretNotationForFullyTiedCandidates() {
+        val later = shape(listOf(2, 2, 2), score = 7, sounding = 3, baseFret = 1)
+        val earlier = shape(listOf(1, 1, 1), score = 7, sounding = 3, baseFret = 1)
+
+        val ranked = rankChordFingerings(listOf(later, earlier), limit = 2)
+
+        assertEquals(
+            listOf(earlier.fretNotation, later.fretNotation),
+            ranked.map { it.fretNotation }
+        )
+    }
+
+    @Test
     fun boundedRetentionDoesNotKeepDuplicateFretNotations() {
         val original = shape(listOf(1, 2, 3), score = 12, sounding = 3)
         val duplicate = shape(listOf(1, 2, 3), score = 8, sounding = 3)
