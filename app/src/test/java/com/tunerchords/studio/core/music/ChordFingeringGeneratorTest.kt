@@ -207,6 +207,73 @@ class ChordFingeringGeneratorTest {
     }
 
     @Test
+    fun validatesFingerAssignmentsAcrossChordQualitiesAndSixStringTunings() {
+        val tunings = listOf(
+            TuningCatalog.guitar6Standard,
+            TuningCatalog.guitar6EbStandard,
+            TuningCatalog.guitar6DropD,
+            TuningCatalog.guitar6DStandard,
+            TuningCatalog.guitar6DropC,
+            TuningCatalog.guitar6OpenG,
+            TuningCatalog.guitar6OpenD,
+            TuningCatalog.guitar6Dadgad
+        )
+        val formulas = listOf(
+            ChordFormulaCatalog.major,
+            ChordFormulaCatalog.minor,
+            ChordFormulaCatalog.dominant7,
+            ChordFormulaCatalog.sus4,
+            ChordFormulaCatalog.power
+        )
+        val rootPitchClass = 7 // G
+
+        tunings.forEach { tuning ->
+            formulas.forEach { formula ->
+                val shapes = ChordFingeringGenerator.generate(
+                    InstrumentCatalog.guitar6,
+                    tuning,
+                    "G",
+                    formula,
+                    maxResults = 4
+                )
+                assertTrue(
+                    "Expected ${formula.id} shapes in ${tuning.displayName}",
+                    shapes.isNotEmpty()
+                )
+                val allowedPitchClasses = formula.semitoneOffsets
+                    .map { (rootPitchClass + it) % 12 }
+                    .toSet()
+
+                shapes.forEach { shape ->
+                    assertEquals(6, shape.courses.size)
+                    assertTrue(shape.soundingCourseCount >= if (formula.family == ChordFamily.POWER) 2 else 3)
+                    assertTrue(shape.coveredPitchClasses.all { it in allowedPitchClasses })
+                    assertTrue(shape.usedFingerCount in 0..4)
+                    assertTrue(shape.difficultyScore >= 0)
+                    assertTrue(shape.courses.all {
+                        it.fret == null || it.fret == 0 || it.fingerNumber in 1..4
+                    })
+
+                    shape.barres.forEach { finger ->
+                        val indices = shape.courses.indices.filter {
+                            shape.courses[it].fingerNumber == finger
+                        }
+                        assertTrue("A barre must cover at least two courses", indices.size >= 2)
+                        assertEquals(indices.first()..indices.last(), indices)
+                        assertTrue(indices.all { index ->
+                            shape.courses[index].fret != null && shape.courses[index].fret!! > 0
+                        })
+                        assertEquals(
+                            1,
+                            indices.map { shape.courses[it].fret }.distinct().size
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun rejectsInstrumentAndTuningMismatch() {
         assertFalse(
             ChordFingeringGenerator.generate(
