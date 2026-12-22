@@ -92,6 +92,53 @@ class TunerReadingStabilizerTest {
         assertEquals(523.25, c.frequencyHz, 0.01)
     }
 
+    @Test
+    fun resumesSameNoteAfterSingleMissingFrame() {
+        val stabilizer = TunerReadingStabilizer()
+        stabilizer.accept(reading(440.0))
+
+        val duringDropout = stabilizer.accept(null)
+        assertEquals("A4", "${duringDropout!!.noteName}${duringDropout.octave}")
+
+        val resumed = stabilizer.accept(reading(441.0))
+        assertEquals("A4", "${resumed!!.noteName}${resumed.octave}")
+        assertEquals(440.5, resumed.frequencyHz, 0.01)
+    }
+
+    @Test
+    fun startsImmediatelyWithNewNoteAfterProlongedSilenceAndNoise() {
+        val stabilizer = TunerReadingStabilizer()
+        stabilizer.accept(reading(440.0))
+
+        stabilizer.accept(null)
+        assertNull(stabilizer.accept(null))
+
+        // Frames rejected by the analyzer as silence or noise arrive as null.
+        assertNull(stabilizer.accept(null))
+        val resumed = stabilizer.accept(reading(493.88))
+
+        assertEquals("B4", "${resumed!!.noteName}${resumed.octave}")
+        assertEquals(493.88, resumed.frequencyHz, 0.01)
+    }
+
+    @Test
+    fun missingFrameInterruptsCandidateNoteConfirmation() {
+        val stabilizer = TunerReadingStabilizer()
+        stabilizer.accept(reading(440.0))
+
+        val firstB = stabilizer.accept(reading(493.88))
+        assertEquals("A4", "${firstB!!.noteName}${firstB.octave}")
+
+        val duringDropout = stabilizer.accept(null)
+        assertEquals("A4", "${duringDropout!!.noteName}${duringDropout.octave}")
+
+        val firstResumedB = stabilizer.accept(reading(493.88))
+        assertEquals("A4", "${firstResumedB!!.noteName}${firstResumedB.octave}")
+
+        val confirmedB = stabilizer.accept(reading(493.88))
+        assertEquals("B4", "${confirmedB!!.noteName}${confirmedB.octave}")
+    }
+
     private fun reading(frequencyHz: Double): TunerReading {
         val pitch = com.tunerchords.studio.core.music.PitchMath.pitchForFrequency(frequencyHz, 440.0)
         return TunerReading(
