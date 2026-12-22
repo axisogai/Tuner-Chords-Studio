@@ -166,6 +166,19 @@ class TunerFrameAnalyzerTest {
         assertEquals(2, reading.octave)
         assertEquals(110.0, reading.frequencyHz, 2.0)
     }
+
+    @Test
+    fun tracksPluckedStringWithHarmonicsVibratoDecayAndNoise() {
+        val reading = TunerFrameAnalyzer().analyze(
+            pcmRealisticPluckedString(frequencyHz = 110.0),
+            SAMPLE_RATE
+        )
+
+        assertNotNull(reading)
+        assertEquals("A", reading!!.noteName)
+        assertEquals(2, reading.octave)
+        assertEquals(110.0, reading.frequencyHz, 2.0)
+    }
     private fun pcmSineWave(frequencyHz: Double): ShortArray =
         ShortArray(FRAME_SIZE) { index ->
             val sample = 0.6 * sin(2.0 * PI * frequencyHz * index / SAMPLE_RATE)
@@ -193,6 +206,24 @@ class TunerFrameAnalyzerTest {
             val sample = 0.58 * sin(phase)
             phase += 2.0 * PI * instantaneousFrequency / SAMPLE_RATE
             (sample * Short.MAX_VALUE).toInt().toShort()
+        }
+    }
+
+    private fun pcmRealisticPluckedString(frequencyHz: Double): ShortArray {
+        val random = java.util.Random(2468L)
+        var phase = 0.0
+        return ShortArray(FRAME_SIZE) { index ->
+            val time = index.toDouble() / SAMPLE_RATE
+            val instantaneousFrequency = frequencyHz +
+                0.45 * sin(2.0 * PI * 4.5 * time)
+            phase += 2.0 * PI * instantaneousFrequency / SAMPLE_RATE
+
+            val fundamental = 0.48 * kotlin.math.exp(-5.5 * time) * sin(phase)
+            val secondHarmonic = 0.28 * kotlin.math.exp(-15.0 * time) * sin(2.0 * phase)
+            val thirdHarmonic = 0.12 * kotlin.math.exp(-25.0 * time) * sin(3.0 * phase)
+            val noise = 0.012 * (random.nextDouble() * 2.0 - 1.0)
+            val sample = fundamental + secondHarmonic + thirdHarmonic + noise
+            (sample.coerceIn(-0.98, 0.98) * Short.MAX_VALUE).toInt().toShort()
         }
     }
     private fun pcmSineWaveWithGrowingAttack(frequencyHz: Double): ShortArray =
