@@ -228,6 +228,7 @@ fun ChordDictionaryScreen() {
                 FilterChip(
                     selected = group == selectedFormulaGroup,
                     onClick = {
+                        searchQuery = ""
                         selectedFormulaGroup = group
                         val ids = when (group) {
                             "M" -> setOf("maj", "maj7", "6")
@@ -263,6 +264,9 @@ fun ChordDictionaryScreen() {
                     label = { Text(if (formula.symbol.isBlank()) "M" else formula.symbol, style = MaterialTheme.typography.labelSmall) }
                 )
             }
+        }
+        if (searchQuery.isNotBlank() && formulas.isEmpty()) {
+            Text("Nenhuma fórmula encontrada para “$searchQuery”.", style = MaterialTheme.typography.bodySmall)
         }
         if (selectedFormula != null) {
             SelectedChordFingerings(
