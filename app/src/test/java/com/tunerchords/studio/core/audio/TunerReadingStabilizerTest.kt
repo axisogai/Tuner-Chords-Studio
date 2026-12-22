@@ -139,6 +139,40 @@ class TunerReadingStabilizerTest {
         assertEquals("B4", "${confirmedB!!.noteName}${confirmedB.octave}")
     }
 
+    @Test
+    fun followsGradualTuningChangesWithinTheSameNote() {
+        val stabilizer = TunerReadingStabilizer()
+        stabilizer.accept(reading(438.0))
+
+        stabilizer.accept(reading(439.0))
+        stabilizer.accept(reading(441.0))
+        val result = stabilizer.accept(reading(442.0))
+
+        assertEquals("A4", "${result!!.noteName}${result.octave}")
+        assertEquals(441.0, result.frequencyHz, 0.01)
+        assertEquals(
+            com.tunerchords.studio.core.music.PitchMath.pitchForFrequency(441.0, 440.0).cents,
+            result.cents,
+            0.01
+        )
+    }
+
+    @Test
+    fun confirmedNoteChangeStartsFreshFrequencySmoothingWindow() {
+        val stabilizer = TunerReadingStabilizer()
+        stabilizer.accept(reading(440.0))
+
+        stabilizer.accept(reading(493.88))
+        val confirmedB = stabilizer.accept(reading(493.88))
+        assertEquals("B4", "${confirmedB!!.noteName}${confirmedB.octave}")
+
+        stabilizer.accept(reading(494.5))
+        val settledB = stabilizer.accept(reading(495.0))
+
+        assertEquals("B4", "${settledB!!.noteName}${settledB.octave}")
+        assertEquals(494.5, settledB.frequencyHz, 0.01)
+    }
+
     private fun reading(frequencyHz: Double): TunerReading {
         val pitch = com.tunerchords.studio.core.music.PitchMath.pitchForFrequency(frequencyHz, 440.0)
         return TunerReading(
