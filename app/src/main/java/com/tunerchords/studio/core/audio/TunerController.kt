@@ -7,6 +7,7 @@ import android.os.Looper
 import java.io.Closeable
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /** Owns microphone capture and keeps pitch analysis off the audio thread. */
 class TunerController(
@@ -24,6 +25,7 @@ class TunerController(
     }
     private val processingFrame = AtomicBoolean(false)
     private val firstFrameLogged = AtomicBoolean(false)
+    private val sessionGeneration = AtomicLong(0)
     private var session: AudioCaptureSession? = null
     private var closed = false
 
@@ -33,7 +35,8 @@ class TunerController(
         firstFrameLogged.set(false)
         check(!closed) { "Tuner controller is already closed." }
         if (session != null) return
-        stabilizer.reset()
+        val generation = sessionGeneration.incrementAndGet()
+        enqueueStabilizerReset(generation)
 
         session = capture.start(
             onFrame = { samples ->
@@ -45,13 +48,20 @@ class TunerController(
                         worker.execute {
                             try {
                                 val analyzed = analyzer.analyze(samples, 48_000)
+                                if (generation != sessionGeneration.get()) return@execute
                                 val reading = stabilizer.accept(analyzed)
-                                mainHandler.post { onReading(reading) }
-                            } catch (error: Throwable) {
-                                AppDiagnostics.record("analysis-error", error.stackTraceToString())
                                 mainHandler.post {
-                                    stop()
-                                    onError(error.message ?: "Pitch analysis failed.")
+                                    if (generation == sessionGeneration.get()) onReading(reading)
+                                }
+                            } catch (error: Throwable) {
+                                if (generation == sessionGeneration.get()) {
+                                    AppDiagnostics.record("analysis-error", error.stackTraceToString())
+                                    mainHandler.post {
+                                        if (generation == sessionGeneration.get()) {
+                                            stop()
+                                            onError(error.message ?: "Pitch analysis failed.")
+                                        }
+                                    }
                                 }
                             } finally {
                                 processingFrame.set(false)
@@ -59,17 +69,25 @@ class TunerController(
                         }
                     }.onFailure { error ->
                         processingFrame.set(false)
-                        mainHandler.post {
-                            onError(error.message ?: "Could not process microphone audio.")
+                        if (generation == sessionGeneration.get()) {
+                            mainHandler.post {
+                                if (generation == sessionGeneration.get()) {
+                                    onError(error.message ?: "Could not process microphone audio.")
+                                }
+                            }
                         }
                     }
                 }
             },
             onError = { error ->
-                AppDiagnostics.record("capture-error", error.stackTraceToString())
-                mainHandler.post {
-                    stop()
-                    onError(error.message ?: "Microphone capture failed.")
+                if (generation == sessionGeneration.get()) {
+                    AppDiagnostics.record("capture-error", error.stackTraceToString())
+                    mainHandler.post {
+                        if (generation == sessionGeneration.get()) {
+                            stop()
+                            onError(error.message ?: "Microphone capture failed.")
+                        }
+                    }
                 }
             }
         )
@@ -78,10 +96,20 @@ class TunerController(
     @Synchronized
     fun stop() {
         AppDiagnostics.record("tuner", "Stop requested")
+        val generation = sessionGeneration.incrementAndGet()
         session?.close()
         session = null
-        stabilizer.reset()
+        enqueueStabilizerReset(generation)
         mainHandler.post { onReading(null) }
+    }
+
+    /** All stabilizer mutations stay on the analysis worker, in session order. */
+    private fun enqueueStabilizerReset(generation: Long) {
+        runCatching {
+            worker.execute {
+                if (generation == sessionGeneration.get()) stabilizer.reset()
+            }
+        }
     }
 
     @Synchronized
