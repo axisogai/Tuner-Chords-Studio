@@ -45,10 +45,11 @@ object ChordVoicingAnalyzer {
         rootNote: String,
         formula: ChordFormula
     ): ChordVoicingInfo {
-        val bassNote = fingering.courses
-            .firstNotNullOfOrNull { course ->
-                course.noteNames.firstOrNull()?.takeIf { it.isNotBlank() }
-            }
+        val lowestSoundingCourse = fingering.courses.firstOrNull { it.fret != null }
+        val bassNote = lowestSoundingCourse
+            ?.noteNames
+            ?.firstOrNull()
+            ?.takeIf { it.isNotBlank() }
         val bassPc = bassNote?.let { pitchClasses[it] }
             ?: return ChordVoicingInfo(bassNote, null, ChordInversion.UNKNOWN)
         val rootPc = pitchClasses[rootNote.trim().replace("#", "♯").replace("b", "♭")]
