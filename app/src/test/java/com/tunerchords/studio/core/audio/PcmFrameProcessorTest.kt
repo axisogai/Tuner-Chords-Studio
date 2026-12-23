@@ -23,6 +23,15 @@ class PcmFrameProcessorTest {
     }
 
     @Test
+    fun detectsClippingEvenWhenDcOffsetWouldHideIt() {
+        val frame = PcmFrameProcessor.process(
+            shortArrayOf(32767, 16384, 16384, 16384)
+        )
+
+        assertEquals(0.25, frame.clippedSampleRatio, 0.000001)
+    }
+
+    @Test
     fun reportsClippedSamples() {
         val frame = PcmFrameProcessor.process(shortArrayOf(32767, -32768, 0, 0))
 
