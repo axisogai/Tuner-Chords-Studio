@@ -277,6 +277,65 @@ class ChordFingeringGeneratorTest {
     }
 
     @Test
+    fun extendedVoicingsRetainRootThirdSeventhAndHighestExtension() {
+        val tunings = listOf(
+            TuningCatalog.guitar6Standard,
+            TuningCatalog.guitar6EbStandard,
+            TuningCatalog.guitar6DropD,
+            TuningCatalog.guitar6DStandard,
+            TuningCatalog.guitar6DropC,
+            TuningCatalog.guitar6OpenG,
+            TuningCatalog.guitar6OpenD,
+            TuningCatalog.guitar6Dadgad
+        )
+        val formulas = listOf(
+            ChordFormulaCatalog.dominant9,
+            ChordFormulaCatalog.major9,
+            ChordFormulaCatalog.minor9,
+            ChordFormulaCatalog.minor11,
+            ChordFormulaCatalog.dominantSharp11,
+            ChordFormulaCatalog.dominant13,
+            ChordFormulaCatalog.major13,
+            ChordFormulaCatalog.minor13
+        )
+        val rootPitchClass = 7 // G
+
+        tunings.forEach { tuning ->
+            formulas.forEach { formula ->
+                val requiredPitchClasses = buildSet {
+                    add(rootPitchClass)
+                    formula.intervals.firstOrNull {
+                        it.degree == "3" || it.degree == "b3"
+                    }?.let { add((rootPitchClass + it.semitones) % 12) }
+                    formula.intervals.firstOrNull {
+                        it.degree.endsWith("7") || it.degree == "bb7"
+                    }?.let { add((rootPitchClass + it.semitones) % 12) }
+                    highestChordExtension(formula)
+                        ?.let { add((rootPitchClass + it.semitones) % 12) }
+                }
+                val shapes = ChordFingeringGenerator.generate(
+                    InstrumentCatalog.guitar6,
+                    tuning,
+                    "G",
+                    formula,
+                    maxResults = 4
+                )
+
+                assertTrue(
+                    "Expected ${formula.id} in ${tuning.displayName}",
+                    shapes.isNotEmpty()
+                )
+                shapes.forEach { shape ->
+                    assertTrue(
+                        "${formula.id} in ${tuning.displayName} misses a required tone",
+                        shape.coveredPitchClasses.containsAll(requiredPitchClasses)
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
     fun rejectsInstrumentAndTuningMismatch() {
         assertFalse(
             ChordFingeringGenerator.generate(
