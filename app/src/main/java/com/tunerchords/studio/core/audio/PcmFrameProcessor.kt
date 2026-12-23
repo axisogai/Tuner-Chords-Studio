@@ -1,5 +1,6 @@
 package com.tunerchords.studio.core.audio
 
+import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.sqrt
@@ -33,7 +34,8 @@ object PcmFrameProcessor {
             val value = (pcm[index].toDouble() / 32768.0 - mean).toFloat()
             output[index] = value
             squareSum += value.toDouble() * value.toDouble()
-            if (kotlin.math.abs(value) >= 0.999f) clippedCount++
+            // Clipping is a property of the captured PCM, before DC removal.
+            if (abs(pcm[index].toInt()) >= 32_735) clippedCount++
         }
 
         val rms = sqrt(squareSum / pcm.size)
