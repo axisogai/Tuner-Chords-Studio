@@ -121,7 +121,7 @@ class ChordVoicingAnalysisTest {
     fun skipsMutedLowestCoursesAndReadsLowestStringOfAnOctaveCourse() {
         val shape = ChordFingering(
             courses = listOf(
-                CourseFingering(6, null, listOf("", "")),
+                CourseFingering(6, null, listOf("C", "C")),
                 CourseFingering(5, 0, listOf("E", "E")),
                 CourseFingering(4, 2, listOf("A"))
             ),
@@ -136,6 +136,27 @@ class ChordVoicingAnalysisTest {
         assertEquals("E", info.bassNote)
         assertEquals("3", info.bassDegree)
         assertEquals(ChordInversion.FIRST, info.inversion)
+    }
+
+    @Test
+    fun doesNotSkipLowestSoundingCourseWhenItsNoteNameIsMissing() {
+        val shape = ChordFingering(
+            courses = listOf(
+                CourseFingering(6, null, listOf("C")),
+                CourseFingering(5, 0, emptyList()),
+                CourseFingering(4, 2, listOf("C"))
+            ),
+            coveredPitchClasses = emptySet(),
+            soundingCourseCount = 2,
+            fretSpan = 2,
+            difficultyScore = 10
+        )
+
+        val info = ChordVoicingAnalyzer.analyze(shape, "C", ChordFormulaCatalog.major)
+
+        assertEquals(null, info.bassNote)
+        assertEquals(null, info.bassDegree)
+        assertEquals(ChordInversion.UNKNOWN, info.inversion)
     }
 
     @Test
@@ -223,7 +244,7 @@ class ChordVoicingAnalysisTest {
     }
 
     @Test
-    fun generatesAndAnalyzesEveryCatalogFormulaInStandardAndDropDTunings() {
+    fun generatesAndAnalyzesEveryCatalogFormulaAcrossEightTunings() {
         val tunings = listOf(
             TuningCatalog.guitar6Standard,
             TuningCatalog.guitar6EbStandard,
