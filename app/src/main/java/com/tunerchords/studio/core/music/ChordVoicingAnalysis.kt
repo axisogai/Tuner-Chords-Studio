@@ -45,6 +45,7 @@ object ChordVoicingAnalyzer {
         rootNote: String,
         formula: ChordFormula
     ): ChordVoicingInfo {
+        // Keep the physical lowest sounding course authoritative; missing note data must not promote a higher course.
         val lowestSoundingCourse = fingering.courses.firstOrNull { it.fret != null }
         val bassNote = lowestSoundingCourse
             ?.noteNames
