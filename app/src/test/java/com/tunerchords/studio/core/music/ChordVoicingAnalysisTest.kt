@@ -160,6 +160,27 @@ class ChordVoicingAnalysisTest {
     }
 
     @Test
+    fun returnsUnknownWhenAllCoursesAreMuted() {
+        val shape = ChordFingering(
+            courses = listOf(
+                CourseFingering(6, null, listOf("C")),
+                CourseFingering(5, null, listOf("E")),
+                CourseFingering(4, null, listOf("G"))
+            ),
+            coveredPitchClasses = emptySet(),
+            soundingCourseCount = 0,
+            fretSpan = 0,
+            difficultyScore = 0
+        )
+
+        val info = ChordVoicingAnalyzer.analyze(shape, "C", ChordFormulaCatalog.major)
+
+        assertEquals(null, info.bassNote)
+        assertEquals(null, info.bassDegree)
+        assertEquals(ChordInversion.UNKNOWN, info.inversion)
+    }
+
+    @Test
     fun classifiesEveryCatalogFormulaDegreeConsistently() {
         ChordFormulaCatalog.all.forEach { formula ->
             formula.intervals.forEach { interval ->
