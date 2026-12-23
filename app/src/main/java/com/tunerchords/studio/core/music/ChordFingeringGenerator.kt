@@ -144,6 +144,14 @@ object ChordFingeringGenerator {
             options
         }
 
+        // Precompute the optimistic pitch-class coverage of each remaining suffix.
+        // This avoids rebuilding lists and sets at every search node.
+        val suffixPossiblePitchClasses = Array(courseOptions.size + 1) { emptySet<Int>() }
+        for (index in courseOptions.indices.reversed()) {
+            suffixPossiblePitchClasses[index] = suffixPossiblePitchClasses[index + 1] +
+                courseOptions[index].flatMap { it.pitchClasses }
+        }
+
         val minimumCourses = if (formula.family == ChordFamily.POWER) 2 else 3
         val results = mutableListOf<ChordFingering>()
         val chosen = mutableListOf<CourseOption>()
@@ -187,8 +195,7 @@ object ChordFingeringGenerator {
 
             val remaining = courseOptions.size - index
             if (sounding + remaining < minimumCourses) return
-            val possibleCoverage = covered + courseOptions.drop(index)
-                .flatMap { options -> options.flatMap { it.pitchClasses } }
+            val possibleCoverage = covered + suffixPossiblePitchClasses[index]
             if (!possibleCoverage.containsAll(requiredPcs)) return
 
             for (option in courseOptions[index]) {
