@@ -35,9 +35,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -62,6 +64,7 @@ import com.tunerchords.studio.core.music.ChordFingering
 import com.tunerchords.studio.core.music.ChordFingeringGenerator
 import com.tunerchords.studio.core.music.ChordShapeDatabase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val rootNoteNames = listOf(
@@ -481,10 +484,10 @@ private fun SelectedChordFingerings(
     onInversionMenuExpandedChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
+    val favorites by FavoriteRepository.observe(context).collectAsState(initial = emptyList())
+    val favoriteScope = rememberCoroutineScope()
     val favoriteId = "chord:$instrumentName:$tuningName:$rootNote:${formula.id}"
-    var isFavorite by rememberSaveable(favoriteId) {
-        mutableStateOf(FavoriteStore.contains(context, favoriteId))
-    }
+    val isFavorite = favorites.any { it.id == favoriteId }
     val inversionOptions = listOf(ChordInversion.ROOT, ChordInversion.FIRST, ChordInversion.SECOND, ChordInversion.THIRD, ChordInversion.OTHER)
     val visibleFingerings = fingerings.filter { fingering ->
         inversionFilter == "all" || ChordVoicingAnalyzer.analyze(fingering, rootNote, formula).inversion.id == inversionFilter
@@ -494,21 +497,21 @@ private fun SelectedChordFingerings(
             Text("$rootNote${formula.symbol}", style = MaterialTheme.typography.titleMedium)
             InfoHint("Instrumento: $instrumentName. Afinação: ${tuningName ?: "não cadastrada"}.")
             OutlinedButton(onClick = {
-                if (isFavorite) {
-                    FavoriteStore.remove(context, favoriteId)
-                    isFavorite = false
-                } else {
-                    FavoriteStore.add(
-                        context,
-                        UserFavorite(
-                            id = favoriteId,
-                            type = FavoriteType.CHORD,
-                            title = "$rootNote${formula.symbol}",
-                            subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
-                            details = formula.name
+                favoriteScope.launch {
+                    if (isFavorite) {
+                        FavoriteRepository.remove(context, favoriteId)
+                    } else {
+                        FavoriteRepository.add(
+                            context,
+                            UserFavorite(
+                                id = favoriteId,
+                                type = FavoriteType.CHORD,
+                                title = "$rootNote${formula.symbol}",
+                                subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
+                                details = formula.name
+                            )
                         )
-                    )
-                    isFavorite = true
+                    }
                 }
             }) {
                 Text(if (isFavorite) "★ Salvo" else "☆ Favoritar")
@@ -579,9 +582,7 @@ private fun SelectedChordFingerings(
                 visibleFingerings.take(4).forEachIndexed { index, fingering ->
                     val voicingAnalysis = ChordVoicingAnalyzer.analyze(fingering, rootNote, formula)
                     val voicingId = "voicing:$instrumentName:$tuningName:$rootNote:${formula.id}:${fingering.fretNotation}"
-                    var isVoicingFavorite by rememberSaveable(voicingId) {
-                        mutableStateOf(FavoriteStore.contains(context, voicingId))
-                    }
+                    val isVoicingFavorite = favorites.any { it.id == voicingId }
                     Card(modifier = if (isLandscape) Modifier.weight(1f) else Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Row(
@@ -609,21 +610,21 @@ private fun SelectedChordFingerings(
                             )
                             OutlinedButton(
                                 onClick = {
-                                    if (isVoicingFavorite) {
-                                        FavoriteStore.remove(context, voicingId)
-                                        isVoicingFavorite = false
-                                    } else {
-                                        FavoriteStore.add(
-                                            context,
-                                            UserFavorite(
-                                                id = voicingId,
-                                                type = FavoriteType.VOICING,
-                                                title = "$rootNote${formula.symbol} · posição ${index + 1}",
-                                                subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
-                                                details = "${fingering.fretNotation} · ${voicingAnalysis.description}"
+                                    favoriteScope.launch {
+                                        if (isVoicingFavorite) {
+                                            FavoriteRepository.remove(context, voicingId)
+                                        } else {
+                                            FavoriteRepository.add(
+                                                context,
+                                                UserFavorite(
+                                                    id = voicingId,
+                                                    type = FavoriteType.VOICING,
+                                                    title = "$rootNote${formula.symbol} · posição ${index + 1}",
+                                                    subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
+                                                    details = "${fingering.fretNotation} · ${voicingAnalysis.description}"
+                                                )
                                             )
-                                        )
-                                        isVoicingFavorite = true
+                                        }
                                     }
                                 }
                             ) {
