@@ -6,14 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -46,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tunerchords.studio.core.instruments.HeadstockLayoutFactory
 import com.tunerchords.studio.core.instruments.InstrumentCatalog
-import com.tunerchords.studio.core.instruments.InstrumentDefinition
 import com.tunerchords.studio.core.instruments.TuningCatalog
 import kotlinx.coroutines.launch
 
@@ -105,7 +101,7 @@ fun HeadstockEditorScreen(
                     onClick = {
                         selectedPreset?.let { preset ->
                             scope.launch { AppPreferencesRepository.updateHeadstockPreset(context, preset.id) }
-                            onSave(selectedPreset.id)
+                            onSave(preset.id)
                         }
                     }
                 ) { Text("Salvar") }
@@ -134,7 +130,7 @@ fun HeadstockEditorScreen(
                 contentAlignment = Alignment.Center
             ) {
                 if (layout != null) {
-                    HeadstockLayoutPreview(instrument, layout.pegs.map { it.normalizedX to it.normalizedY })
+                    HeadstockLayoutPreview(layout.pegs.map { it.normalizedX to it.normalizedY })
                 } else {
                     Text("Prévia indisponível", color = StudioColors.TextSecondary)
                 }
@@ -166,7 +162,7 @@ fun HeadstockEditorScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("${course.order + 1}º curso · ${pitches.joinToString(" + ").ifBlank { "Afinação não cadastrada" }}",
+                                Text("${instrument.courses.size - index}º curso · ${pitches.joinToString(" + ").ifBlank { "Afinação não cadastrada" }}",
                                     color = StudioColors.TextPrimary)
                                 Text(
                                     when (course.relation.name) {
@@ -192,7 +188,6 @@ fun HeadstockEditorScreen(
 
 @Composable
 private fun HeadstockLayoutPreview(
-    instrument: InstrumentDefinition,
     pegPoints: List<Pair<Float, Float>>
 ) {
     val accent = MaterialTheme.colorScheme.primary
