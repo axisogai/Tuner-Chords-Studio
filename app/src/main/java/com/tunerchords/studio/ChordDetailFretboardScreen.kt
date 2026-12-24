@@ -86,6 +86,8 @@ fun ChordDetailFretboardScreen(
             ?: fretboardPitchClasses[rootNote]
         if (rootPc == null) emptySet() else formula.intervals.map { (rootPc + it.semitones) % 12 }.toSet()
     }
+    val rootColor = MaterialTheme.colorScheme.primary
+    val chordToneColor = MaterialTheme.colorScheme.tertiary
     val fretCount = if (fullFretboard) 15 else 5
     val startFret = if (fullFretboard) 0 else (fingering.baseFret - 1).coerceAtLeast(0)
 
@@ -219,7 +221,7 @@ fun ChordDetailFretboardScreen(
                             if (x < left - 10f || x > right) continue
                             val isRoot = pc == (fretboardPitchClasses[rootNote.replace("#", "♯").replace("b", "♭")] ?: fretboardPitchClasses[rootNote])
                             drawCircle(
-                                color = if (isRoot) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                                color = if (isRoot) rootColor else chordToneColor,
                                 radius = if (isRoot) 10f else 8f,
                                 center = Offset(x, y)
                             )
@@ -227,15 +229,15 @@ fun ChordDetailFretboardScreen(
                         }
                     }
                     // Selected voicing is outlined so it remains distinguishable from all available chord tones.
-                    fingering.courses.forEach { course ->
-                        val index = (course.courseNumber - 1).coerceIn(0, count - 1)
+                    fingering.courses.forEachIndexed { fingeringIndex, course ->
+                        val index = fingeringIndex.coerceIn(0, count - 1)
                         val row = if (leftHanded) count - 1 - index else index
                         val fret = course.fret ?: return@forEach
                         if (fret < startFret || fret > startFret + fretCount) return@forEach
                         val x = if (fret == 0) left - 8f else left + (fret - startFret - 0.5f) * fretGap
                         val y = top + row * stringGap
                         drawCircle(
-                            color = MaterialTheme.colorScheme.primary,
+                            color = rootColor,
                             radius = 13f,
                             center = Offset(x, y),
                             style = Stroke(width = 2.5f)
