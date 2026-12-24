@@ -391,45 +391,45 @@ private fun TunerScreen(initialStrobeMode: Boolean = false) {
         }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = { stringMenuExpanded = true },
-                modifier = Modifier.weight(1f),
-                enabled = stringCount > 0
-            ) {
-                Text(
-                    if (effectiveStringNumber == 0) "Corda: automática"
-                    else "Acompanhar ${effectiveStringNumber}ª"
-                )
+            androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
+                OutlinedButton(
+                    onClick = { stringMenuExpanded = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = stringCount > 0
+                ) {
+                    Text(
+                        if (effectiveStringNumber == 0) "Corda: automática"
+                        else "Acompanhar ${effectiveStringNumber}ª"
+                    )
+                }
+                DropdownMenu(
+                    expanded = stringMenuExpanded,
+                    onDismissRequest = { stringMenuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Automática (qualquer corda)") },
+                        onClick = {
+                            selectedStringNumber = 0
+                            stringMenuExpanded = false
+                        }
+                    )
+                    (1..stringCount).forEach { number ->
+                        val pitch = selectedTuning!!.physicalStringPitches[stringCount - number]
+                        DropdownMenuItem(
+                            text = { Text("${number}ª corda · ${pitch.noteName}${pitch.octave}") },
+                            onClick = {
+                                selectedStringNumber = number
+                                stringMenuExpanded = false
+                            }
+                        )
+                    }
+                }
             }
             OutlinedButton(
                 onClick = { matrixMode = !matrixMode },
                 modifier = Modifier.weight(1f)
             ) {
                 Text(if (matrixMode) "Ocultar matriz" else "Matriz de cordas")
-            }
-        }
-        androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth()) {
-            DropdownMenu(
-                expanded = stringMenuExpanded,
-                onDismissRequest = { stringMenuExpanded = false }
-            ) {
-                DropdownMenuItem(
-                    text = { Text("Automática (qualquer corda)") },
-                    onClick = {
-                        selectedStringNumber = 0
-                        stringMenuExpanded = false
-                    }
-                )
-                (1..stringCount).forEach { number ->
-                    val pitch = selectedTuning!!.physicalStringPitches[stringCount - number]
-                    DropdownMenuItem(
-                        text = { Text("${number}ª corda · ${pitch.noteName}${pitch.octave}") },
-                        onClick = {
-                            selectedStringNumber = number
-                            stringMenuExpanded = false
-                        }
-                    )
-                }
             }
         }
 
