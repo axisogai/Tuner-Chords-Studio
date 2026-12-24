@@ -17,4 +17,4 @@ Início, Afinador, Acordes, Favoritos e Configurações. Músicas e cifras ficam
 - [Decisões](docs/DECISIONS.md)
 
 ## Persistência
-Favoritos de acordes, posições e afinações ficam armazenados localmente em Room/SQLite. Na primeira abertura do banco, os favoritos da versão anterior são importados automaticamente.
+Favoritos de acordes, posições e afinações ficam armazenados localmente em Room/SQLite. Na primeira abertura do banco, os favoritos da versão anterior são importados automaticamente. Instrumento, afinação, headstock e referência A4 ficam no Preferences DataStore, com migração automática das preferências das versões anteriores.
