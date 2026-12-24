@@ -1,24 +1,36 @@
 package com.tunerchords.studio
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -29,58 +41,176 @@ fun FavoritesScreen() {
     val favoritesFlow = remember(context) { FavoriteRepository.observe(context) }
     val favorites by favoritesFlow.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    var selectedTab by rememberSaveable { mutableStateOf("chords") }
+    var query by rememberSaveable { mutableStateOf("") }
+
+    val visibleFavorites = favorites.filter { favorite ->
+        val matchesTab = if (selectedTab == "chords") {
+            favorite.type == FavoriteType.CHORD || favorite.type == FavoriteType.VOICING
+        } else favorite.type == FavoriteType.TUNING
+        matchesTab && (query.isBlank() ||
+            favorite.title.contains(query, ignoreCase = true) ||
+            favorite.subtitle.contains(query, ignoreCase = true) ||
+            favorite.details.contains(query, ignoreCase = true))
+    }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(18.dp),
+        modifier = Modifier.fillMaxSize()
+            .background(StudioColors.Background)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Favoritos", style = MaterialTheme.typography.headlineSmall)
-        Text(
-            "Acordes, posições e afinações salvos neste aparelho.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Favoritos", style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold, color = StudioColors.TextPrimary)
+            Text("Offline", style = MaterialTheme.typography.labelMedium,
+                color = StudioColors.TunedGreen)
+        }
+
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            placeholder = { Text("Buscar nos favoritos…") },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = StudioColors.LavenderInteractive,
+                unfocusedBorderColor = StudioColors.SubtleBorder,
+                focusedTextColor = StudioColors.TextPrimary,
+                unfocusedTextColor = StudioColors.TextPrimary,
+                focusedPlaceholderColor = StudioColors.TextSecondary,
+                unfocusedPlaceholderColor = StudioColors.TextSecondary
+            )
         )
-        if (favorites.isEmpty()) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text("Sua coleção começa aqui", style = MaterialTheme.typography.titleMedium)
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FilterChip(
+                selected = selectedTab == "chords",
+                onClick = { selectedTab = "chords" },
+                label = { Text("♥  Acordes (\${favorites.count { it.type == FavoriteType.CHORD || it.type == FavoriteType.VOICING }})") }
+            )
+            FilterChip(
+                selected = selectedTab == "tunings",
+                onClick = { selectedTab = "tunings" },
+                label = { Text("Afinações & Headstocks (\${favorites.count { it.type == FavoriteType.TUNING }})") }
+            )
+        }
+
+        Text(
+            if (selectedTab == "chords") "Acordes salvos" else "Afinações e headstocks salvos",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = StudioColors.TextPrimary
+        )
+
+        if (visibleFavorites.isEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = StudioColors.CardSurface),
+                border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(if (query.isBlank()) "Nada salvo nesta categoria" else "Nenhum resultado",
+                        color = StudioColors.TextPrimary, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "Salve acordes e afinações para encontrá-los rapidamente, mesmo sem internet.",
-                        style = MaterialTheme.typography.bodyMedium
+                        if (query.isBlank()) "Salve acordes, posições e afinações para acessá-los rapidamente, mesmo offline."
+                        else "Tente outro nome de acorde, instrumento ou afinação.",
+                        color = StudioColors.TextSecondary,
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(favorites, key = { it.id }) { favorite ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Text(favorite.title, style = MaterialTheme.typography.titleMedium)
-                                Text(favorite.type.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                Text(favorite.subtitle, style = MaterialTheme.typography.bodySmall)
-                                if (favorite.details.isNotBlank()) {
-                                    Text(favorite.details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                if (selectedTab == "chords") {
+                    items(visibleFavorites.chunked(2), key = { row -> row.joinToString { it.id } }) { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            row.forEach { favorite ->
+                                FavoriteChordCard(
+                                    favorite = favorite,
+                                    modifier = Modifier.weight(1f),
+                                    onRemove = { scope.launch { FavoriteRepository.remove(context, favorite.id) } }
+                                )
                             }
-                            OutlinedButton(onClick = {
-                                scope.launch { FavoriteRepository.remove(context, favorite.id) }
-                            }) {
-                                Text("Remover")
-                            }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                } else {
+                    items(visibleFavorites, key = { it.id }) { favorite ->
+                        FavoriteTuningCard(favorite) {
+                            scope.launch { FavoriteRepository.remove(context, favorite.id) }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavoriteChordCard(
+    favorite: UserFavorite,
+    modifier: Modifier,
+    onRemove: () -> Unit
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = StudioColors.CardSurface),
+        border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(favorite.title, color = StudioColors.TextPrimary,
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(favorite.subtitle, color = StudioColors.TextSecondary,
+                style = MaterialTheme.typography.bodySmall)
+            if (favorite.details.isNotBlank()) {
+                Text(favorite.details, color = StudioColors.LavenderInteractive,
+                    style = MaterialTheme.typography.labelSmall, maxLines = 2)
+            }
+            TextButton(onClick = onRemove) {
+                Text("★ Salvo", color = StudioColors.WarningAmber)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavoriteTuningCard(favorite: UserFavorite, onRemove: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = StudioColors.CardSurface),
+        border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(favorite.title, color = StudioColors.TextPrimary,
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(favorite.subtitle, color = StudioColors.TextSecondary,
+                    style = MaterialTheme.typography.bodySmall)
+                if (favorite.details.isNotBlank()) {
+                    Text(favorite.details, color = StudioColors.TextSecondary,
+                        style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                }
+            }
+            TextButton(onClick = onRemove) {
+                Text("★", color = StudioColors.WarningAmber)
             }
         }
     }
