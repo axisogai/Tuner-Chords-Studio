@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -212,80 +213,83 @@ fun ChordDictionaryScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Tuner & Chords Studio", style = MaterialTheme.typography.labelLarge,
-                    color = StudioColors.TextSecondary)
-                Text("Dicionário de Acordes", style = MaterialTheme.typography.headlineMedium,
-                    color = StudioColors.TextPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-            }
+            Text("Dicionário de Acordes", style = MaterialTheme.typography.titleLarge,
+                color = StudioColors.TextPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             Surface(shape = MaterialTheme.shapes.extraLarge, color = StudioColors.CardSurface) {
-                Text("Offline", color = StudioColors.TunedGreen,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    style = MaterialTheme.typography.labelMedium)
+                Text("● Offline", color = StudioColors.TunedGreen,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                    style = MaterialTheme.typography.labelSmall)
             }
         }
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { query ->
-                searchQuery = query
-                ChordSearchQuery.parse(query)?.let { parsed ->
-                    rootNote = parsed.rootNote
-                    selectedFormulaId = parsed.formula.id
-                    inversionFilter = "all"
-                }
-            },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            textStyle = MaterialTheme.typography.bodyMedium,
-            placeholder = { Text("Ex.: C#, Cb, Cmaj7, Caum, Cadd9…") },
-            singleLine = true,
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = StudioColors.SubtleBorder,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                focusedTextColor = StudioColors.TextPrimary,
-                unfocusedTextColor = StudioColors.TextPrimary,
-                focusedPlaceholderColor = StudioColors.TextSecondary,
-                unfocusedPlaceholderColor = StudioColors.TextSecondary
-            )
-        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            LazyRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { query ->
+                    searchQuery = query
+                    ChordSearchQuery.parse(query)?.let { parsed ->
+                        rootNote = parsed.rootNote
+                        selectedFormulaId = parsed.formula.id
+                        inversionFilter = "all"
+                    }
+                },
+                modifier = Modifier.weight(1.05f).heightIn(min = 48.dp),
+                textStyle = MaterialTheme.typography.bodySmall,
+                placeholder = { Text("Buscar…", maxLines = 1) },
+                singleLine = true,
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = StudioColors.SubtleBorder,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    focusedTextColor = StudioColors.TextPrimary,
+                    unfocusedTextColor = StudioColors.TextPrimary,
+                    focusedPlaceholderColor = StudioColors.TextSecondary,
+                    unfocusedPlaceholderColor = StudioColors.TextSecondary
+                )
+            )
+            LazyRow(
+                modifier = Modifier.weight(1.45f),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 items(naturalRootNoteNames) { note ->
                     FilterChip(
                         selected = rootNote == note,
                         onClick = { rootNote = note; searchQuery = ""; inversionFilter = "all" },
                         label = { Text(note, style = MaterialTheme.typography.labelSmall) },
+                        modifier = Modifier.heightIn(min = 34.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = StudioColors.LavenderAccent,
                             selectedLabelColor = StudioColors.TextPrimary
                         )
                     )
                 }
-            }
-            Box {
-                FilterChip(
-                    selected = rootNote !in naturalRootNoteNames,
-                    onClick = { rootMenuExpanded = true },
-                    label = { Text("# / b", style = MaterialTheme.typography.labelSmall) }
-                )
-                DropdownMenu(
-                    expanded = rootMenuExpanded,
-                    onDismissRequest = { rootMenuExpanded = false }
-                ) {
-                    rootNoteNames.filter { it !in naturalRootNoteNames }.forEach { note ->
-                        DropdownMenuItem(
-                            text = { Text(note) },
-                            onClick = {
-                                rootNote = note
-                                searchQuery = ""
-                                inversionFilter = "all"
-                                rootMenuExpanded = false
-                            }
+                item {
+                    Box {
+                        FilterChip(
+                            selected = rootNote !in naturalRootNoteNames,
+                            onClick = { rootMenuExpanded = true },
+                            label = { Text("# / b", style = MaterialTheme.typography.labelSmall) }
                         )
+                        DropdownMenu(
+                            expanded = rootMenuExpanded,
+                            onDismissRequest = { rootMenuExpanded = false }
+                        ) {
+                            rootNoteNames.filter { it !in naturalRootNoteNames }.forEach { note ->
+                                DropdownMenuItem(
+                                    text = { Text(note) },
+                                    onClick = {
+                                        rootNote = note
+                                        searchQuery = ""
+                                        inversionFilter = "all"
+                                        rootMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -425,7 +429,7 @@ private fun ChordDiagram(
     val ink = MaterialTheme.colorScheme.onSurface
     val accent = MaterialTheme.colorScheme.primary
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.width(240.dp).height(300.dp)) {
+        Canvas(modifier = Modifier.width(220.dp).height(220.dp)) {
             val count = fingering.courses.size
             if (count < 2) return@Canvas
             // Traditional chord-box orientation: strings run vertically and frets horizontally.
@@ -642,7 +646,10 @@ private fun SelectedChordFingerings(
                     val voicingAnalysis = ChordVoicingAnalyzer.analyze(fingering, rootNote, formula)
                     val voicingId = "voicing:$instrumentName:$tuningName:$rootNote:${formula.id}:${fingering.fretNotation}"
                     val isVoicingFavorite = favorites.any { it.id == voicingId }
-                    Card(modifier = if (isLandscape) Modifier.weight(1f) else Modifier.fillMaxWidth()) {
+                    Card(
+                        modifier = if (isLandscape) Modifier.weight(1f) else Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = StudioColors.CardSurface)
+                    ) {
                         Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
