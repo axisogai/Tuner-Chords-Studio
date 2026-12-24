@@ -1,23 +1,33 @@
 package com.tunerchords.studio
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.BorderStroke
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,15 +35,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.tunerchords.studio.core.instruments.HeadstockLayoutFactory
-import com.tunerchords.studio.core.instruments.HeadstockPreset
 import com.tunerchords.studio.core.instruments.InstrumentCatalog
 import com.tunerchords.studio.core.instruments.InstrumentDefinition
 import com.tunerchords.studio.core.instruments.TuningCatalog
@@ -41,131 +52,216 @@ import com.tunerchords.studio.core.instruments.TuningDefinition
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(onOpenHeadstockEditor: () -> Unit = {}) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onEditHeadstock: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
     val preferencesFlow = remember(context) { AppPreferencesRepository.observe(context) }
     val appPreferences by preferencesFlow.collectAsState(initial = AppPreferences())
     val scope = rememberCoroutineScope()
-    val referenceA4Hz = appPreferences.referenceA4Hz
     val instruments = InstrumentCatalog.all
     val instrument = instruments.firstOrNull { it.id == appPreferences.instrumentId }
         ?: InstrumentCatalog.guitar6
     val tunings = TuningCatalog.forInstrument(instrument)
-    val tuningId = appPreferences.tuningId
-    val selectedTuning = tunings.firstOrNull { it.id == tuningId }
+    val selectedTuning = tunings.firstOrNull { it.id == appPreferences.tuningId }
     val presets = HeadstockLayoutFactory.supportedPresets(instrument)
-    val presetId = appPreferences.headstockPresetId
-    val selectedPreset = presets.firstOrNull { it.id == presetId } ?: presets.firstOrNull()
+    val selectedPreset = presets.firstOrNull { it.id == appPreferences.headstockPresetId }
+        ?: presets.firstOrNull()
     val layout = selectedPreset?.let { HeadstockLayoutFactory.create(instrument, it) }
+    val referenceHz = appPreferences.referenceA4Hz.toInt()
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .background(StudioColors.Background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Configurações", style = MaterialTheme.typography.headlineSmall)
-        Text(
-            "Personalize o instrumento, a afinação e a referência do afinador.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Voltar",
+                    tint = StudioColors.TextPrimary
+                )
+            }
+            Column {
+                Text(
+                    "Ajustes",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = StudioColors.TextPrimary
+                )
+                Text("Preferências do estúdio · Offline", style = MaterialTheme.typography.bodySmall,
+                    color = StudioColors.TextSecondary)
+            }
+        }
 
-        Text(
-            "Instrumento",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-        SelectionMenu(
-            selected = instrument.displayName,
-            options = instruments.map { it.displayName },
-            onSelected = { name ->
-                val next = instruments.first { it.displayName == name }
-                val nextTuningId = TuningCatalog.forInstrument(next).firstOrNull()?.id.orEmpty()
-                val nextPresetId = HeadstockLayoutFactory.supportedPresets(next).firstOrNull()?.id.orEmpty()
-                scope.launch {
-                    AppPreferencesRepository.updateInstrumentSetup(context, next.id, nextTuningId, nextPresetId)
+        SettingsSectionCard(title = "INSTRUMENTO E HEADSTOCK") {
+            SettingsInfoRow(
+                title = "Instrumento ativo",
+                subtitle = instrument.displayName,
+                trailing = "Alterar"
+            ) {
+                SelectionMenu(
+                    selected = instrument.displayName,
+                    options = instruments.map { it.displayName },
+                    onSelected = { name ->
+                        val next = instruments.first { it.displayName == name }
+                        val nextTuningId = TuningCatalog.forInstrument(next).firstOrNull()?.id.orEmpty()
+                        val nextPresetId = HeadstockLayoutFactory.supportedPresets(next).firstOrNull()?.id.orEmpty()
+                        scope.launch {
+                            AppPreferencesRepository.updateInstrumentSetup(
+                                context, next.id, nextTuningId, nextPresetId
+                            )
+                        }
+                    }
+                )
+            }
+            SettingsInfoRow(
+                title = "Afinação",
+                subtitle = selectedTuning?.displayName ?: "Nenhuma afinação cadastrada",
+                trailing = if (tunings.isEmpty()) "—" else "Alterar"
+            ) {
+                if (tunings.isNotEmpty()) {
+                    SelectionMenu(
+                        selected = selectedTuning?.displayName ?: tunings.first().displayName,
+                        options = tunings.map { it.displayName },
+                        onSelected = { name ->
+                            val nextId = tunings.first { it.displayName == name }.id
+                            scope.launch { AppPreferencesRepository.updateTuning(context, nextId) }
+                        }
+                    )
                 }
             }
-        )
-
-        Text(
-            "Afinação",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-        if (tunings.isEmpty()) {
-            Text("Ainda não há uma afinação predefinida para este instrumento. O cadastro das afinações específicas será a próxima extensão do catálogo.")
-        } else {
-            SelectionMenu(
-                selected = selectedTuning?.displayName ?: tunings.first().displayName,
-                options = tunings.map { it.displayName },
-                onSelected = { name ->
-                    val nextTuningId = tunings.first { it.displayName == name }.id
-                    scope.launch { AppPreferencesRepository.updateTuning(context, nextTuningId) }
-                }
-            )
             selectedTuning?.let { tuning ->
                 TuningSummary(tuning)
                 FavoriteTuningAction(tuning, instrument)
             }
-        }
-
-        Text(
-            "Headstock / disposição das tarraxas",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-        if (selectedPreset != null && layout != null) {
-            SelectionMenu(
-                selected = selectedPreset.displayName,
-                options = presets.map { it.displayName },
-                onSelected = { name ->
-                    val nextPresetId = presets.first { it.displayName == name }.id
-                    scope.launch { AppPreferencesRepository.updateHeadstockPreset(context, nextPresetId) }
-                }
+            SettingsInfoRow(
+                title = "Configuração do headstock",
+                subtitle = selectedPreset?.let { "${it.displayName} · ${layout?.pegs?.size ?: 0} tarraxas" }
+                    ?: "Sem disposição compatível cadastrada",
+                trailing = "Editar",
+                onClick = onEditHeadstock
             )
-            HeadstockPreview(instrument, layout.pegs.map { it.normalizedX to it.normalizedY })
-            Text("${selectedPreset.displayName} · ${layout.pegs.size} tarraxas · ${instrument.physicalStringCount} cordas físicas")
-            Text("Prévia esquemática para validar a distribuição.")
-            OutlinedButton(onClick = onOpenHeadstockEditor, modifier = Modifier.fillMaxWidth()) {
-                Text("Abrir editor visual de headstock")
+            if (layout != null) {
+                HeadstockPreview(layout.pegs.map { it.normalizedX to it.normalizedY })
             }
-        } else {
-            Text("Não há um preset compatível cadastrado para a quantidade de cordas deste instrumento.")
         }
 
-        Text(
-            "Referência de afinação",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text("A4 = ${referenceA4Hz.toInt()} Hz", style = MaterialTheme.typography.titleLarge)
-        Slider(
-            value = referenceA4Hz,
-            onValueChange = { value ->
-                val rounded = value.toInt().toFloat()
-                scope.launch { AppPreferencesRepository.updateReferenceA4(context, rounded) }
-            },
-            valueRange = 430f..450f,
-            steps = 19
-        )
-        Text("Ajustável de 430 a 450 Hz, em passos de 1 Hz. O padrão é 440 Hz.")
-        OutlinedButton(
-            onClick = {
-                scope.launch { AppPreferencesRepository.updateReferenceA4(context, 440f) }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Restaurar padrão (440 Hz)")
+        SettingsSectionCard(title = "AFINADOR E ÁUDIO") {
+            Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Frequência de referência (A4)", fontWeight = FontWeight.Medium,
+                            color = StudioColors.TextPrimary)
+                        Text("Calibração entre 430 e 450 Hz", style = MaterialTheme.typography.bodySmall,
+                            color = StudioColors.TextSecondary)
+                    }
+                    Text("$referenceHz Hz", color = StudioColors.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium)
+                }
+                Slider(
+                    value = appPreferences.referenceA4Hz,
+                    onValueChange = { value ->
+                        scope.launch { AppPreferencesRepository.updateReferenceA4(context, value) }
+                    },
+                    valueRange = 430f..450f,
+                    steps = 19
+                )
+                OutlinedButton(
+                    onClick = { scope.launch { AppPreferencesRepository.updateReferenceA4(context, 440f) } },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Restaurar padrão · 440 Hz")
+                }
+                Text(
+                    "O afinador usa o microfone do aparelho. A entrada de áudio é ativada quando você inicia uma sessão.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = StudioColors.TextSecondary
+                )
+            }
+        }
+
+        SettingsSectionCard(title = "DIAGRAMAS E ACESSIBILIDADE") {
+            Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("As opções de mão destra/canhota e de rótulos das notas ficam disponíveis diretamente na visualização do braço do acorde.",
+                    color = StudioColors.TextPrimary)
+                Text("As notas e oitavas são obtidas da afinação selecionada; esta tela não altera a configuração dos diagramas.",
+                    style = MaterialTheme.typography.bodySmall, color = StudioColors.TextSecondary)
+            }
+        }
+
+        SettingsSectionCard(title = "DADOS LOCAIS") {
+            Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Preferências, favoritos e histórico são armazenados localmente no aparelho.",
+                    color = StudioColors.TextPrimary)
+                Text("O aplicativo funciona offline e não envia suas gravações de áudio para um servidor.",
+                    style = MaterialTheme.typography.bodySmall, color = StudioColors.TextSecondary)
+            }
         }
     }
 }
 
 @Composable
-private fun FavoriteTuningAction(
-    tuning: TuningDefinition,
-    instrument: InstrumentDefinition
+private fun SettingsSectionCard(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
 ) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, style = MaterialTheme.typography.labelSmall, color = StudioColors.TextSecondary)
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = StudioColors.CardSurface,
+            border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(content = content)
+        }
+    }
+}
+
+@Composable
+private fun SettingsInfoRow(
+    title: String,
+    subtitle: String,
+    trailing: String,
+    onClick: (() -> Unit)? = null,
+    extra: @Composable () -> Unit = {}
+) {
+    Column {
+        Surface(
+            onClick = { onClick?.invoke() },
+            enabled = onClick != null,
+            color = StudioColors.CardSurface,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(title, fontWeight = FontWeight.Medium, color = StudioColors.TextPrimary)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = StudioColors.TextSecondary)
+                }
+                Text(trailing, color = StudioColors.LavenderInteractive)
+            }
+        }
+        extra()
+    }
+}
+
+@Composable
+private fun FavoriteTuningAction(tuning: TuningDefinition, instrument: InstrumentDefinition) {
     val context = LocalContext.current
     val favoriteId = "tuning:${instrument.id}:${tuning.id}"
     val favoritesFlow = remember(context) { FavoriteRepository.observe(context) }
@@ -194,7 +290,7 @@ private fun FavoriteTuningAction(
                 }
             }
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)
     ) {
         Text(if (isFavorite) "★ Afinação salva" else "☆ Salvar afinação")
     }
@@ -202,11 +298,13 @@ private fun FavoriteTuningAction(
 
 @Composable
 private fun TuningSummary(tuning: TuningDefinition) {
-    Text("Notas das cordas (da mais grave para a mais aguda):")
-    Text(tuning.physicalStringPitches.mapIndexed { index, pitch ->
-        "${tuning.displayNoteNames?.get(index) ?: pitch.noteName}${pitch.octave}"
-    }.joinToString("  · "))
-    Text("Referência A4: ${tuning.referenceFrequencyHz.toInt()} Hz")
+    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text("Notas das cordas · da mais grave para a mais aguda", style = MaterialTheme.typography.bodySmall,
+            color = StudioColors.TextSecondary)
+        Text(tuning.physicalStringPitches.mapIndexed { index, pitch ->
+            "${tuning.displayNoteNames?.get(index) ?: pitch.noteName}${pitch.octave}"
+        }.joinToString("  · "), color = StudioColors.TextPrimary)
+    }
 }
 
 @Composable
@@ -217,7 +315,7 @@ private fun SelectionMenu(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp)) {
             Text(selected)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -235,13 +333,10 @@ private fun SelectionMenu(
 }
 
 @Composable
-private fun HeadstockPreview(
-    instrument: InstrumentDefinition,
-    points: List<Pair<Float, Float>>
-) {
+private fun HeadstockPreview(points: List<Pair<Float, Float>>) {
     val outline = MaterialTheme.colorScheme.primary
     val fill = MaterialTheme.colorScheme.surfaceVariant
-    Canvas(modifier = Modifier.fillMaxWidth().height(190.dp)) {
+    Canvas(modifier = Modifier.fillMaxWidth().height(170.dp).padding(horizontal = 12.dp)) {
         val centerX = size.width / 2f
         val boardWidth = size.width * 0.18f
         val boardHeight = size.height * 0.82f
