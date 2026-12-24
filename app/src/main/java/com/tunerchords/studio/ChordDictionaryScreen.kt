@@ -64,7 +64,6 @@ import com.tunerchords.studio.core.music.ChordInversion
 import com.tunerchords.studio.core.music.ChordVoicingAnalyzer
 import com.tunerchords.studio.core.music.ChordFingering
 import com.tunerchords.studio.core.music.ChordFingeringGenerator
-import com.tunerchords.studio.ui.theme.StudioColors
 import com.tunerchords.studio.core.music.ChordShapeDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
