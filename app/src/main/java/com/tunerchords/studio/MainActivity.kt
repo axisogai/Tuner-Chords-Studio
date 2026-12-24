@@ -26,6 +26,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -86,14 +88,36 @@ private fun TunerChordsApp() {
     var chordDetail by remember { mutableStateOf<ChordDetailArgs?>(null) }
 
     Scaffold(
+        containerColor = StudioColors.Background,
         bottomBar = {
-            NavigationBar {
-                AppDestination.entries.filter { it != AppDestination.CHORD_DETAIL && it != AppDestination.HEADSTOCK_EDITOR }.forEach { item ->
+            NavigationBar(
+                containerColor = Color(0xFF1A1B20),
+                contentColor = StudioColors.TextSecondary,
+                tonalElevation = 0.dp,
+                windowInsets = NavigationBarDefaults.windowInsets
+            ) {
+                AppDestination.entries.filter {
+                    it != AppDestination.CHORD_DETAIL &&
+                        it != AppDestination.HEADSTOCK_EDITOR &&
+                        it != AppDestination.HISTORY
+                }.forEach { item ->
                     NavigationBarItem(
                         selected = destination == item,
                         onClick = { destination = item },
-                        icon = { Text(item.symbol) },
-                        label = { Text(item.label) }
+                        icon = {
+                            Text(
+                                item.symbol,
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                        },
+                        label = { Text(item.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = StudioColors.LavenderContainerText,
+                            selectedTextColor = StudioColors.LavenderInteractive,
+                            indicatorColor = StudioColors.LavenderAccent,
+                            unselectedIconColor = StudioColors.TextSecondary,
+                            unselectedTextColor = StudioColors.TextSecondary
+                        )
                     )
                 }
             }
