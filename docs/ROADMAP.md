@@ -48,9 +48,11 @@ Simplificação de digitação, redução transparente de notas, substituições
 - [x] Importação dos favoritos JSON legados de SharedPreferences na criação do banco.
 - [x] Salvar/remover acordes, posições individuais e afinações.
 - [x] Coleção de favoritos reativa via Flow, atualizada automaticamente.
-- [ ] Migrar preferências de instrumento/afinação e A4 para DataStore.
+- [x] Migrar preferências de instrumento/afinação/headstock e A4 para Preferences DataStore.
+- [x] Importar os dois arquivos SharedPreferences legados sem alterar nomes ou tipos das chaves.
+- [x] Teste automatizado Robolectric para a migração das preferências.
 - [ ] Histórico opcional de afinações e acordes.
-- [ ] Testes de integração da persistência e da migração em ambiente Android.
+- [ ] Testes de integração adicionais da persistência em ambiente Android.
 
 ## Etapa 7 — Integração e APK de teste
 Regressão, desempenho/latência, acessibilidade, telas maiores, APK e instruções de validação.
