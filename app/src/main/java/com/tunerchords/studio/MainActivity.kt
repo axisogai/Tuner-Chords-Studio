@@ -153,6 +153,7 @@ private fun TunerScreen() {
 
     fun beginCapture() {
         try {
+            readingState.value = null
             controller.start()
             isRunning = true
             status = "Ouvindo… toque uma corda"
