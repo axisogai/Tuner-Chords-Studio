@@ -1,6 +1,7 @@
 package com.tunerchords.studio.core.audio
 
 import com.tunerchords.studio.core.music.PitchMath
+import kotlin.math.ln
 
 /**
  * Reduces frame-to-frame tuner jitter without delaying the first valid reading.
@@ -14,6 +15,7 @@ internal class TunerReadingStabilizer(
     private val toleratedMissedFrames: Int = 1
 ) {
     private var stableReading: TunerReading? = null
+    private var stableMidiNote: Int? = null
     private var candidateKey: String? = null
     private var candidateCount = 0
     private var missedFrames = 0
@@ -41,6 +43,7 @@ internal class TunerReadingStabilizer(
 
         if (currentKey == null) {
             stableReading = reading
+            stableMidiNote = PitchMath.pitchForFrequency(reading.frequencyHz, referenceA4Hz).midiNote
             rememberFrequency(reading.frequencyHz)
             return reading
         }
@@ -52,6 +55,7 @@ internal class TunerReadingStabilizer(
             }
             if (candidateCount < confirmationFrames) return stableReading
             stableReading = reading
+            stableMidiNote = PitchMath.pitchForFrequency(reading.frequencyHz, referenceA4Hz).midiNote
             candidateKey = null
             candidateCount = 0
             recentFrequencies.clear()
@@ -63,17 +67,26 @@ internal class TunerReadingStabilizer(
         candidateCount = 0
         rememberFrequency(reading.frequencyHz)
         val smoothedFrequency = median(recentFrequencies)
-        val pitch = PitchMath.pitchForFrequency(smoothedFrequency, referenceA4Hz)
+        val stableNote = stableReading
+            ?: return reading.also {
+                stableReading = it
+                stableMidiNote = PitchMath.pitchForFrequency(it.frequencyHz, referenceA4Hz).midiNote
+            }
+        val midiNote = stableMidiNote
+            ?: PitchMath.pitchForFrequency(stableNote.frequencyHz, referenceA4Hz).midiNote
+        val targetFrequency = PitchMath.frequencyForMidiNote(midiNote, referenceA4Hz)
+        val centsFromStableNote = 1200.0 * ln(smoothedFrequency / targetFrequency) / ln(2.0)
         return reading.copy(
             frequencyHz = smoothedFrequency,
-            noteName = pitch.noteName,
-            octave = pitch.octave,
-            cents = pitch.cents
+            noteName = stableNote.noteName,
+            octave = stableNote.octave,
+            cents = centsFromStableNote
         ).also { stableReading = it }
     }
 
     fun reset() {
         stableReading = null
+        stableMidiNote = null
         candidateKey = null
         candidateCount = 0
         missedFrames = 0
