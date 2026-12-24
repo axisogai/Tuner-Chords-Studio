@@ -1,5 +1,6 @@
 package com.tunerchords.studio
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -42,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,6 +52,7 @@ import com.tunerchords.studio.core.instruments.InstrumentDefinition
 import com.tunerchords.studio.core.instruments.TuningDefinition
 import com.tunerchords.studio.core.music.ChordFormula
 import com.tunerchords.studio.core.music.ChordFingering
+import com.tunerchords.studio.core.music.ChordVoicingAnalyzer
 import kotlinx.coroutines.launch
 
 private val fretboardPitchNames = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
@@ -121,7 +124,7 @@ fun ChordDetailFretboardScreen(
             }
         }
         Text(
-            formula.intervals.joinToString(" · ") { interval ->
+            formula.intervals.map { interval ->
                 val rootPc = fretboardPitchClasses[rootNote.replace("#", "♯").replace("b", "♭")]
                     ?: fretboardPitchClasses[rootNote] ?: 0
                 fretboardPitchNames[(rootPc + interval.semitones) % 12]
@@ -232,8 +235,8 @@ fun ChordDetailFretboardScreen(
                     fingering.courses.forEachIndexed { fingeringIndex, course ->
                         val index = fingeringIndex.coerceIn(0, count - 1)
                         val row = if (leftHanded) count - 1 - index else index
-                        val fret = course.fret ?: return@forEach
-                        if (fret < startFret || fret > startFret + fretCount) return@forEach
+                        val fret = course.fret ?: return@forEachIndexed
+                        if (fret < startFret || fret > startFret + fretCount) return@forEachIndexed
                         val x = if (fret == 0) left - 8f else left + (fret - startFret - 0.5f) * fretGap
                         val y = top + row * stringGap
                         drawCircle(
