@@ -44,15 +44,14 @@ object FavoriteStore {
     }
 
     fun contains(context: Context, id: String): Boolean =
-        all(context).any { it.id == id }
+        FavoriteCollection.contains(all(context), id)
 
     fun add(context: Context, favorite: UserFavorite) {
-        val items = all(context).filterNot { it.id == favorite.id } + favorite
-        save(context, items)
+        save(context, FavoriteCollection.add(all(context), favorite))
     }
 
     fun remove(context: Context, id: String) {
-        save(context, all(context).filterNot { it.id == id })
+        save(context, FavoriteCollection.remove(all(context), id))
     }
 
     private fun save(context: Context, favorites: List<UserFavorite>) {
