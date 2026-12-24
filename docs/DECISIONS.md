@@ -13,6 +13,7 @@
 | D-009 | Incluir violão de 12 cordas no planejamento | Aprovada |
 | D-010 | Headstock configurável por instrumento e disposição real | Aprovada |
 | D-011 | Músicas/cifras ficam para versão futura | Aprovada |
+| D-012 | Room/SQLite como persistência dos favoritos, com migração não destrutiva do JSON legado | Implementada |
 
 ## Em aberto
 - Identidade gráfica final e assets.
