@@ -100,8 +100,10 @@ fun HeadstockEditorScreen(
                     enabled = selectedPreset != null,
                     onClick = {
                         selectedPreset?.let { preset ->
-                            scope.launch { AppPreferencesRepository.updateHeadstockPreset(context, preset.id) }
-                            onSave(preset.id)
+                            scope.launch {
+                                AppPreferencesRepository.updateHeadstockPreset(context, preset.id)
+                                onSave(preset.id)
+                            }
                         }
                     }
                 ) { Text("Salvar") }
