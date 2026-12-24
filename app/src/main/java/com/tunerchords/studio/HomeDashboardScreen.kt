@@ -37,7 +37,6 @@ import com.tunerchords.studio.core.instruments.HeadstockLayoutFactory
 import com.tunerchords.studio.core.instruments.HeadstockPreset
 import com.tunerchords.studio.core.instruments.InstrumentCatalog
 import com.tunerchords.studio.core.instruments.TuningCatalog
-import com.tunerchords.studio.ui.theme.StudioColors
 import java.text.DateFormat
 import java.util.Date
 
