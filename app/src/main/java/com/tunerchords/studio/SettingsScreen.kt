@@ -116,7 +116,10 @@ fun SettingsScreen() {
                     preferences.edit().putString("tuning_id", tuningId).apply()
                 }
             )
-            selectedTuning?.let { TuningSummary(it) }
+            selectedTuning?.let { tuning ->
+                TuningSummary(tuning)
+                FavoriteTuningAction(tuning, instrument)
+            }
         }
 
         Text(
@@ -166,6 +169,44 @@ fun SettingsScreen() {
         ) {
             Text("Restaurar padrão (440 Hz)")
         }
+    }
+}
+
+@Composable
+private fun FavoriteTuningAction(
+    tuning: TuningDefinition,
+    instrument: InstrumentDefinition
+) {
+    val context = LocalContext.current
+    val favoriteId = "tuning:${instrument.id}:${tuning.id}"
+    var isFavorite by rememberSaveable(favoriteId) {
+        mutableStateOf(FavoriteStore.contains(context, favoriteId))
+    }
+    OutlinedButton(
+        onClick = {
+            if (isFavorite) {
+                FavoriteStore.remove(context, favoriteId)
+                isFavorite = false
+            } else {
+                val pitches = tuning.physicalStringPitches.mapIndexed { index, pitch ->
+                    "${tuning.displayNoteNames?.get(index) ?: pitch.noteName}${pitch.octave}"
+                }.joinToString(" · ")
+                FavoriteStore.add(
+                    context,
+                    UserFavorite(
+                        id = favoriteId,
+                        type = FavoriteType.TUNING,
+                        title = tuning.displayName,
+                        subtitle = instrument.displayName,
+                        details = pitches
+                    )
+                )
+                isFavorite = true
+            }
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(if (isFavorite) "★ Afinação salva" else "☆ Salvar afinação")
     }
 }
 
