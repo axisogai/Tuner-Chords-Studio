@@ -10,7 +10,9 @@ data class TuningStringMatch(
     val noteName: String,
     val octave: Int,
     val targetFrequencyHz: Double,
-    val centsFromOpenString: Double
+    val centsFromOpenString: Double,
+    /** Physical strings with the same open pitch; frequency alone cannot distinguish them. */
+    val equivalentPhysicalStringNumbers: List<Int> = listOf(physicalStringNumber)
 )
 
 object TuningStringMatcher {
@@ -33,7 +35,7 @@ object TuningStringMatcher {
             return null
         }
 
-        return tuning.physicalStringPitches.mapIndexedNotNull { index, pitch ->
+        val matches = tuning.physicalStringPitches.mapIndexedNotNull { index, pitch ->
             val currentStringNumber = tuning.physicalStringPitches.size - index
             if (physicalStringNumber != null && currentStringNumber != physicalStringNumber) {
                 return@mapIndexedNotNull null
@@ -50,6 +52,16 @@ object TuningStringMatcher {
                 targetFrequencyHz = targetHz,
                 centsFromOpenString = cents
             )
-        }.minByOrNull { abs(it.centsFromOpenString) }
+        }
+        val best = matches.minByOrNull { abs(it.centsFromOpenString) } ?: return null
+        val equivalentNumbers = tuning.physicalStringPitches.mapIndexedNotNull { index, pitch ->
+            val number = tuning.physicalStringPitches.size - index
+            if (physicalStringNumber != null && number != physicalStringNumber) return@mapIndexedNotNull null
+            val noteIndex = noteIndices[pitch.noteName] ?: return@mapIndexedNotNull null
+            val midi = (pitch.octave + 1) * 12 + noteIndex
+            val targetHz = referenceA4Hz * 2.0.pow((midi - 69) / 12.0)
+            if (kotlin.math.abs(1200.0 * ln(targetHz / best.targetFrequencyHz) / ln(2.0)) < 0.01) number else null
+        }
+        return best.copy(equivalentPhysicalStringNumbers = equivalentNumbers)
     }
 }
