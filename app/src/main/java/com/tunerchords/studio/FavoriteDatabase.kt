@@ -6,16 +6,18 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import org.json.JSONArray
 
 @Database(
-    entities = [FavoriteEntity::class],
-    version = 1,
+    entities = [FavoriteEntity::class, HistoryEntity::class],
+    version = 2,
     exportSchema = true
 )
 abstract class FavoriteDatabase : RoomDatabase() {
     abstract fun favoriteDao(): FavoriteDao
+    abstract fun historyDao(): HistoryDao
 
     companion object {
         @Volatile
@@ -28,6 +30,7 @@ abstract class FavoriteDatabase : RoomDatabase() {
                     FavoriteDatabase::class.java,
                     "tuner_chords_favorites.db"
                 )
+                    .addMigrations(MIGRATION_1_2)
                     .addCallback(LegacyFavoritesMigration(context.applicationContext))
                     .build()
                     .also { instance = it }
@@ -73,5 +76,11 @@ internal class LegacyFavoritesMigration(
             }
             db.insert("favorites", SQLiteDatabase.CONFLICT_REPLACE, values)
         }
+    }
+}
+
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS history (id TEXT NOT NULL, type TEXT NOT NULL, title TEXT NOT NULL, subtitle TEXT NOT NULL, details TEXT NOT NULL, occurredAt INTEGER NOT NULL, PRIMARY KEY(id))")
     }
 }

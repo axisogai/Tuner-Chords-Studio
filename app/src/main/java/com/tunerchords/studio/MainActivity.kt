@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -60,6 +61,7 @@ private enum class AppDestination(
     TUNER("Afinador", "♫"),
     CHORDS("Acordes", "♬"),
     FAVORITES("Favoritos", "☆"),
+    HISTORY("Histórico", "◷"),
     SETTINGS("Ajustes", "⚙")
 }
 
@@ -107,6 +109,7 @@ private fun TunerChordsApp() {
                 AppDestination.TUNER -> TunerScreen()
                 AppDestination.CHORDS -> ChordDictionaryScreen()
                 AppDestination.FAVORITES -> FavoritesScreen()
+                AppDestination.HISTORY -> HistoryScreen()
                 AppDestination.SETTINGS -> SettingsScreen()
             }
         }
@@ -116,6 +119,7 @@ private fun TunerChordsApp() {
 @Composable
 private fun TunerScreen() {
     val context = LocalContext.current
+    val historyScope = rememberCoroutineScope()
     val preferencesFlow = remember(context) { AppPreferencesRepository.observe(context) }
     val appPreferences by preferencesFlow.collectAsState(initial = AppPreferences())
     val referenceA4Hz = appPreferences.referenceA4Hz.toDouble()
@@ -283,6 +287,19 @@ private fun TunerScreen() {
             onClick = {
                 if (isRunning) {
                     controller.stop()
+                    reading?.let { lastReading ->
+                        historyScope.launch {
+                            HistoryRepository.recordTuningSession(
+                                context = context,
+                                reading = lastReading,
+                                instrumentName = instrument.displayName,
+                                tuningName = selectedTuning?.displayName ?: "",
+                                referenceA4Hz = referenceA4Hz,
+                                stringNumber = stringMatch?.physicalStringNumber,
+                                stringNote = stringMatch?.let { match -> match.noteName + match.octave }
+                            )
+                        }
+                    }
                     isRunning = false
                     status = "Afinador pausado"
                 } else if (

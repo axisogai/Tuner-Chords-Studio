@@ -34,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -484,6 +485,20 @@ private fun SelectedChordFingerings(
     val inversionOptions = listOf(ChordInversion.ROOT, ChordInversion.FIRST, ChordInversion.SECOND, ChordInversion.THIRD, ChordInversion.OTHER)
     val visibleFingerings = fingerings.filter { fingering ->
         inversionFilter == "all" || ChordVoicingAnalyzer.analyze(fingering, rootNote, formula).inversion.id == inversionFilter
+    }
+    LaunchedEffect(rootNote, formula.id, instrumentName, tuningName, inversionFilter, visibleFingerings) {
+        if (hasTuning && visibleFingerings.isNotEmpty()) {
+            HistoryRepository.recordChordLookup(
+                context = context,
+                rootNote = rootNote,
+                formulaSymbol = formula.symbol,
+                formulaId = formula.id,
+                instrumentName = instrumentName,
+                tuningName = tuningName,
+                inversion = inversionFilter,
+                fingeringSummary = visibleFingerings.take(4).joinToString(" · ") { it.fretNotation }
+            )
+        }
     }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
