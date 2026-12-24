@@ -64,6 +64,11 @@ class FavoriteDatabaseTest {
             assertEquals("C maior", favorites.first { it.id == "chord:C:maj" }.title)
             assertEquals("C · E · G", favorites.first { it.id == "chord:C:maj" }.details)
             assertEquals("Standard", favorites.first { it.id == "tuning:guitar:standard" }.title)
+            assertEquals(
+                legacy.toString(),
+                context.getSharedPreferences("user_favorites", Context.MODE_PRIVATE)
+                    .getString("items", null)
+            )
         } finally {
             database.close()
             context.getSharedPreferences("user_favorites", Context.MODE_PRIVATE)
