@@ -48,6 +48,7 @@ import com.tunerchords.studio.core.audio.TunerController
 import com.tunerchords.studio.core.audio.TunerReading
 import com.tunerchords.studio.core.instruments.InstrumentCatalog
 import com.tunerchords.studio.core.instruments.HeadstockPreset
+import com.tunerchords.studio.core.instruments.HeadstockLayoutFactory
 import com.tunerchords.studio.core.instruments.TuningCatalog
 import com.tunerchords.studio.core.instruments.TuningStringMatcher
 
