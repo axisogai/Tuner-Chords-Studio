@@ -28,6 +28,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -44,7 +45,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tunerchords.studio.core.instruments.HeadstockLayoutFactory
-import com.tunerchords.studio.core.instruments.HeadstockPreset
 import com.tunerchords.studio.core.instruments.InstrumentCatalog
 import com.tunerchords.studio.core.instruments.InstrumentDefinition
 import com.tunerchords.studio.core.instruments.TuningCatalog
@@ -68,6 +68,11 @@ fun HeadstockEditorScreen(
     var selectedPresetId by rememberSaveable(instrument.id) {
         mutableStateOf(preferences.headstockPresetId.takeIf { id -> presets.any { it.id == id } }
             ?: presets.firstOrNull()?.id.orEmpty())
+    }
+    LaunchedEffect(instrument.id, preferences.headstockPresetId) {
+        if (presets.any { it.id == preferences.headstockPresetId }) {
+            selectedPresetId = preferences.headstockPresetId
+        }
     }
     val selectedPreset = presets.firstOrNull { it.id == selectedPresetId } ?: presets.firstOrNull()
     val layout = selectedPreset?.let { HeadstockLayoutFactory.create(instrument, it) }
@@ -145,7 +150,7 @@ fun HeadstockEditorScreen(
                         Text("Cursos e afinação", fontWeight = FontWeight.SemiBold, color = StudioColors.TextPrimary)
                         Text("Visual apenas · não altera DSP", style = MaterialTheme.typography.bodySmall, color = StudioColors.TextSecondary)
                     }
-                    itemsForCourses(instrument).forEachIndexed { index, course ->
+                    instrument.courses.sortedBy { it.order }.forEachIndexed { index, course ->
                         val pitches = course.strings.mapIndexedNotNull { stringIndex, _ ->
                             tuning?.let { selectedTuning ->
                                 val pitchIndex = instrument.courses.sortedBy { it.order }
@@ -192,13 +197,14 @@ private fun HeadstockLayoutPreview(
 ) {
     val accent = MaterialTheme.colorScheme.primary
     val stringColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val boardFill = MaterialTheme.colorScheme.surfaceVariant
     Canvas(Modifier.fillMaxWidth().height(250.dp)) {
         val centerX = size.width / 2f
         val boardWidth = size.width * 0.19f
         val boardHeight = size.height * 0.88f
         val top = (size.height - boardHeight) / 2f
         drawRoundRect(
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = boardFill,
             topLeft = Offset(centerX - boardWidth / 2f, top),
             size = androidx.compose.ui.geometry.Size(boardWidth, boardHeight),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(boardWidth / 2f)
