@@ -140,6 +140,11 @@ fun SettingsScreen(
                 FavoriteTuningAction(tuning, instrument)
             }
             SettingsInfoRow(
+                title = "Cursos e cordas duplas",
+                subtitle = "${instrument.courses.size} cursos · ${instrument.courses.sumOf { it.strings.size }} cordas físicas · ${instrument.courses.count { it.strings.size > 1 }} cursos duplos",
+                trailing = "Configurado"
+            )
+            SettingsInfoRow(
                 title = "Configuração do headstock",
                 subtitle = selectedPreset?.let { "${it.displayName} · ${layout?.pegs?.size ?: 0} tarraxas" }
                     ?: "Sem disposição compatível cadastrada",
