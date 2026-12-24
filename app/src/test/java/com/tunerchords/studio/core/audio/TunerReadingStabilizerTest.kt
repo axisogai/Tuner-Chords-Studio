@@ -60,6 +60,24 @@ class TunerReadingStabilizerTest {
     }
 
     @Test
+    fun noteLabelDoesNotFollowMedianAcrossSemitoneBoundaryUntilChangeIsConfirmed() {
+        val stabilizer = TunerReadingStabilizer()
+        val midpoint = 440.0 * Math.pow(2.0, 0.5 / 12.0)
+
+        stabilizer.accept(reading(midpoint - 0.08))
+        stabilizer.accept(reading(midpoint + 0.06)) // One frame classified as A-sharp.
+        val result = stabilizer.accept(reading(midpoint - 0.04))
+
+        assertEquals("A4", "${result!!.noteName}${result.octave}")
+        assertEquals(
+            1200.0 * kotlin.math.ln(result.frequencyHz / 440.0) / kotlin.math.ln(2.0),
+            result.cents,
+            0.01
+        )
+        assert(result.cents > 49.0)
+    }
+
+    @Test
     fun interruptedCandidateDoesNotCausePrematureNoteChange() {
         val stabilizer = TunerReadingStabilizer()
         stabilizer.accept(reading(440.0))
