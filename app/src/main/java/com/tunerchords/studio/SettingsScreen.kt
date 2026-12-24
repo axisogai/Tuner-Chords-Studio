@@ -41,7 +41,7 @@ import com.tunerchords.studio.core.instruments.TuningDefinition
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(onOpenHeadstockEditor: () -> Unit = {}) {
     val context = LocalContext.current
     val preferencesFlow = remember(context) { AppPreferencesRepository.observe(context) }
     val appPreferences by preferencesFlow.collectAsState(initial = AppPreferences())
@@ -126,7 +126,10 @@ fun SettingsScreen() {
             )
             HeadstockPreview(instrument, layout.pegs.map { it.normalizedX to it.normalizedY })
             Text("${selectedPreset.displayName} · ${layout.pegs.size} tarraxas · ${instrument.physicalStringCount} cordas físicas")
-            Text("Prévia esquemática para validar a distribuição. O desenho real do headstock poderá ser escolhido em uma etapa visual posterior.")
+            Text("Prévia esquemática para validar a distribuição.")
+            OutlinedButton(onClick = onOpenHeadstockEditor, modifier = Modifier.fillMaxWidth()) {
+                Text("Abrir editor visual de headstock")
+            }
         } else {
             Text("Não há um preset compatível cadastrado para a quantidade de cordas deste instrumento.")
         }
