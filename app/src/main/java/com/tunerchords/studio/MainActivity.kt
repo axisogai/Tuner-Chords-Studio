@@ -102,9 +102,12 @@ private fun TunerChordsApp() {
             color = MaterialTheme.colorScheme.background
         ) {
             when (destination) {
-                AppDestination.HOME -> HomeScreen(
+                AppDestination.HOME -> HomeDashboardScreen(
                     onOpenTuner = { destination = AppDestination.TUNER },
-                    onOpenChords = { destination = AppDestination.CHORDS },
+                    onOpenStrobe = { destination = AppDestination.TUNER },
+                    onOpenFavorites = { destination = AppDestination.FAVORITES },
+                    onOpenDictionary = { destination = AppDestination.CHORDS },
+                    onOpenHistory = { destination = AppDestination.HISTORY },
                     onOpenSettings = { destination = AppDestination.SETTINGS }
                 )
                 AppDestination.TUNER -> TunerScreen()
