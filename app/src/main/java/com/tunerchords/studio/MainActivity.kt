@@ -14,9 +14,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +47,7 @@ import com.tunerchords.studio.AppDiagnostics
 import com.tunerchords.studio.core.audio.TunerController
 import com.tunerchords.studio.core.audio.TunerReading
 import com.tunerchords.studio.core.instruments.InstrumentCatalog
+import com.tunerchords.studio.core.instruments.HeadstockPreset
 import com.tunerchords.studio.core.instruments.TuningCatalog
 import com.tunerchords.studio.core.instruments.TuningStringMatcher
 
@@ -54,7 +59,7 @@ private enum class AppDestination(
     TUNER("Afinador", "♫"),
     CHORDS("Acordes", "♬"),
     FAVORITES("Favoritos", "☆"),
-    SETTINGS("Config.", "⚙")
+    SETTINGS("Ajustes", "⚙")
 }
 
 class MainActivity : ComponentActivity() {
@@ -333,33 +338,143 @@ private fun TunerScreen() {
 @Composable
 private fun HomeScreen(
     onOpenTuner: () -> Unit,
-    onOpenChords: () -> Unit
+    onOpenChords: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
+    val context = LocalContext.current
+    val activeSetup = remember(context) {
+        val preferences = context.getSharedPreferences(
+            "instrument_settings",
+            android.content.Context.MODE_PRIVATE
+        )
+        val instrumentId = preferences.getString("instrument_id", InstrumentCatalog.guitar6.id)
+        val tuningId = preferences.getString("tuning_id", TuningCatalog.guitar6Standard.id)
+        val instrument = InstrumentCatalog.all.firstOrNull { it.id == instrumentId }
+            ?: InstrumentCatalog.guitar6
+        val tuning = TuningCatalog.all.firstOrNull {
+            it.id == tuningId && it.instrumentId == instrument.id
+        }
+        val presetId = preferences.getString("headstock_preset", "")
+        val preset = HeadstockPreset.entries.firstOrNull { it.id == presetId }
+            ?: HeadstockPreset.entries.firstOrNull {
+                HeadstockLayoutFactory.supportedPresets(instrument).any { supported -> supported.id == it.id }
+            }
+        Triple(instrument, tuning, preset)
+    }
+    val referenceA4 = context.getSharedPreferences(
+        "tuner_settings",
+        android.content.Context.MODE_PRIVATE
+    ).getFloat("reference_a4_hz", 440f).toInt()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(PaddingValues(24.dp)),
+            .verticalScroll(rememberScrollState())
+            .padding(PaddingValues(horizontal = 20.dp, vertical = 18.dp)),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.Start
     ) {
-        Text(
-            text = "Tuner & Chords Studio",
-            style = MaterialTheme.typography.headlineMedium
-        )
-        Text(
-            text = "Afinação precisa e consulta de acordes, com funcionamento offline.",
-            style = MaterialTheme.typography.bodyLarge
-        )
-        Button(onClick = onOpenTuner, modifier = Modifier.fillMaxWidth()) {
-            Text("Abrir afinador")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Tuner & Chords Studio", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Seu estúdio portátil de afinação e acordes",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = MaterialTheme.shapes.extraLarge
+            ) {
+                Text(
+                    "● Offline",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
         }
-        Button(onClick = onOpenChords, modifier = Modifier.fillMaxWidth()) {
-            Text("Explorar acordes")
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("INSTRUMENTO ATUAL", style = MaterialTheme.typography.labelMedium)
+                Text(activeSetup.first.displayName, style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "Afinação: ${activeSetup.second?.displayName ?: "não selecionada"}",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    "A4 = $referenceA4 Hz · Headstock ${activeSetup.third?.displayName ?: "não configurado"}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Button(onClick = onOpenTuner, modifier = Modifier.fillMaxWidth()) {
+                    Text("Abrir afinador  →")
+                }
+            }
         }
-        Text(
-            text = "Primeira versão em desenvolvimento.",
-            style = MaterialTheme.typography.bodySmall
-        )
+
+        Text("Atalhos rápidos", style = MaterialTheme.typography.titleLarge)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            HomeShortcutCard(
+                title = "Afinador",
+                description = "Cromático e estroboscópico",
+                modifier = Modifier.weight(1f),
+                onClick = onOpenTuner
+            )
+            HomeShortcutCard(
+                title = "Dicionário",
+                description = "Buscar e simplificar acordes",
+                modifier = Modifier.weight(1f),
+                onClick = onOpenChords
+            )
+        }
+        Card(
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenSettings)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Instrumentos e ajustes", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Afinação, headstock e referência A4",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                Text("›", style = MaterialTheme.typography.headlineMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeShortcutCard(
+    title: String,
+    description: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Card(modifier = modifier.clickable(onClick = onClick)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(description, style = MaterialTheme.typography.bodySmall)
+            Text("Abrir  →", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
     }
 }
 
