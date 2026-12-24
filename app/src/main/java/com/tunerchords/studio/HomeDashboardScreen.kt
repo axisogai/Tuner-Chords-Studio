@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -173,8 +174,10 @@ fun HomeDashboardScreen(
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("Atividade recente", style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold, color = StudioColors.TextPrimary)
-                Text("Ver histórico", color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.labelLarge)
+                TextButton(onClick = onOpenHistory) {
+                    Text("Ver histórico", color = StudioColors.LavenderInteractive,
+                        style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
 
