@@ -1,0 +1,265 @@
+package com.tunerchords.studio
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.BorderStroke
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import com.tunerchords.studio.core.instruments.InstrumentDefinition
+import com.tunerchords.studio.core.instruments.TuningDefinition
+import com.tunerchords.studio.core.music.ChordFormula
+import com.tunerchords.studio.core.music.ChordFingering
+import kotlinx.coroutines.launch
+
+private val fretboardPitchNames = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
+private val fretboardPitchClasses = mapOf(
+    "C" to 0, "C♯" to 1, "D♭" to 1, "D" to 2, "D♯" to 3, "E♭" to 3,
+    "E" to 4, "F♭" to 4, "F" to 5, "E♯" to 5, "F♯" to 6, "G♭" to 6,
+    "G" to 7, "G♯" to 8, "A♭" to 8, "A" to 9, "A♯" to 10, "B♭" to 10,
+    "B" to 11, "C♭" to 11, "B♯" to 0
+)
+
+@Composable
+fun ChordDetailFretboardScreen(
+    rootNote: String,
+    formula: ChordFormula,
+    fingering: ChordFingering,
+    instrument: InstrumentDefinition,
+    tuning: TuningDefinition,
+    onBack: () -> Unit,
+    onSimplify: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var fullFretboard by rememberSaveable { mutableStateOf(true) }
+    var leftHanded by rememberSaveable { mutableStateOf(false) }
+    var labelMode by rememberSaveable { mutableStateOf("Ambos") }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val favoritesFlow = remember(context) { FavoriteRepository.observe(context) }
+    val favorites by favoritesFlow.collectAsState(initial = emptyList())
+    val favoriteId = "voicing:${instrument.displayName}:${tuning.displayName}:${rootNote}:${formula.id}:${fingering.fretNotation}"
+    val isFavorite = favorites.any { it.id == favoriteId }
+    val chordName = rootNote + formula.symbol
+    val chordPitchClasses = remember(rootNote, formula) {
+        val rootPc = fretboardPitchClasses[rootNote.replace("#", "♯").replace("b", "♭")]
+            ?: fretboardPitchClasses[rootNote]
+        if (rootPc == null) emptySet() else formula.intervals.map { (rootPc + it.semitones) % 12 }.toSet()
+    }
+    val fretCount = if (fullFretboard) 15 else 5
+    val startFret = if (fullFretboard) 0 else (fingering.baseFret - 1).coerceAtLeast(0)
+
+    Column(
+        modifier = modifier.fillMaxSize().background(StudioColors.Background)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = StudioColors.TextPrimary)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(chordName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = StudioColors.TextPrimary)
+                Text(formula.name + " · " + instrument.displayName, style = MaterialTheme.typography.bodySmall, color = StudioColors.TextSecondary)
+            }
+            IconButton(onClick = {
+                scope.launch {
+                    if (isFavorite) FavoriteRepository.remove(context, favoriteId)
+                    else FavoriteRepository.add(context, UserFavorite(
+                        id = favoriteId, type = FavoriteType.VOICING,
+                        title = "$chordName · ${fingering.difficulty.label}",
+                        subtitle = "${instrument.displayName} · ${tuning.displayName}",
+                        details = fingering.fretNotation
+                    ))
+                }
+            }) {
+                Icon(if (isFavorite) Icons.Outlined.Star else Icons.Outlined.StarBorder,
+                    contentDescription = if (isFavorite) "Remover dos favoritos" else "Salvar posição",
+                    tint = StudioColors.LavenderInteractive)
+            }
+        }
+        Text(
+            formula.intervals.joinToString(" · ") { interval ->
+                val rootPc = fretboardPitchClasses[rootNote.replace("#", "♯").replace("b", "♭")]
+                    ?: fretboardPitchClasses[rootNote] ?: 0
+                fretboardPitchNames[(rootPc + interval.semitones) % 12]
+            }.distinct().joinToString("  "),
+            color = StudioColors.TextSecondary,
+            style = MaterialTheme.typography.bodySmall
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            FilterChip(
+                selected = !fullFretboard, onClick = { fullFretboard = false },
+                label = { Text("Diagrama tradicional") }, modifier = Modifier.weight(1f)
+            )
+            FilterChip(
+                selected = fullFretboard, onClick = { fullFretboard = true },
+                label = { Text("Braço completo") }, modifier = Modifier.weight(1f),
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = StudioColors.LavenderAccent)
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !leftHanded, onClick = { leftHanded = false }, label = { Text("Destro") })
+            FilterChip(selected = leftHanded, onClick = { leftHanded = true }, label = { Text("Canhoto") })
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Rótulos:", color = StudioColors.TextSecondary, style = MaterialTheme.typography.labelMedium)
+            listOf("Ambos", "Topo", "Base").forEach { mode ->
+                FilterChip(
+                    selected = labelMode == mode, onClick = { labelMode = mode },
+                    label = { Text(mode) },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = StudioColors.LavenderAccent)
+                )
+            }
+        }
+        Box(
+            modifier = Modifier.fillMaxWidth().weight(1f)
+                .background(StudioColors.CardSurface, RoundedCornerShape(16.dp))
+                .padding(vertical = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                Canvas(modifier = Modifier.width((fretCount * 48 + 52).dp).height(260.dp)) {
+                    val courses = instrument.courses.sortedBy { it.order }
+                    val count = courses.size
+                    if (count == 0) return@Canvas
+                    val left = 28f
+                    val right = size.width - 12f
+                    val top = 32f
+                    val bottom = size.height - 32f
+                    val fretGap = (right - left) / fretCount
+                    val stringGap = (bottom - top) / (count - 1).coerceAtLeast(1)
+                    val lineColor = android.graphics.Color.LTGRAY
+                    val native = drawContext.canvas.nativeCanvas
+                    val textPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.WHITE
+                        textSize = 11.sp.toPx()
+                        textAlign = android.graphics.Paint.Align.CENTER
+                        typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    }
+                    val smallPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.LTGRAY
+                        textSize = 9.sp.toPx()
+                        textAlign = android.graphics.Paint.Align.CENTER
+                    }
+                    for (fretLine in 0..fretCount) {
+                        val x = left + fretLine * fretGap
+                        drawLine(
+                            color = androidx.compose.ui.graphics.Color(lineColor),
+                            start = Offset(x, top), end = Offset(x, bottom),
+                            strokeWidth = if (fretLine == 0 && startFret == 0) 5f else 1.5f
+                        )
+                        if (fretLine < fretCount) {
+                            val label = (startFret + fretLine + 1).toString()
+                            native.drawText(label, x + fretGap / 2f, 18f, smallPaint)
+                        }
+                    }
+                    for (courseIndex in 0 until count) {
+                        val sourceIndex = if (leftHanded) count - 1 - courseIndex else courseIndex
+                        val y = top + courseIndex * stringGap
+                        drawLine(
+                            color = androidx.compose.ui.graphics.Color.LightGray,
+                            start = Offset(left, y), end = Offset(right, y),
+                            strokeWidth = (count - courseIndex).coerceAtLeast(1).toFloat() * 0.65f
+                        )
+                        val openPitch = tuning.physicalStringPitches.getOrNull(
+                            courses.take(sourceIndex).sumOf { it.strings.size }
+                        )
+                        val label = openPitch?.noteName ?: "—"
+                        if (labelMode == "Ambos" || labelMode == "Topo") native.drawText(label, left - 12f, y - 9f, smallPaint)
+                        if (labelMode == "Ambos" || labelMode == "Base") native.drawText(label, right + 13f, y + 4f, smallPaint)
+
+                        for (fretOffset in 0..fretCount) {
+                            val pitchIndex = courses.take(sourceIndex).sumOf { it.strings.size }
+                            val pitch = tuning.physicalStringPitches.getOrNull(pitchIndex) ?: continue
+                            val basePc = fretboardPitchClasses[pitch.noteName] ?: continue
+                            val pc = (basePc + startFret + fretOffset) % 12
+                            if (pc !in chordPitchClasses) continue
+                            val x = if (fretOffset == 0) left - 8f else left + (fretOffset - 0.5f) * fretGap
+                            if (x < left - 10f || x > right) continue
+                            val isRoot = pc == (fretboardPitchClasses[rootNote.replace("#", "♯").replace("b", "♭")] ?: fretboardPitchClasses[rootNote])
+                            drawCircle(
+                                color = if (isRoot) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                                radius = if (isRoot) 10f else 8f,
+                                center = Offset(x, y)
+                            )
+                            native.drawText(fretboardPitchNames[pc], x, y + 3.5f, textPaint)
+                        }
+                    }
+                    // Selected voicing is outlined so it remains distinguishable from all available chord tones.
+                    fingering.courses.forEach { course ->
+                        val index = (course.courseNumber - 1).coerceIn(0, count - 1)
+                        val row = if (leftHanded) count - 1 - index else index
+                        val fret = course.fret ?: return@forEach
+                        if (fret < startFret || fret > startFret + fretCount) return@forEach
+                        val x = if (fret == 0) left - 8f else left + (fret - startFret - 0.5f) * fretGap
+                        val y = top + row * stringGap
+                        drawCircle(
+                            color = MaterialTheme.colorScheme.primary,
+                            radius = 13f,
+                            center = Offset(x, y),
+                            style = Stroke(width = 2.5f)
+                        )
+                    }
+                }
+            }
+        }
+        Surface(
+            shape = RoundedCornerShape(18.dp), color = StudioColors.CardSurface,
+            border = BorderStroke(1.dp, StudioColors.SubtleBorder), modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("Posição selecionada · ${fingering.difficulty.label}", fontWeight = FontWeight.SemiBold, color = StudioColors.TextPrimary)
+                Text("Baixo: ${ChordVoicingAnalyzer.analyze(fingering, rootNote, formula).description}", color = StudioColors.TextSecondary)
+                Text(fingering.fretNotation, fontSize = 21.sp, color = StudioColors.TextPrimary)
+                Text("Casas: ${fingering.baseFret} · Dedos: ${fingering.usedFingerCount} · ${fingering.sourceLabel}",
+                    style = MaterialTheme.typography.bodySmall, color = StudioColors.TextSecondary)
+                OutlinedButton(onClick = onSimplify, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.AutoFixHigh, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Simplificar acorde")
+                }
+            }
+        }
+    }
+}
