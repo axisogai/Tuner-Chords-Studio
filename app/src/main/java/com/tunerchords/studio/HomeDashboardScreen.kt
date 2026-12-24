@@ -47,7 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -122,12 +121,22 @@ fun HomeDashboardScreen(
                     color = Color(0xFF163329),
                     border = BorderStroke(1.dp, Color(0xFF235343))
                 ) {
-                    Text(
-                        text = "⌁ Offline OK",
-                        color = StudioColors.TunedGreen,
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "⌁",
+                            color = StudioColors.TunedGreen,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Text(
+                            text = "Offline OK",
+                            color = StudioColors.TunedGreen,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
                 }
             }
         }
@@ -432,7 +441,7 @@ private fun GuitarWatermark(modifier: Modifier = Modifier) {
         }
 
         // Corpo, braço e cabeça de uma guitarra em traço fino.
-        rotate(degrees = -42f, pivot = Offset(size.width * 0.55f, size.height * 0.55f)) {
+        run {
             val body = Path().apply {
                 moveTo(size.width * 0.43f, size.height * 0.57f)
                 cubicTo(
