@@ -1,0 +1,53 @@
+PROJETO: Tuner & Chords Studio (Android, Kotlin, Jetpack Compose, Material 3)
+TAREFA: criar a proposta de implementação visual da tela AFINADOR, usando a imagem oficial de referência que será anexada pelo usuário. A tela Home já foi aprovada e integrada; esta é a próxima tela da sequência.
+
+ARQUIVOS QUE O USUÁRIO DEVE ANEXAR A ESTA CONVERSA:
+1) Este arquivo de instruções.
+2) gemini2_contexto_afinador.txt (código real atual de TunerScreen e componentes relacionados).
+3) A imagem oficial de referência visual da tela Afinador (extraída/anexada pelo usuário a partir dos materiais de design). Não use prints de telas atuais como se fossem a referência desejada.
+
+OBJETIVO VISUAL:
+- Reproduzir a referência oficial com máxima fidelidade: hierarquia, espaçamentos, proporções, alinhamentos, tipografia, cores, bordas, raios, estados ativos/inativos, controles e distribuição vertical.
+- Manter a identidade visual já aprovada na Home: fundo escuro, superfícies escuras, acento lavanda/roxo e verde para estado afinado/ativo, sem inventar um novo tema.
+- Não criar componentes ou informações visuais que não apareçam na referência, exceto controles indispensáveis para preservar funções que já existem no código.
+- Adaptar a composição a telas Android estreitas e maiores, sem cortes horizontais, sobreposição, botões inacessíveis ou rolagem desnecessária. A tela deve continuar utilizável com a navegação inferior global do app.
+
+FUNCIONALIDADES EXISTENTES QUE DEVEM SER PRESERVADAS:
+- Modos Cromático e Estroboscópico; o modo inicial pode vir do atalho da Home (initialStrobeMode).
+- Captura de áudio pelo microfone, solicitação de permissão, iniciar/parar e mensagens de estado/erro.
+- Leitura real de nota e oitava, frequência em Hz, desvio em cents e indicação grave/agudo/afinado.
+- Instrumento e afinação atuais vindos de AppPreferencesRepository, InstrumentCatalog e TuningCatalog.
+- Identificação automática de corda ou seleção manual de corda física; compatibilidade com instrumentos/afinações existentes.
+- Indicadores de estabilidade/confiança e nível de sinal, referência A4 configurada nas preferências.
+- Indicador estroboscópico real (StrobeTunerIndicator).
+- Matriz de cordas opcional e real (TunerMatrixPanel), sem simular detecção polifônica.
+- Registro da sessão no histórico ao parar o afinador.
+- Compartilhamento do relatório de diagnóstico (AppDiagnostics).
+- Encerramento correto do TunerController em DisposableEffect.
+
+REGRAS TÉCNICAS OBRIGATÓRIAS:
+1) Trabalhe SOMENTE na interface da tela Afinador. Não altere motor de áudio, detector YIN, estabilizador de leitura, TunerController, modelos de instrumentos, catálogo de afinações, preferências, histórico, permissões, navegação global, Home, Dicionário, Favoritos, Ajustes ou testes de outros módulos.
+2) Não substitua leituras reais por valores fixos, mocks, previews ou dados de demonstração.
+3) Não remova nenhum callback, estado, ação, permissão, registro de histórico ou diagnóstico existente.
+4) Não mude nomes/tipos/assinaturas públicas ou privadas usados fora de TunerScreen.
+5) Preserve a assinatura: @Composable private fun TunerScreen(initialStrobeMode: Boolean = false).
+6) Preserve a lógica atual de controller, beginCapture, permissionLauncher, DisposableEffect, stringMatch, gravação do histórico e compartilhamento do diagnóstico. Reorganize apenas a camada visual. Se uma alteração de lógica parecer indispensável, explique e não a aplique sem justificar.
+7) Não modifique os arquivos StrobeTunerIndicator.kt, TunerMatrixPanel.kt ou TunerChordsTheme.kt. Use os componentes e cores existentes.
+8) Não adicione bibliotecas ou dependências.
+9) Inclua todos os imports adicionais necessários, mas não remova imports usados por outras partes de MainActivity.kt.
+10) Evite refatorar MainActivity.kt inteiro: a saída deve ser localizada e fácil de aplicar.
+
+O QUE ENTREGAR:
+A) Um bloco Kotlin contendo a função TunerScreen COMPLETA, pronta para substituir somente a função atual no MainActivity.kt.
+B) Se precisar de novos composables auxiliares, entregue cada um em blocos separados, com o nome do arquivo sugerido e imports necessários. Não duplicar helpers que já existem no contexto.
+C) Uma lista objetiva dos imports novos necessários.
+D) Uma lista de verificação explicando como cada funcionalidade existente foi preservada.
+E) Uma breve comparação com a imagem de referência, indicando posição e dimensão relativa de cada região. Não invente medidas exatas que não possam ser inferidas da imagem.
+
+ANTES DE ESCREVER O CÓDIGO:
+- Analise a imagem de referência anexada e o código real fornecido.
+- Identifique as regiões visuais e faça um mapa de correspondência entre cada região e o estado/ação existente.
+- Se a imagem não mostrar claramente um controle que o código precisa preservar, mantenha a função com a menor presença visual possível, sem alterar seu comportamento.
+- Não presuma que pode acessar GitHub; todo o contexto necessário está nestes anexos.
+
+IMPORTANTE: não responda com um tutorial genérico nem com pseudocódigo. Gere código Kotlin real, compilável e compatível com o contexto fornecido. Não altere outras telas nem entregue um MainActivity.kt inteiro reescrito.
