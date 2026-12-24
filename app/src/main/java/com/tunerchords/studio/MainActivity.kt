@@ -105,10 +105,7 @@ private fun TunerChordsApp() {
                 )
                 AppDestination.TUNER -> TunerScreen()
                 AppDestination.CHORDS -> ChordDictionaryScreen()
-                AppDestination.FAVORITES -> ModulePlaceholder(
-                    title = "Favoritos",
-                    description = "Seus acordes, posições e afinações favoritos ficarão disponíveis offline."
-                )
+                AppDestination.FAVORITES -> FavoritesScreen()
                 AppDestination.SETTINGS -> SettingsScreen()
             }
         }
