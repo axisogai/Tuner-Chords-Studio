@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -70,10 +71,19 @@ fun SettingsScreen() {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Configurações do instrumento", style = MaterialTheme.typography.headlineSmall)
-        Text("As escolhas são salvas neste aparelho e usadas como padrão nos próximos acessos.")
+        Text("Configurações", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Personalize o instrumento, a afinação e a referência do afinador.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-        Text("Instrumento", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Instrumento",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
         SelectionMenu(
             selected = instrument.displayName,
             options = instruments.map { it.displayName },
@@ -90,7 +100,11 @@ fun SettingsScreen() {
             }
         )
 
-        Text("Afinação", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Afinação",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
         if (tunings.isEmpty()) {
             Text("Ainda não há uma afinação predefinida para este instrumento. O cadastro das afinações específicas será a próxima extensão do catálogo.")
         } else {
@@ -105,7 +119,11 @@ fun SettingsScreen() {
             selectedTuning?.let { TuningSummary(it) }
         }
 
-        Text("Headstock / disposição das tarraxas", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Headstock / disposição das tarraxas",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
         if (selectedPreset != null && layout != null) {
             SelectionMenu(
                 selected = selectedPreset.displayName,
@@ -122,7 +140,11 @@ fun SettingsScreen() {
             Text("Não há um preset compatível cadastrado para a quantidade de cordas deste instrumento.")
         }
 
-        Text("Referência de afinação", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Referência de afinação",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
         Text("A4 = ${referenceA4Hz.toInt()} Hz", style = MaterialTheme.typography.titleLarge)
         Slider(
             value = referenceA4Hz,
