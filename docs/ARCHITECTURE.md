@@ -73,7 +73,7 @@ Comparar YIN, MPM e métodos híbridos com sinais sintéticos e gravações reai
 Interpretar fórmula e intervalos; gerar notas considerando enarmonia; enumerar posições conforme instrumento/afinação; validar alcance físico, dedos e restrições; classificar dificuldade/fidelidade; produzir dados para diagrama tradicional e braço completo. Diferenciar simplificação, omissão de notas e substituição harmônica.
 
 ## Offline e persistência
-Room para catálogo local, instrumentos, afinações, favoritos e histórico opcional. DataStore para preferências. Catálogo inicial empacotado ou importado por migração controlada. Nenhum servidor será requisito para afinação ou consulta básica.
+Room para dados estruturados. A coleção de favoritos já usa Room/SQLite, com importação única dos registros JSON legados de SharedPreferences na criação do banco. DataStore continua planejado para preferências. Catálogo inicial empacotado ou importado por migração controlada. Nenhum servidor será requisito para afinação ou consulta básica.
 
 ## Testes
 Sinais sintéticos com frequência conhecida, harmônicos e ruído; estabilidade e rejeição de oitava falsa; instrumentos com cursos; headstocks simétricos/assimétricos; diagramas destros/canhotos; cordas soltas/abafadas; persistência e migrações.
