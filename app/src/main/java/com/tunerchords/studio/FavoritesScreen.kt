@@ -92,12 +92,12 @@ fun FavoritesScreen() {
             FilterChip(
                 selected = selectedTab == "chords",
                 onClick = { selectedTab = "chords" },
-                label = { Text("♥  Acordes (\${favorites.count { it.type == FavoriteType.CHORD || it.type == FavoriteType.VOICING }})") }
+                label = { Text("♥  Acordes (${favorites.count { it.type == FavoriteType.CHORD || it.type == FavoriteType.VOICING }})") }
             )
             FilterChip(
                 selected = selectedTab == "tunings",
                 onClick = { selectedTab = "tunings" },
-                label = { Text("Afinações & Headstocks (\${favorites.count { it.type == FavoriteType.TUNING }})") }
+                label = { Text("Afinações & Headstocks (${favorites.count { it.type == FavoriteType.TUNING }})") }
             )
         }
 
