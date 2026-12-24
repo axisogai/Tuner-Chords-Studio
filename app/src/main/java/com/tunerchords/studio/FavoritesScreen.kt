@@ -1,6 +1,7 @@
 package com.tunerchords.studio
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,10 +36,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 @Composable
@@ -199,12 +203,70 @@ private fun FavoriteChordCard(
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(favorite.subtitle, color = StudioColors.TextSecondary,
                 style = MaterialTheme.typography.bodySmall)
+            if (favorite.type == FavoriteType.VOICING) {
+                FavoriteMiniDiagram(favorite.details)
+            }
             if (favorite.details.isNotBlank()) {
                 Text(favorite.details, color = StudioColors.LavenderInteractive,
                     style = MaterialTheme.typography.labelSmall, maxLines = 2)
             }
             TextButton(onClick = onRemove) {
                 Text("★ Salvo", color = StudioColors.WarningAmber)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavoriteMiniDiagram(details: String) {
+    val notation = details.substringBefore(" · ").trim()
+    val frets = notation.split(Regex("\\s+")).map { it.toIntOrNull() }
+    if (frets.size < 2 || frets.size > 12) return
+
+    val playedFrets = frets.filterNotNull().filter { it > 0 }
+    val firstFret = playedFrets.minOrNull() ?: 1
+    val baseFret = if (firstFret > 1) firstFret - 1 else 0
+    val lineColor = StudioColors.TextSecondary.copy(alpha = 0.75f)
+    val dotColor = StudioColors.LavenderInteractive
+
+    Canvas(modifier = Modifier.width(112.dp).height(82.dp)) {
+        val left = 9.dp.toPx()
+        val right = size.width - 9.dp.toPx()
+        val top = 13.dp.toPx()
+        val bottom = size.height - 7.dp.toPx()
+        val stringGap = (right - left) / (frets.size - 1).coerceAtLeast(1)
+        val fretGap = (bottom - top) / 4f
+
+        for (fretLine in 0..4) {
+            val y = top + fretLine * fretGap
+            drawLine(
+                color = lineColor,
+                start = Offset(left, y),
+                end = Offset(right, y),
+                strokeWidth = if (fretLine == 0 && baseFret == 0) 2.2.dp.toPx() else 1.dp.toPx()
+            )
+        }
+        frets.forEachIndexed { index, fret ->
+            val x = left + index * stringGap
+            drawLine(
+                color = lineColor,
+                start = Offset(x, top),
+                end = Offset(x, bottom),
+                strokeWidth = 1.dp.toPx()
+            )
+            when {
+                fret == null -> {
+                    val y = top - 7.dp.toPx()
+                    drawLine(lineColor, Offset(x - 2.dp.toPx(), y - 2.dp.toPx()),
+                        Offset(x + 2.dp.toPx(), y + 2.dp.toPx()), 1.2.dp.toPx())
+                    drawLine(lineColor, Offset(x - 2.dp.toPx(), y + 2.dp.toPx()),
+                        Offset(x + 2.dp.toPx(), y - 2.dp.toPx()), 1.2.dp.toPx())
+                }
+                fret == 0 -> drawCircle(lineColor, 2.6.dp.toPx(), Offset(x, top - 7.dp.toPx()))
+                fret > baseFret && fret <= baseFret + 4 -> {
+                    val y = top + (fret - baseFret - 0.5f) * fretGap
+                    drawCircle(dotColor, 4.dp.toPx(), Offset(x, y))
+                }
             }
         }
     }
