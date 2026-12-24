@@ -52,6 +52,8 @@ fun FavoritesScreen() {
     val context = LocalContext.current
     val favoritesFlow = remember(context) { FavoriteRepository.observe(context) }
     val favorites by favoritesFlow.collectAsState(initial = emptyList())
+    val historyFlow = remember(context) { HistoryRepository.observe(context) }
+    val recentEntries by historyFlow.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var selectedTab by rememberSaveable { mutableStateOf("chords") }
     var query by rememberSaveable { mutableStateOf("") }
@@ -137,50 +139,116 @@ fun FavoritesScreen() {
             Text("★", color = StudioColors.WarningAmber)
         }
 
-        if (visibleFavorites.isEmpty()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = StudioColors.CardSurface),
-                border = BorderStroke(1.dp, StudioColors.SubtleBorder),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(if (query.isBlank()) "Nada salvo nesta categoria" else "Nenhum resultado",
-                        color = StudioColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            if (visibleFavorites.isEmpty()) {
+                item(key = "favorites-empty") {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = StudioColors.CardSurface),
+                        border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(if (query.isBlank()) "Nada salvo nesta categoria" else "Nenhum resultado",
+                                color = StudioColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                if (query.isBlank()) "Salve acordes, posições e afinações para acessá-los rapidamente, mesmo offline."
+                                else "Tente outro nome de acorde, instrumento ou afinação.",
+                                color = StudioColors.TextSecondary,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            } else if (selectedTab == "chords") {
+                items(visibleFavorites.chunked(2), key = { row -> row.joinToString { it.id } }) { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        row.forEach { favorite ->
+                            FavoriteChordCard(
+                                favorite = favorite,
+                                modifier = Modifier.weight(1f),
+                                onRemove = { scope.launch { FavoriteRepository.remove(context, favorite.id) } }
+                            )
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            } else {
+                items(visibleFavorites, key = { it.id }) { favorite ->
+                    FavoriteTuningCard(favorite) {
+                        scope.launch { FavoriteRepository.remove(context, favorite.id) }
+                    }
+                }
+            }
+
+            item(key = "recent-activity-heading") {
+                Text(
+                    "Atividade recente",
+                    modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = StudioColors.TextPrimary
+                )
+            }
+
+            if (recentEntries.isEmpty()) {
+                item(key = "recent-activity-empty") {
                     Text(
-                        if (query.isBlank()) "Salve acordes, posições e afinações para acessá-los rapidamente, mesmo offline."
-                        else "Tente outro nome de acorde, instrumento ou afinação.",
+                        "Suas consultas de acordes e sessões do afinador aparecerão aqui.",
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
                         color = StudioColors.TextSecondary,
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                if (selectedTab == "chords") {
-                    items(visibleFavorites.chunked(2), key = { row -> row.joinToString { it.id } }) { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            row.forEach { favorite ->
-                                FavoriteChordCard(
-                                    favorite = favorite,
-                                    modifier = Modifier.weight(1f),
-                                    onRemove = { scope.launch { FavoriteRepository.remove(context, favorite.id) } }
-                                )
-                            }
-                            if (row.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                } else {
-                    items(visibleFavorites, key = { it.id }) { favorite ->
-                        FavoriteTuningCard(favorite) {
-                            scope.launch { FavoriteRepository.remove(context, favorite.id) }
-                        }
-                    }
+            } else {
+                items(recentEntries.take(2), key = { "history:${it.id}" }) { entry ->
+                    RecentActivityCard(entry)
                 }
             }
+        }
+
+    }
+}
+
+@Composable
+private fun RecentActivityCard(entry: HistoryEntity) {
+    val dateLabel = remember(entry.occurredAt) {
+        java.text.DateFormat.getDateTimeInstance(
+            java.text.DateFormat.SHORT,
+            java.text.DateFormat.SHORT
+        ).format(java.util.Date(entry.occurredAt))
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = StudioColors.CardSurface),
+        border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                if (entry.type == HistoryType.CHORD.storageKey) "♫" else "⌁",
+                color = StudioColors.LavenderInteractive,
+                style = MaterialTheme.typography.titleLarge
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(entry.title, color = StudioColors.TextPrimary,
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(entry.subtitle, color = StudioColors.TextSecondary,
+                    style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                if (entry.details.isNotBlank()) {
+                    Text(entry.details, color = StudioColors.TextSecondary,
+                        style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                }
+            }
+            Text(dateLabel, color = StudioColors.TextSecondary,
+                style = MaterialTheme.typography.labelSmall)
         }
     }
 }
