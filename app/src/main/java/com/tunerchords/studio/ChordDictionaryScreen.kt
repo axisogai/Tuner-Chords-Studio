@@ -481,6 +481,11 @@ private fun SelectedChordFingerings(
     inversionMenuExpanded: Boolean,
     onInversionMenuExpandedChange: (Boolean) -> Unit
 ) {
+    val context = LocalContext.current
+    val favoriteId = "chord:$instrumentName:$tuningName:$rootNote:${formula.id}"
+    var isFavorite by rememberSaveable(favoriteId) {
+        mutableStateOf(FavoriteStore.contains(context, favoriteId))
+    }
     val inversionOptions = listOf(ChordInversion.ROOT, ChordInversion.FIRST, ChordInversion.SECOND, ChordInversion.THIRD, ChordInversion.OTHER)
     val visibleFingerings = fingerings.filter { fingering ->
         inversionFilter == "all" || ChordVoicingAnalyzer.analyze(fingering, rootNote, formula).inversion.id == inversionFilter
@@ -489,6 +494,26 @@ private fun SelectedChordFingerings(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("$rootNote${formula.symbol}", style = MaterialTheme.typography.titleMedium)
             InfoHint("Instrumento: $instrumentName. Afinação: ${tuningName ?: "não cadastrada"}.")
+            OutlinedButton(onClick = {
+                if (isFavorite) {
+                    FavoriteStore.remove(context, favoriteId)
+                    isFavorite = false
+                } else {
+                    FavoriteStore.add(
+                        context,
+                        UserFavorite(
+                            id = favoriteId,
+                            type = FavoriteType.CHORD,
+                            title = "$rootNote${formula.symbol}",
+                            subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
+                            details = formula.name
+                        )
+                    )
+                    isFavorite = true
+                }
+            }) {
+                Text(if (isFavorite) "★ Salvo" else "☆ Favoritar")
+            }
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
