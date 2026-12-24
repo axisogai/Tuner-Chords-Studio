@@ -120,7 +120,7 @@ fun HomeDashboardScreen(
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = Color(0xFF163329),
-                    border = BorderStroke(1.dp, Color(0xFF235343)
+                    border = BorderStroke(1.dp, Color(0xFF235343))
                 ) {
                     Text(
                         text = "⌁ Offline OK",
