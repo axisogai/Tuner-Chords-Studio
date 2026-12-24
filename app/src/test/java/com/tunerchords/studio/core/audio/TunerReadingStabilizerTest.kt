@@ -60,14 +60,18 @@ class TunerReadingStabilizerTest {
     }
 
     @Test
-    fun noteLabelDoesNotFollowMedianAcrossSemitoneBoundaryUntilChangeIsConfirmed() {
+    fun noteLabelDoesNotFollowMedianAcrossSemitoneBoundaryAfterInterruptedCandidates() {
         val stabilizer = TunerReadingStabilizer()
         val midpoint = 440.0 * Math.pow(2.0, 0.5 / 12.0)
+        val aboveBoundary = midpoint + 0.06
+        val belowBoundary = midpoint - 0.04
 
         stabilizer.accept(reading(440.0))
-        stabilizer.accept(reading(midpoint + 0.06)) // Candidate A-sharp.
-        stabilizer.accept(reading(midpoint - 0.04)) // Interrupt candidate.
-        val result = stabilizer.accept(reading(midpoint + 0.06))
+        stabilizer.accept(reading(aboveBoundary)) // Candidate A-sharp.
+        stabilizer.accept(null) // Interrupt candidate confirmation.
+        stabilizer.accept(reading(aboveBoundary))
+        stabilizer.accept(null) // Keep A-sharp from being confirmed.
+        val result = stabilizer.accept(reading(belowBoundary))
 
         assertEquals("A4", "${result!!.noteName}${result.octave}")
         assertEquals(
