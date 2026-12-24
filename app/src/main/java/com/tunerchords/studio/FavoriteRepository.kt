@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.map
 object FavoriteRepository {
     fun observe(context: Context): Flow<List<UserFavorite>> =
         FavoriteDatabase.get(context).favoriteDao().observeAll().map { entities ->
-            entities.map(FavoriteEntity::toUserFavorite)
+            entities.map { entity -> entity.toUserFavorite() }
         }
 
     suspend fun add(context: Context, favorite: UserFavorite) {
