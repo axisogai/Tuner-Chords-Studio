@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import kotlin.math.pow
 
 class TuningStringMatcherTest {
     @Test
@@ -67,4 +68,61 @@ class TuningStringMatcherTest {
         assertEquals("E", match.noteName)
         assertEquals(4, match.octave)
     }
+
+    @Test
+    fun twelveStringOctavePairsAreIdentifiedAsSeparatePhysicalStrings() {
+        val lowE = TuningStringMatcher.match(82.4069, TuningCatalog.guitar12Standard)
+        val highE = TuningStringMatcher.match(164.8138, TuningCatalog.guitar12Standard)
+
+        assertNotNull(lowE)
+        assertNotNull(highE)
+        assertEquals(12, lowE!!.physicalStringNumber)
+        assertEquals(listOf(12), lowE.equivalentPhysicalStringNumbers)
+        assertEquals(11, highE!!.physicalStringNumber)
+        assertEquals(listOf(11), highE.equivalentPhysicalStringNumbers)
+    }
+
+    @Test
+    fun twelveStringUnisonPairsAreReportedAsAmbiguousRatherThanInventingAString() {
+        val match = TuningStringMatcher.match(246.9417, TuningCatalog.guitar12Standard)
+
+        assertNotNull(match)
+        assertEquals(4, match!!.physicalStringNumber)
+        assertEquals(listOf(3, 4), match.equivalentPhysicalStringNumbers.sorted())
+    }
+
+    @Test
+    fun manualSelectionResolvesWhichMemberOfAUnisonPairIsBeingFollowed() {
+        val selected = TuningStringMatcher.match(
+            frequencyHz = 246.9417,
+            tuning = TuningCatalog.guitar12Standard,
+            physicalStringNumber = 3
+        )
+
+        assertNotNull(selected)
+        assertEquals(3, selected!!.physicalStringNumber)
+        assertEquals(listOf(3), selected.equivalentPhysicalStringNumbers)
+    }
+
+    @Test
+    fun everyConfiguredTuningCanMapItsPhysicalStringsToOpenFrequencies() {
+        TuningCatalog.all.forEach { tuning ->
+            tuning.physicalStringPitches.forEachIndexed { index, pitch ->
+                val midi = (pitch.octave + 1) * 12 + mapOf(
+                    "C" to 0, "C♯" to 1, "D" to 2, "D♯" to 3, "E" to 4, "F" to 5,
+                    "F♯" to 6, "G" to 7, "G♯" to 8, "A" to 9, "A♯" to 10, "B" to 11
+                ).getValue(pitch.noteName)
+                val frequency = 440.0 * 2.0.pow((midi - 69) / 12.0)
+                val number = tuning.physicalStringPitches.size - index
+                val match = TuningStringMatcher.match(
+                    frequencyHz = frequency,
+                    tuning = tuning,
+                    physicalStringNumber = number
+                )
+                assertNotNull("${tuning.id}: ${number}ª corda", match)
+                assertEquals(number, match!!.physicalStringNumber)
+            }
+        }
+    }
+
 }
