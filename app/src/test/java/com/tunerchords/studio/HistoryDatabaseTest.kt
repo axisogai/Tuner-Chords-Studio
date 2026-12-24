@@ -53,7 +53,7 @@ class HistoryDatabaseTest {
     }
 
     @Test
-    fun migrationAddsHistoryWithoutDeletingExistingFavorites() {
+    fun migrationAddsHistoryWithoutDeletingExistingFavorites() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         val name = "history-migration-test.db"
         context.deleteDatabase(name)
