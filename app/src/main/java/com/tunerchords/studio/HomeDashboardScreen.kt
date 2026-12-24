@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -126,10 +127,11 @@ fun HomeDashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "⌁",
-                            color = StudioColors.TunedGreen,
-                            style = MaterialTheme.typography.labelMedium
+                        Icon(
+                            imageVector = Icons.Outlined.WifiOff,
+                            contentDescription = null,
+                            tint = StudioColors.TunedGreen,
+                            modifier = Modifier.size(15.dp)
                         )
                         Text(
                             text = "Offline OK",
