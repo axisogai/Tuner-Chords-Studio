@@ -13,19 +13,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 @Composable
 fun FavoritesScreen() {
     val context = LocalContext.current
-    var favorites by remember(context) { mutableStateOf(FavoriteStore.all(context)) }
+    val favorites by FavoriteRepository.observe(context).collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
 
     Column(
         modifier = Modifier.fillMaxSize().padding(18.dp),
@@ -71,8 +72,7 @@ fun FavoritesScreen() {
                                 }
                             }
                             OutlinedButton(onClick = {
-                                FavoriteStore.remove(context, favorite.id)
-                                favorites = FavoriteStore.all(context)
+                                scope.launch { FavoriteRepository.remove(context, favorite.id) }
                             }) {
                                 Text("Remover")
                             }
