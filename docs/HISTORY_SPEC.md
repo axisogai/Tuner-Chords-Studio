@@ -1,6 +1,6 @@
 # Especificação — Histórico local
 
-**Estado:** especificação para implementação. Ainda não representa funcionalidade disponível no APK.
+**Estado:** implementada e validada pelo CI em 2026-12-24 (commit `d813c7c`).
 
 ## Objetivo
 Permitir recuperar consultas recentes de acordes e sessões de afinação sem misturar histórico com favoritos. Tudo permanece no aparelho e funciona offline.
@@ -34,7 +34,7 @@ Permitir recuperar consultas recentes de acordes e sessões de afinação sem mi
 - Estado vazio explica que consultas e sessões elegíveis aparecerão ali.
 - Não adicionar ações de sincronização ou compartilhamento.
 
-## Testes obrigatórios
+## Implementação concluída\n- Tabela Room `history` adicionada com migração explícita `MIGRATION_1_2`.\n- Sessões de afinação são gravadas ao encerrar explicitamente o afinador, somente se a leitura final tiver frequência válida e confiança mínima de 0,5.\n- Consultas de acordes são gravadas após a geração das digitações; consultas repetidas atualizam o mesmo registro por chave estável.\n- Tela Histórico integrada à navegação, com filtros, exclusão individual e limpeza total.\n- Retenção aplicada após cada gravação: 90 dias e 200 registros.\n- CI `51619475867` executou `:app:testDebugUnitTest` e `:app:assembleDebug` com sucesso.\n\n## Testes obrigatórios
 - DAO: inserir, observar, ordenar, atualizar/deduplicar e excluir.
 - Retenção: remoção por idade e limite de quantidade, preservando os registros mais recentes.
 - Migração da versão anterior: favoritos permanecem byte/logicamente íntegros e tabela nova disponível.

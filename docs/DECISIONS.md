@@ -15,7 +15,7 @@
 | D-011 | Músicas/cifras ficam para versão futura | Aprovada |
 | D-012 | Room/SQLite como persistência dos favoritos, com migração não destrutiva do JSON legado | Implementada |
 | D-013 | Preferences DataStore para instrumento, afinação, headstock e A4, migrando os SharedPreferences legados | Implementada |
-| D-014 | Histórico separado dos favoritos, local/offline, com snapshots de eventos e retenção limitada; não armazenar áudio nem frames contínuos | Especificada em 2026-12-24 |
+| D-014 | Histórico separado dos favoritos, local/offline, com snapshots de eventos e retenção limitada; não armazenar áudio nem frames contínuos | Implementada em 2026-12-24 |
 
 ## Em aberto
 - Identidade gráfica final e assets.

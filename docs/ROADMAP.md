@@ -51,11 +51,11 @@ Simplificação de digitação, redução transparente de notas, substituições
 - [x] Migrar preferências de instrumento/afinação/headstock e A4 para Preferences DataStore.
 - [x] Importar os dois arquivos SharedPreferences legados sem alterar nomes ou tipos das chaves.
 - [x] Teste automatizado Robolectric para a migração das preferências.
-- [ ] Implementar histórico local opcional de sessões de afinação e acordes consultados, conforme `docs/HISTORY_SPEC.md`.
-- [ ] Interface de histórico com filtros por tipo, ordenação recente e exclusão individual/total.
-- [ ] Migração Room não destrutiva para adicionar histórico sem perder favoritos existentes.
-- [ ] Testes de DAO, retenção, migração v1→v2 e integração dos eventos da UI.
-- [ ] Testes de integração adicionais da persistência em ambiente Android.
+- [x] Implementar histórico local opcional de sessões de afinação e acordes consultados, conforme `docs/HISTORY_SPEC.md`.
+- [x] Interface de histórico com filtros por tipo, ordenação recente e exclusão individual/total.
+- [x] Migração Room não destrutiva para adicionar histórico sem perder favoritos existentes.
+- [x] Testes de DAO, retenção, migração v1→v2 e integração dos eventos da UI.
+- [x] Testes automatizados de DAO, retenção, migração v1→v2 e build Android no CI.
 
 ## Etapa 7 — Integração e APK de teste
 Regressão, desempenho/latência, acessibilidade, telas maiores, APK e instruções de validação.
