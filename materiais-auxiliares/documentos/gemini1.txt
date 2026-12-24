@@ -1,0 +1,426 @@
+1. Análise visual e comparação (Etapa 1)
+ * Elementos visíveis em 1001042556.jpg:
+   * Cabeçalho superior com o título Tuner & Chords Studio, subtítulo Seu estúdio portátil de afinação e acordes e pílula verde Offline OK.
+   * Card principal (INSTRUMENTO ATUAL) com fundo roxo-ardósia escuro (#272636 / #4E4A66), silhueta decorativa discreta de guitarra/pentagrama à direita, Guitarra 6 cordas, Afinação: Standard (E A D G B E), chip A4 = 440 Hz · Headstock 3+3 e botão Abrir Afinador →.
+   * Grade 2×2 de Atalhos rápidos (Último acorde, Favoritos, Estroboscópico, Dicionário), cada card com ícone no topo, > à direita, título, subtítulo e sem linha extra de Abrir →.
+   * Seção Atividade recente com cartões horizontais compactos (Ativar / Abrir à direita).
+   * Barra inferior com 5 destinos (Início ativo em pílula #4E4A66, Afinador, Acordes, Favoritos, Ajustes).
+ * Comparação com HomeDashboardScreen.txt:
+   * A assinatura pública (onOpenTuner, onOpenStrobe, onOpenFavorites, onOpenDictionary, onOpenHistory, onOpenSettings, modifier) e a leitura reativa de AppPreferencesRepository, FavoriteRepository, HistoryRepository, InstrumentCatalog, TuningCatalog e HeadstockPreset já estão preservadas.
+   * Divergências visuais em relação à referência: os atalhos em DashboardShortcut adicionam um Abrir → extra e omitem o ícone superior e o > lateral; o card INSTRUMENTO ATUAL não tem a silhueta decorativa em Canvas; a seção Atividade recente exibe subtitle e DateFormat em linhas extras, e há botões/cartões extras no rodapé (Abrir histórico completo e Instrumentos e ajustes) que não aparecem na captura.
+2. HomeDashboardScreen.kt completo
+package com.tunerchords.studio
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.tunerchords.studio.core.instruments.HeadstockLayoutFactory
+import com.tunerchords.studio.core.instruments.HeadstockPreset
+import com.tunerchords.studio.core.instruments.InstrumentCatalog
+import com.tunerchords.studio.core.instruments.TuningCatalog
+
+@Composable
+fun HomeDashboardScreen(
+    onOpenTuner: () -> Unit,
+    onOpenStrobe: () -> Unit,
+    onOpenFavorites: () -> Unit,
+    onOpenDictionary: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val preferencesFlow = remember(context) { AppPreferencesRepository.observe(context) }
+    val preferences by preferencesFlow.collectAsState(initial = AppPreferences())
+    val favoritesFlow = remember(context) { FavoriteRepository.observe(context) }
+    val favorites by favoritesFlow.collectAsState(initial = emptyList())
+    val historyFlow = remember(context) { HistoryRepository.observe(context) }
+    val history by historyFlow.collectAsState(initial = emptyList())
+
+    val instrument = InstrumentCatalog.all.firstOrNull { it.id == preferences.instrumentId }
+        ?: InstrumentCatalog.guitar6
+    val tuning = TuningCatalog.forInstrument(instrument)
+        .firstOrNull { it.id == preferences.tuningId }
+    val preset = HeadstockPreset.entries.firstOrNull { it.id == preferences.headstockPresetId }
+        ?: HeadstockLayoutFactory.supportedPresets(instrument).firstOrNull()
+    val lastChord = history.firstOrNull { it.type == HistoryType.CHORD.storageKey }
+    val recentEntries = history.take(2)
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .background(StudioColors.Background)
+            .padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(top = 20.dp, bottom = 24.dp + navBarBottom),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item(key = "header") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Tuner & Chords Studio",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = StudioColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Seu estúdio portátil de afinação e acordes",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = StudioColors.TextSecondary
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color(0xFF163329),
+                    border = BorderStroke(1.dp, Color(0xFF235343))
+                ) {
+                    Text(
+                        text = "Offline OK",
+                        color = StudioColors.TunedGreen,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+
+        item(key = "current_instrument") {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF272636)),
+                border = BorderStroke(1.dp, StudioColors.LavenderAccent.copy(alpha = 0.55f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    GuitarWatermark(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 12.dp)
+                            .size(150.dp)
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "INSTRUMENTO ATUAL",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = StudioColors.TextSecondary
+                        )
+                        Text(
+                            text = instrument.displayName,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = StudioColors.TextPrimary
+                        )
+                        Text(
+                            text = "Afinação: ${tuning?.displayName ?: "não selecionada"}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = StudioColors.TextSecondary
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = StudioColors.CardSurface.copy(alpha = 0.85f),
+                            border = BorderStroke(1.dp, StudioColors.SubtleBorder.copy(alpha = 0.7f))
+                        ) {
+                            Text(
+                                text = "A4 = ${preferences.referenceA4Hz.toInt()} Hz · Headstock ${preset?.displayName ?: "não configurado"}",
+                                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                color = StudioColors.TextPrimary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Button(
+                            onClick = onOpenTuner,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = StudioColors.LavenderAccent,
+                                contentColor = StudioColors.TextPrimary
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Abrir Afinador  →")
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "shortcuts") {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Atalhos rápidos",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = StudioColors.TextPrimary
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    DashboardShortcut(
+                        icon = Icons.Outlined.GridView,
+                        title = "Último acorde",
+                        subtitle = lastChord?.title ?: "Nenhuma consulta recente",
+                        onClick = onOpenDictionary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    DashboardShortcut(
+                        icon = Icons.Outlined.StarBorder,
+                        title = "Favoritos",
+                        subtitle = "${favorites.size} salvos · Acordes e presets",
+                        onClick = onOpenFavorites,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    DashboardShortcut(
+                        icon = Icons.Outlined.GraphicEq,
+                        title = "Estroboscópico",
+                        subtitle = "Modo palco rápido",
+                        onClick = onOpenStrobe,
+                        modifier = Modifier.weight(1f)
+                    )
+                    DashboardShortcut(
+                        icon = Icons.Outlined.LibraryMusic,
+                        title = "Dicionário",
+                        subtitle = "Busca, filtros e simplificar",
+                        onClick = onOpenDictionary,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        item(key = "recent_header") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Atividade recente",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = StudioColors.TextPrimary
+                )
+                if (history.size > 2) {
+                    TextButton(onClick = onOpenHistory) {
+                        Text(
+                            text = "Ver histórico",
+                            color = StudioColors.LavenderInteractive,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            }
+        }
+
+        if (recentEntries.isEmpty()) {
+            item(key = "recent_empty") {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = StudioColors.CardSurface),
+                    border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Suas consultas de acordes e sessões de afinação aparecerão aqui.",
+                        modifier = Modifier.padding(16.dp),
+                        color = StudioColors.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        } else {
+            items(recentEntries, key = { it.id }) { entry ->
+                val isChord = entry.type == HistoryType.CHORD.storageKey
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = StudioColors.CardSurface,
+                    border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "${entry.title} — ${entry.subtitle}",
+                            color = StudioColors.TextPrimary,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        OutlinedButton(
+                            onClick = if (isChord) onOpenDictionary else onOpenHistory,
+                            border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = if (isChord) "Abrir" else "Ativar",
+                                color = StudioColors.TextPrimary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashboardShortcut(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = StudioColors.CardSurface,
+        border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = StudioColors.TextSecondary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = StudioColors.TextSecondary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = title,
+                color = StudioColors.TextPrimary,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                color = StudioColors.TextSecondary,
+                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun GuitarWatermark(modifier: Modifier = Modifier) {
+    val strokeColor = StudioColors.LavenderAccent.copy(alpha = 0.35f)
+    Canvas(modifier = modifier) {
+        rotate(degrees = -38f) {
+            val neckWidth = size.width * 0.14f
+            val neckTop = size.height * 0.10f
+            val neckBottom = size.height * 0.68f
+            drawLine(
+                color = strokeColor,
+                start = Offset(center.x - neckWidth / 2f, neckTop),
+                end = Offset(center.x - neckWidth / 2f, neckBottom),
+                strokeWidth = 3.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color = strokeColor,
+                start = Offset(center.x + neckWidth / 2f, neckTop),
+                end = Offset(center.x + neckWidth / 2f, neckBottom),
+                strokeWidth = 3.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+            val bodyPath = Path().apply {
+                moveTo(center.x - neckWidth * 1.3f, neckBottom)
+                cubicTo(
+                    center.x - size.width * 0.34f, size.height * 0.66f,
+                    center.x - size.width * 0.34f, size.height * 0.96f,
+                    center.x, size.height * 0.96f
+                )
+                cubicTo(
+                    center.x + size.width * 0.34f, size.hei
