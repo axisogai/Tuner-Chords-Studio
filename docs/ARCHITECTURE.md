@@ -57,6 +57,7 @@ A separação lógica é obrigatória; nem todo diretório precisa ser um módul
 - ChordVoicing: notas por corda, posição, dedos e características de execução.
 - ChordAlternative: operação aplicada e fidelidade.
 - UserFavorite: referência estável a acorde, posição ou afinação.
+- HistoryEntry: snapshot local de uma consulta de acorde ou sessão de afinação, com tipo, título, resumo, detalhes e data.
 
 ## Pipeline do afinador
 1. Captura PCM via AudioRecord.
@@ -73,10 +74,10 @@ Comparar YIN, MPM e métodos híbridos com sinais sintéticos e gravações reai
 Interpretar fórmula e intervalos; gerar notas considerando enarmonia; enumerar posições conforme instrumento/afinação; validar alcance físico, dedos e restrições; classificar dificuldade/fidelidade; produzir dados para diagrama tradicional e braço completo. Diferenciar simplificação, omissão de notas e substituição harmônica.
 
 ## Offline e persistência
-Room para dados estruturados. Favoritos usam Room/SQLite, com importação única dos registros JSON legados de SharedPreferences na criação do banco. Preferences DataStore armazena instrumento, afinação, headstock e referência A4; os valores são importados dos arquivos SharedPreferences anteriores por migrações oficiais, preservando as chaves e seus tipos. Catálogo inicial empacotado ou importado por migração controlada. Nenhum servidor será requisito para afinação ou consulta básica.
+Room para dados estruturados. Favoritos usam Room/SQLite, com importação única dos registros JSON legados de SharedPreferences na criação do banco. Preferences DataStore armazena instrumento, afinação, headstock e referência A4; os valores são importados dos arquivos SharedPreferences anteriores por migrações oficiais, preservando as chaves e seus tipos. O histórico será uma tabela adicional no banco Room existente, com migração explícita da versão atual, sem recriar o arquivo do banco nem apagar favoritos. Histórico e favoritos permanecem coleções independentes. O histórico guarda snapshots mínimos, somente no aparelho, com retenção limitada e exclusão pelo usuário; não registra frames contínuos de áudio nem exige rede. Catálogo inicial empacotado ou importado por migração controlada. Nenhum servidor será requisito para afinação ou consulta básica.
 
 ## Testes
-Sinais sintéticos com frequência conhecida, harmônicos e ruído; estabilidade e rejeição de oitava falsa; instrumentos com cursos; headstocks simétricos/assimétricos; diagramas destros/canhotos; cordas soltas/abafadas; persistência e migrações.
+Sinais sintéticos com frequência conhecida, harmônicos e ruído; estabilidade e rejeição de oitava falsa; instrumentos com cursos; headstocks simétricos/assimétricos; diagramas destros/canhotos; cordas soltas/abafadas; persistência e migrações. Para histórico: ordenação temporal, deduplicação de consultas repetidas, limites de retenção, exclusão individual/total e migração sem perda de favoritos.
 
 ## Desempenho
 Buffers adequados, poucas alocações no loop de áudio, atualização de UI limitada e permissão de microfone solicitada no contexto de uso com explicação clara.
