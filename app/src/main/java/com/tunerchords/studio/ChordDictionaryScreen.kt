@@ -296,8 +296,7 @@ fun ChordDictionaryScreen() {
         if (searchQuery.isNotBlank() && formulas.isEmpty()) {
             Text("Nenhuma fórmula encontrada para “$searchQuery”.", style = MaterialTheme.typography.bodySmall)
         }
-        if (selectedFormula != null) {
-            SelectedChordFingerings(
+        if (selectedFormula != null) {            SelectedChordFingerings(
                 rootNote = rootNote,
                 formula = selectedFormula,
                 tuningName = tuning?.displayName,
@@ -466,8 +465,7 @@ private fun ChordDiagram(
         }
     }
 }
-@Composable
-private fun SelectedChordFingerings(
+@Composableprivate fun SelectedChordFingerings(
     rootNote: String,
     formula: ChordFormula,
     tuningName: String?,
@@ -578,6 +576,11 @@ private fun SelectedChordFingerings(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                 visibleFingerings.take(4).forEachIndexed { index, fingering ->
+                    val voicingAnalysis = ChordVoicingAnalyzer.analyze(fingering, rootNote, formula)
+                    val voicingId = "voicing:$instrumentName:$tuningName:$rootNote:${formula.id}:${fingering.fretNotation}"
+                    var isVoicingFavorite by rememberSaveable(voicingId) {
+                        mutableStateOf(FavoriteStore.contains(context, voicingId))
+                    }
                     Card(modifier = if (isLandscape) Modifier.weight(1f) else Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Row(
@@ -596,13 +599,35 @@ private fun SelectedChordFingerings(
                                 )
                             }
                             ChordDiagram(fingering, stringLabels)
-                            Text(ChordVoicingAnalyzer.analyze(fingering, rootNote, formula).description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                            Text(voicingAnalysis.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                             Text(fingering.fretNotation, style = MaterialTheme.typography.titleLarge)
                             Text(
                                 fingering.sourceLabel,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
+                            OutlinedButton(
+                                onClick = {
+                                    if (isVoicingFavorite) {
+                                        FavoriteStore.remove(context, voicingId)
+                                        isVoicingFavorite = false
+                                    } else {
+                                        FavoriteStore.add(
+                                            context,
+                                            UserFavorite(
+                                                id = voicingId,
+                                                type = FavoriteType.VOICING,
+                                                title = "$rootNote${formula.symbol} · posição ${index + 1}",
+                                                subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
+                                                details = "${fingering.fretNotation} · ${voicingAnalysis.description}"
+                                            )
+                                        )
+                                        isVoicingFavorite = true
+                                    }
+                                }
+                            ) {
+                                Text(if (isVoicingFavorite) "★ Posição salva" else "☆ Salvar posição")
+                            }
                         }
                     }
                 }
