@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -69,33 +71,49 @@ fun SettingsScreen(
         ?: presets.firstOrNull()
     val layout = selectedPreset?.let { HeadstockLayoutFactory.create(instrument, it) }
     val referenceHz = appPreferences.referenceA4Hz.toInt()
+    var helpVisible by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(StudioColors.Background)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             IconButton(onClick = onBack) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Voltar",
-                    tint = StudioColors.TextPrimary
-                )
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar",
+                    tint = StudioColors.TextPrimary)
             }
-            Column {
-                Text(
-                    "Ajustes",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = StudioColors.TextPrimary
-                )
-                Text("Versão 1.2.0 · Offline", style = MaterialTheme.typography.bodySmall,
-                    color = StudioColors.TextSecondary)
+            Column(horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Ajustes", style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold, color = StudioColors.TextPrimary)
+                Surface(shape = RoundedCornerShape(50), color = StudioColors.CardSurface) {
+                    Text("Versão 1.2.0 · Offline", style = MaterialTheme.typography.labelSmall,
+                        color = StudioColors.TextSecondary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                }
             }
+            IconButton(onClick = { helpVisible = true }) {
+                Text("?", color = StudioColors.TextSecondary,
+                    style = MaterialTheme.typography.titleLarge)
+            }
+        }
+        if (helpVisible) {
+            AlertDialog(
+                onDismissRequest = { helpVisible = false },
+                title = { Text("Sobre os ajustes") },
+                text = { Text("Configure o instrumento, a afinação, o headstock e a frequência de referência do afinador. As preferências são armazenadas localmente.") },
+                confirmButton = {
+                    TextButton(onClick = { helpVisible = false }) { Text("Entendi") }
+                }
+            )
         }
 
         SettingsSectionCard(title = "INSTRUMENTO E HEADSTOCK") {
@@ -233,7 +251,8 @@ private fun SettingsSectionCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = MaterialTheme.typography.labelSmall, color = StudioColors.TextSecondary)
+        Text(title, style = MaterialTheme.typography.labelSmall, color = StudioColors.TextSecondary,
+            modifier = Modifier.padding(start = 4.dp))
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = StudioColors.CardSurface,
