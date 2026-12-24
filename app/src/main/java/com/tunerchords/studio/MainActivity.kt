@@ -61,6 +61,7 @@ private enum class AppDestination(
     HOME("Início", "⌂"),
     TUNER("Afinador", "♫"),
     CHORDS("Acordes", "♬"),
+    CHORD_DETAIL("Detalhe", "⌁"),
     FAVORITES("Favoritos", "☆"),
     HISTORY("Histórico", "◷"),
     SETTINGS("Ajustes", "⚙")
@@ -81,6 +82,7 @@ class MainActivity : ComponentActivity() {
 private fun TunerChordsApp() {
     var destination by rememberSaveable { mutableStateOf(AppDestination.HOME) }
     var tunerStartsInStrobe by rememberSaveable { mutableStateOf(false) }
+    var chordDetail by remember { mutableStateOf<ChordDetailArgs?>(null) }
 
     Scaffold(
         bottomBar = {
@@ -118,7 +120,25 @@ private fun TunerChordsApp() {
                     onOpenSettings = { destination = AppDestination.SETTINGS }
                 )
                 AppDestination.TUNER -> TunerScreen(initialStrobeMode = tunerStartsInStrobe)
-                AppDestination.CHORDS -> ChordDictionaryScreen()
+                AppDestination.CHORDS -> ChordDictionaryScreen(
+                    initialRootNote = chordDetail?.rootNote ?: "C",
+                    initialFormulaId = chordDetail?.formula?.id ?: "maj",
+                    onOpenDetail = { root, formula, fingering, instrument, tuning ->
+                        chordDetail = ChordDetailArgs(root, formula, fingering, instrument, tuning)
+                        destination = AppDestination.CHORD_DETAIL
+                    }
+                )
+                AppDestination.CHORD_DETAIL -> chordDetail?.let { detail ->
+                    ChordDetailFretboardScreen(
+                        rootNote = detail.rootNote,
+                        formula = detail.formula,
+                        fingering = detail.fingering,
+                        instrument = detail.instrument,
+                        tuning = detail.tuning,
+                        onBack = { destination = AppDestination.CHORDS },
+                        onSimplify = { destination = AppDestination.CHORDS }
+                    )
+                } ?: ChordDictionaryScreen()
                 AppDestination.FAVORITES -> FavoritesScreen()
                 AppDestination.HISTORY -> HistoryScreen()
                 AppDestination.SETTINGS -> SettingsScreen()
@@ -126,6 +146,14 @@ private fun TunerChordsApp() {
         }
     }
 }
+
+private data class ChordDetailArgs(
+    val rootNote: String,
+    val formula: com.tunerchords.studio.core.music.ChordFormula,
+    val fingering: com.tunerchords.studio.core.music.ChordFingering,
+    val instrument: com.tunerchords.studio.core.instruments.InstrumentDefinition,
+    val tuning: com.tunerchords.studio.core.instruments.TuningDefinition
+)
 
 @Composable
 private fun TunerScreen(initialStrobeMode: Boolean = false) {
