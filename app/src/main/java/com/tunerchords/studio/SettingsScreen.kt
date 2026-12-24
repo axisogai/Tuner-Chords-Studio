@@ -182,7 +182,8 @@ private fun FavoriteTuningAction(
 ) {
     val context = LocalContext.current
     val favoriteId = "tuning:${instrument.id}:${tuning.id}"
-    val favorites by FavoriteRepository.observe(context).collectAsState(initial = emptyList())
+    val favoritesFlow = remember(context) { FavoriteRepository.observe(context) }
+    val favorites by favoritesFlow.collectAsState(initial = emptyList())
     val isFavorite = favorites.any { it.id == favoriteId }
     val scope = rememberCoroutineScope()
     OutlinedButton(
