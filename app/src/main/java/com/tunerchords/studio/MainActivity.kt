@@ -87,7 +87,7 @@ private fun TunerChordsApp() {
     Scaffold(
         bottomBar = {
             NavigationBar {
-                AppDestination.entries.forEach { item ->
+                AppDestination.entries.filter { it != AppDestination.CHORD_DETAIL }.forEach { item ->
                     NavigationBarItem(
                         selected = destination == item,
                         onClick = { destination = item },
