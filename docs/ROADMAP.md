@@ -44,7 +44,13 @@ Fórmulas, catálogo, busca/filtros, digitações validadas, diagramas tradicion
 Simplificação de digitação, redução transparente de notas, substituições diferenciadas e reprodução de acordes/notas.
 
 ## Etapa 6 — Favoritos, histórico e configurações
-Room/DataStore, preferências, favoritos, histórico e migrações sem perda.
+- [x] Persistência local de favoritos com Room/SQLite.
+- [x] Importação dos favoritos JSON legados de SharedPreferences na criação do banco.
+- [x] Salvar/remover acordes, posições individuais e afinações.
+- [x] Coleção de favoritos reativa via Flow, atualizada automaticamente.
+- [ ] Migrar preferências de instrumento/afinação e A4 para DataStore.
+- [ ] Histórico opcional de afinações e acordes.
+- [ ] Testes de integração da persistência e da migração em ambiente Android.
 
 ## Etapa 7 — Integração e APK de teste
 Regressão, desempenho/latência, acessibilidade, telas maiores, APK e instruções de validação.
