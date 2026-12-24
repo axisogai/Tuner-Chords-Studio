@@ -14,6 +14,7 @@
 | D-010 | Headstock configurável por instrumento e disposição real | Aprovada |
 | D-011 | Músicas/cifras ficam para versão futura | Aprovada |
 | D-012 | Room/SQLite como persistência dos favoritos, com migração não destrutiva do JSON legado | Implementada |
+| D-013 | Preferences DataStore para instrumento, afinação, headstock e A4, migrando os SharedPreferences legados | Implementada |
 
 ## Em aberto
 - Identidade gráfica final e assets.
