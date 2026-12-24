@@ -93,7 +93,7 @@ fun SettingsScreen(
                     fontWeight = FontWeight.SemiBold,
                     color = StudioColors.TextPrimary
                 )
-                Text("Preferências do estúdio · Offline", style = MaterialTheme.typography.bodySmall,
+                Text("Versão 1.2.0 · Offline", style = MaterialTheme.typography.bodySmall,
                     color = StudioColors.TextSecondary)
             }
         }
@@ -167,19 +167,32 @@ fun SettingsScreen(
                     Text("$referenceHz Hz", color = StudioColors.TextPrimary,
                         style = MaterialTheme.typography.titleMedium)
                 }
-                Slider(
-                    value = appPreferences.referenceA4Hz,
-                    onValueChange = { value ->
-                        scope.launch { AppPreferencesRepository.updateReferenceA4(context, value) }
-                    },
-                    valueRange = 430f..450f,
-                    steps = 19
-                )
-                OutlinedButton(
-                    onClick = { scope.launch { AppPreferencesRepository.updateReferenceA4(context, 440f) } },
-                    modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Restaurar padrão · 440 Hz")
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                AppPreferencesRepository.updateReferenceA4(
+                                    context, (appPreferences.referenceA4Hz - 1f).coerceAtLeast(430f)
+                                )
+                            }
+                        }
+                    ) { Text("−") }
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                AppPreferencesRepository.updateReferenceA4(
+                                    context, (appPreferences.referenceA4Hz + 1f).coerceAtMost(450f)
+                                )
+                            }
+                        }
+                    ) { Text("+") }
+                    OutlinedButton(
+                        onClick = { scope.launch { AppPreferencesRepository.updateReferenceA4(context, 440f) } }
+                    ) { Text("Reset 440") }
                 }
                 Text(
                     "O afinador usa o microfone do aparelho. A entrada de áudio é ativada quando você inicia uma sessão.",
