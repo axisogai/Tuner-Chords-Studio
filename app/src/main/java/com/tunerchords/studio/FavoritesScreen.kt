@@ -25,7 +25,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun FavoritesScreen() {
     val context = LocalContext.current
-    val favorites by FavoriteRepository.observe(context).collectAsState(initial = emptyList())
+    val favoritesFlow = remember(context) { FavoriteRepository.observe(context) }
+    val favorites by favoritesFlow.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
 
     Column(
