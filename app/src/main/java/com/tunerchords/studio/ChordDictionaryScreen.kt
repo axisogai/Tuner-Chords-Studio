@@ -4,6 +4,8 @@ import android.content.res.Configuration
 import android.graphics.Paint as NativePaint
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -62,6 +64,7 @@ import com.tunerchords.studio.core.music.ChordInversion
 import com.tunerchords.studio.core.music.ChordVoicingAnalyzer
 import com.tunerchords.studio.core.music.ChordFingering
 import com.tunerchords.studio.core.music.ChordFingeringGenerator
+import com.tunerchords.studio.ui.theme.StudioColors
 import com.tunerchords.studio.core.music.ChordShapeDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -179,74 +182,70 @@ fun ChordDictionaryScreen() {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier.fillMaxSize()
+            .background(StudioColors.Background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Acordes", style = MaterialTheme.typography.titleLarge)
-            InfoHint("Escolha a nota fundamental e a fórmula. As digitações compatíveis aparecem primeiro.")
-        }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Bottom
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(0.32f)) {
-                Text("Fundamental", style = MaterialTheme.typography.labelMedium)
-                OutlinedButton(
-                    onClick = { rootMenuExpanded = true },
-                    modifier = Modifier.fillMaxWidth().height(44.dp),
-                    shape = MaterialTheme.shapes.small
-                ) {
-                    Text(rootNote)
-                }
-                DropdownMenu(
-                    expanded = rootMenuExpanded,
-                    onDismissRequest = { rootMenuExpanded = false }
-                ) {
-                    rootNoteNames.forEach { note ->
-                        DropdownMenuItem(
-                            text = { Text(note) },
-                            onClick = {
-                                rootNote = note
-                                inversionFilter = "all"
-                                rootMenuExpanded = false
-                            }
-                        )
-                    }
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Tuner & Chords Studio", style = MaterialTheme.typography.labelLarge,
+                    color = StudioColors.TextSecondary)
+                Text("Dicionário de Acordes", style = MaterialTheme.typography.headlineMedium,
+                    color = StudioColors.TextPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             }
-            Column(modifier = Modifier.weight(0.68f)) {
-                Text("Buscar acorde", style = MaterialTheme.typography.labelMedium)
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { query ->
-                        searchQuery = query
-                        ChordSearchQuery.parse(query)?.let { parsed ->
-                            rootNote = parsed.rootNote
-                            selectedFormulaId = parsed.formula.id
-                            inversionFilter = "all"
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    textStyle = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 10.sp,
-                        lineHeight = 14.sp
-                    ),
-                    placeholder = { Text("Maior, menor, maj7…", style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, lineHeight = 12.sp)) },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.small,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                        focusedBorderColor = MaterialTheme.colorScheme.outline
+            Surface(shape = MaterialTheme.shapes.extraLarge, color = StudioColors.CardSurface) {
+                Text("Offline", color = StudioColors.TunedGreen,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        InfoHint("Escolha a nota fundamental e a fórmula. As digitações compatíveis aparecem primeiro.")
+        Text("Buscar acorde", style = MaterialTheme.typography.labelMedium, color = StudioColors.TextSecondary)
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { query ->
+                searchQuery = query
+                ChordSearchQuery.parse(query)?.let { parsed ->
+                    rootNote = parsed.rootNote
+                    selectedFormulaId = parsed.formula.id
+                    inversionFilter = "all"
+                }
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+            textStyle = MaterialTheme.typography.bodyMedium,
+            placeholder = { Text("Ex.: C#, Cb, Cmaj7, Caum, Cadd9…") },
+            singleLine = true,
+            shape = MaterialTheme.shapes.extraLarge,
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor = StudioColors.SubtleBorder,
+                focusedBorderColor = MaterialTheme.colorScheme.primary
+            )
+        )
+        Text("Nota fundamental", style = MaterialTheme.typography.labelMedium, color = StudioColors.TextSecondary)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            items(rootNoteNames) { note ->
+                FilterChip(
+                    selected = rootNote == note,
+                    onClick = { rootNote = note; searchQuery = ""; inversionFilter = "all" },
+                    label = { Text(note) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = StudioColors.LavenderAccent,
+                        selectedLabelColor = StudioColors.TextPrimary
                     )
                 )
             }
         }
+        Text("Família de acordes", style = MaterialTheme.typography.labelMedium, color = StudioColors.TextSecondary)
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             formulaGroups.forEach { group ->
                 FilterChip(
