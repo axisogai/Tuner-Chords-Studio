@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun TunerChordsApp() {
     var destination by rememberSaveable { mutableStateOf(AppDestination.HOME) }
+    var tunerStartsInStrobe by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         bottomBar = {
@@ -103,14 +104,20 @@ private fun TunerChordsApp() {
         ) {
             when (destination) {
                 AppDestination.HOME -> HomeDashboardScreen(
-                    onOpenTuner = { destination = AppDestination.TUNER },
-                    onOpenStrobe = { destination = AppDestination.TUNER },
+                    onOpenTuner = {
+                        tunerStartsInStrobe = false
+                        destination = AppDestination.TUNER
+                    },
+                    onOpenStrobe = {
+                        tunerStartsInStrobe = true
+                        destination = AppDestination.TUNER
+                    },
                     onOpenFavorites = { destination = AppDestination.FAVORITES },
                     onOpenDictionary = { destination = AppDestination.CHORDS },
                     onOpenHistory = { destination = AppDestination.HISTORY },
                     onOpenSettings = { destination = AppDestination.SETTINGS }
                 )
-                AppDestination.TUNER -> TunerScreen()
+                AppDestination.TUNER -> TunerScreen(initialStrobeMode = tunerStartsInStrobe)
                 AppDestination.CHORDS -> ChordDictionaryScreen()
                 AppDestination.FAVORITES -> FavoritesScreen()
                 AppDestination.HISTORY -> HistoryScreen()
@@ -121,7 +128,7 @@ private fun TunerChordsApp() {
 }
 
 @Composable
-private fun TunerScreen() {
+private fun TunerScreen(initialStrobeMode: Boolean = false) {
     val context = LocalContext.current
     val historyScope = rememberCoroutineScope()
     val preferencesFlow = remember(context) { AppPreferencesRepository.observe(context) }
@@ -135,7 +142,7 @@ private fun TunerScreen() {
     val readingState = remember { mutableStateOf<TunerReading?>(null) }
     var status by rememberSaveable { mutableStateOf("Pronto para afinar") }
     var isRunning by rememberSaveable { mutableStateOf(false) }
-    var strobeMode by rememberSaveable { mutableStateOf(false) }
+    var strobeMode by rememberSaveable { mutableStateOf(initialStrobeMode) }
     var selectedStringNumber by rememberSaveable { mutableStateOf(0) }
     var stringMenuExpanded by remember { mutableStateOf(false) }
     val stringCount = selectedTuning?.physicalStringPitches?.size ?: 0
