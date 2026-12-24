@@ -1,6 +1,5 @@
 package com.tunerchords.studio
 
-import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Paint as NativePaint
 import android.graphics.Typeface
@@ -104,19 +103,12 @@ private fun spellChordTone(root: String, interval: com.tunerchords.studio.core.m
 fun ChordDictionaryScreen() {
     val context = LocalContext.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val instrumentAndTuning = remember(context) {
-        val preferences = context.getSharedPreferences("instrument_settings", Context.MODE_PRIVATE)
-        val instrumentId = preferences.getString("instrument_id", InstrumentCatalog.guitar6.id)
-        val tuningId = preferences.getString("tuning_id", TuningCatalog.guitar6Standard.id)
-        val instrument = InstrumentCatalog.all.firstOrNull { it.id == instrumentId }
-            ?: InstrumentCatalog.guitar6
-        val tuning = TuningCatalog.all.firstOrNull {
-            it.id == tuningId && it.instrumentId == instrument.id
-        }
-        instrument to tuning
-    }
-    val instrument = instrumentAndTuning.first
-    val tuning = instrumentAndTuning.second
+    val preferencesFlow = remember(context) { AppPreferencesRepository.observe(context) }
+    val appPreferences by preferencesFlow.collectAsState(initial = AppPreferences())
+    val instrument = InstrumentCatalog.all.firstOrNull { it.id == appPreferences.instrumentId }
+        ?: InstrumentCatalog.guitar6
+    val tuning = TuningCatalog.forInstrument(instrument)
+        .firstOrNull { it.id == appPreferences.tuningId }
     val chordDatabase by produceState<ChordShapeDatabase?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO) { ChordShapeDatabase.load(context) }
     }
