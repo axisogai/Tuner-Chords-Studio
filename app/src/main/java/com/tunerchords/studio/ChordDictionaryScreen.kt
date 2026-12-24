@@ -77,6 +77,7 @@ private val rootNoteNames = listOf(
     "Cb", "C", "C#", "Db", "D", "D#", "Eb", "E", "E#", "Fb", "F", "F#", "Gb",
     "G", "G#", "Ab", "A", "A#", "Bb", "B", "B#"
 )
+private val naturalRootNoteNames = listOf("C", "D", "E", "F", "G", "A", "B")
 
 private val naturalPitchClasses = mapOf(
     'C' to 0, 'D' to 2, 'E' to 4, 'F' to 5, 'G' to 7, 'A' to 9, 'B' to 11
@@ -223,8 +224,6 @@ fun ChordDictionaryScreen(
                     style = MaterialTheme.typography.labelMedium)
             }
         }
-        InfoHint("Escolha a nota fundamental e a fórmula. As digitações compatíveis aparecem primeiro.")
-        Text("Buscar acorde", style = MaterialTheme.typography.labelMedium, color = StudioColors.TextSecondary)
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { query ->
@@ -235,35 +234,66 @@ fun ChordDictionaryScreen(
                     inversionFilter = "all"
                 }
             },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             textStyle = MaterialTheme.typography.bodyMedium,
             placeholder = { Text("Ex.: C#, Cb, Cmaj7, Caum, Cadd9…") },
             singleLine = true,
             shape = MaterialTheme.shapes.extraLarge,
             colors = OutlinedTextFieldDefaults.colors(
                 unfocusedBorderColor = StudioColors.SubtleBorder,
-                focusedBorderColor = MaterialTheme.colorScheme.primary
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                focusedTextColor = StudioColors.TextPrimary,
+                unfocusedTextColor = StudioColors.TextPrimary,
+                focusedPlaceholderColor = StudioColors.TextSecondary,
+                unfocusedPlaceholderColor = StudioColors.TextSecondary
             )
         )
-        Text("Nota fundamental", style = MaterialTheme.typography.labelMedium, color = StudioColors.TextSecondary)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            items(rootNoteNames) { note ->
-                FilterChip(
-                    selected = rootNote == note,
-                    onClick = { rootNote = note; searchQuery = ""; inversionFilter = "all" },
-                    label = { Text(note) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = StudioColors.LavenderAccent,
-                        selectedLabelColor = StudioColors.TextPrimary
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            LazyRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                items(naturalRootNoteNames) { note ->
+                    FilterChip(
+                        selected = rootNote == note,
+                        onClick = { rootNote = note; searchQuery = ""; inversionFilter = "all" },
+                        label = { Text(note, style = MaterialTheme.typography.labelSmall) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = StudioColors.LavenderAccent,
+                            selectedLabelColor = StudioColors.TextPrimary
+                        )
                     )
+                }
+            }
+            Box {
+                FilterChip(
+                    selected = rootNote !in naturalRootNoteNames,
+                    onClick = { rootMenuExpanded = true },
+                    label = { Text("# / b", style = MaterialTheme.typography.labelSmall) }
                 )
+                DropdownMenu(
+                    expanded = rootMenuExpanded,
+                    onDismissRequest = { rootMenuExpanded = false }
+                ) {
+                    rootNoteNames.filter { it !in naturalRootNoteNames }.forEach { note ->
+                        DropdownMenuItem(
+                            text = { Text(note) },
+                            onClick = {
+                                rootNote = note
+                                searchQuery = ""
+                                inversionFilter = "all"
+                                rootMenuExpanded = false
+                            }
+                        )
+                    }
+                }
             }
         }
-        Text("Família de acordes", style = MaterialTheme.typography.labelMedium, color = StudioColors.TextSecondary)
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             formulaGroups.forEach { group ->
                 FilterChip(
@@ -285,7 +315,7 @@ fun ChordDictionaryScreen(
                         selectedFormulaId = formulas.firstOrNull { it.id in ids }?.id ?: ""
                         inversionFilter = "all"
                     },
-                    modifier = Modifier.heightIn(min = 30.dp),
+                    modifier = Modifier.heightIn(min = 28.dp),
                     label = { Text(group, style = MaterialTheme.typography.labelSmall) }
                 )
             }
