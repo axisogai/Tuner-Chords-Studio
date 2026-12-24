@@ -142,7 +142,10 @@ private fun TunerChordsApp() {
                 } ?: ChordDictionaryScreen()
                 AppDestination.FAVORITES -> FavoritesScreen()
                 AppDestination.HISTORY -> HistoryScreen()
-                AppDestination.SETTINGS -> SettingsScreen(onOpenHeadstockEditor = { destination = AppDestination.HEADSTOCK_EDITOR })
+                AppDestination.SETTINGS -> SettingsScreen(
+                    onBack = { destination = AppDestination.HOME },
+                    onEditHeadstock = { destination = AppDestination.HEADSTOCK_EDITOR }
+                )
                 AppDestination.HEADSTOCK_EDITOR -> HeadstockEditorScreen(
                     onBack = { destination = AppDestination.SETTINGS },
                     onSave = { destination = AppDestination.SETTINGS }
