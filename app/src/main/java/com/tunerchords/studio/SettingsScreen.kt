@@ -23,7 +23,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -44,29 +43,18 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen() {
     val context = LocalContext.current
-    val preferences = remember {
-        context.getSharedPreferences("instrument_settings", android.content.Context.MODE_PRIVATE)
-    }
-    val tunerPreferences = remember {
-        context.getSharedPreferences("tuner_settings", android.content.Context.MODE_PRIVATE)
-    }
-    var referenceA4Hz by rememberSaveable {
-        mutableStateOf(tunerPreferences.getFloat("reference_a4_hz", 440f))
-    }
+    val preferencesFlow = remember(context) { AppPreferencesRepository.observe(context) }
+    val appPreferences by preferencesFlow.collectAsState(initial = AppPreferences())
+    val scope = rememberCoroutineScope()
+    val referenceA4Hz = appPreferences.referenceA4Hz
     val instruments = InstrumentCatalog.all
-    var instrumentId by rememberSaveable {
-        mutableStateOf(preferences.getString("instrument_id", InstrumentCatalog.guitar6.id) ?: InstrumentCatalog.guitar6.id)
-    }
-    val instrument = instruments.firstOrNull { it.id == instrumentId } ?: InstrumentCatalog.guitar6
+    val instrument = instruments.firstOrNull { it.id == appPreferences.instrumentId }
+        ?: InstrumentCatalog.guitar6
     val tunings = TuningCatalog.forInstrument(instrument)
-    var tuningId by rememberSaveable {
-        mutableStateOf(preferences.getString("tuning_id", TuningCatalog.guitar6Standard.id) ?: TuningCatalog.guitar6Standard.id)
-    }
+    val tuningId = appPreferences.tuningId
     val selectedTuning = tunings.firstOrNull { it.id == tuningId }
     val presets = HeadstockLayoutFactory.supportedPresets(instrument)
-    var presetId by rememberSaveable {
-        mutableStateOf(preferences.getString("headstock_preset", "") ?: "")
-    }
+    val presetId = appPreferences.headstockPresetId
     val selectedPreset = presets.firstOrNull { it.id == presetId } ?: presets.firstOrNull()
     val layout = selectedPreset?.let { HeadstockLayoutFactory.create(instrument, it) }
 
@@ -92,14 +80,11 @@ fun SettingsScreen() {
             options = instruments.map { it.displayName },
             onSelected = { name ->
                 val next = instruments.first { it.displayName == name }
-                instrumentId = next.id
-                tuningId = TuningCatalog.forInstrument(next).firstOrNull()?.id.orEmpty()
-                presetId = HeadstockLayoutFactory.supportedPresets(next).firstOrNull()?.id.orEmpty()
-                preferences.edit()
-                    .putString("instrument_id", instrumentId)
-                    .putString("tuning_id", tuningId)
-                    .putString("headstock_preset", presetId)
-                    .apply()
+                val nextTuningId = TuningCatalog.forInstrument(next).firstOrNull()?.id.orEmpty()
+                val nextPresetId = HeadstockLayoutFactory.supportedPresets(next).firstOrNull()?.id.orEmpty()
+                scope.launch {
+                    AppPreferencesRepository.updateInstrumentSetup(context, next.id, nextTuningId, nextPresetId)
+                }
             }
         )
 
@@ -115,8 +100,8 @@ fun SettingsScreen() {
                 selected = selectedTuning?.displayName ?: tunings.first().displayName,
                 options = tunings.map { it.displayName },
                 onSelected = { name ->
-                    tuningId = tunings.first { it.displayName == name }.id
-                    preferences.edit().putString("tuning_id", tuningId).apply()
+                    val nextTuningId = tunings.first { it.displayName == name }.id
+                    scope.launch { AppPreferencesRepository.updateTuning(context, nextTuningId) }
                 }
             )
             selectedTuning?.let { tuning ->
@@ -135,8 +120,8 @@ fun SettingsScreen() {
                 selected = selectedPreset.displayName,
                 options = presets.map { it.displayName },
                 onSelected = { name ->
-                    presetId = presets.first { it.displayName == name }.id
-                    preferences.edit().putString("headstock_preset", presetId).apply()
+                    val nextPresetId = presets.first { it.displayName == name }.id
+                    scope.launch { AppPreferencesRepository.updateHeadstockPreset(context, nextPresetId) }
                 }
             )
             HeadstockPreview(instrument, layout.pegs.map { it.normalizedX to it.normalizedY })
@@ -156,8 +141,7 @@ fun SettingsScreen() {
             value = referenceA4Hz,
             onValueChange = { value ->
                 val rounded = value.toInt().toFloat()
-                referenceA4Hz = rounded
-                tunerPreferences.edit().putFloat("reference_a4_hz", rounded).apply()
+                scope.launch { AppPreferencesRepository.updateReferenceA4(context, rounded) }
             },
             valueRange = 430f..450f,
             steps = 19
@@ -165,8 +149,7 @@ fun SettingsScreen() {
         Text("Ajustável de 430 a 450 Hz, em passos de 1 Hz. O padrão é 440 Hz.")
         OutlinedButton(
             onClick = {
-                referenceA4Hz = 440f
-                tunerPreferences.edit().putFloat("reference_a4_hz", 440f).apply()
+                scope.launch { AppPreferencesRepository.updateReferenceA4(context, 440f) }
             },
             modifier = Modifier.fillMaxWidth()
         ) {
