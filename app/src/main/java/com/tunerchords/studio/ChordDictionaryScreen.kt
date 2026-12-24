@@ -57,6 +57,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tunerchords.studio.core.instruments.InstrumentDefinition
+import com.tunerchords.studio.core.instruments.TuningDefinition
 import com.tunerchords.studio.core.instruments.InstrumentCatalog
 import com.tunerchords.studio.core.instruments.TuningCatalog
 import com.tunerchords.studio.core.music.ChordFormula
@@ -105,7 +107,11 @@ private fun spellChordTone(root: String, interval: com.tunerchords.studio.core.m
 }
 
 @Composable
-fun ChordDictionaryScreen() {
+fun ChordDictionaryScreen(
+    initialRootNote: String = "C",
+    initialFormulaId: String = "maj",
+    onOpenDetail: (String, ChordFormula, ChordFingering, InstrumentDefinition, TuningDefinition) -> Unit = { _, _, _, _, _ -> }
+) {
     val context = LocalContext.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val preferencesFlow = remember(context) { AppPreferencesRepository.observe(context) }
@@ -129,9 +135,9 @@ fun ChordDictionaryScreen() {
         }
     }
 
-    var rootNote by rememberSaveable { mutableStateOf("C") }
+    var rootNote by rememberSaveable { mutableStateOf(initialRootNote) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectedFormulaId by rememberSaveable { mutableStateOf("maj") }
+    var selectedFormulaId by rememberSaveable { mutableStateOf(initialFormulaId) }
     var selectedFormulaGroup by rememberSaveable { mutableStateOf("M") }
     var rootMenuExpanded by remember { mutableStateOf(false) }
     var inversionMenuExpanded by remember { mutableStateOf(false) }
@@ -304,7 +310,10 @@ fun ChordDictionaryScreen() {
                 onInversionFilterChange = { inversionFilter = it },
                 isLandscape = isLandscape,
                 inversionMenuExpanded = inversionMenuExpanded,
-                onInversionMenuExpandedChange = { inversionMenuExpanded = it }
+                onInversionMenuExpandedChange = { inversionMenuExpanded = it },
+                onOpenDetail = { fingering ->
+                    if (tuning != null) onOpenDetail(rootNote, selectedFormula, fingering, instrument, tuning)
+                }
             )
         }
     }
@@ -474,7 +483,8 @@ private fun SelectedChordFingerings(
     onInversionFilterChange: (String) -> Unit,
     isLandscape: Boolean,
     inversionMenuExpanded: Boolean,
-    onInversionMenuExpandedChange: (Boolean) -> Unit
+    onInversionMenuExpandedChange: (Boolean) -> Unit,
+    onOpenDetail: (ChordFingering) -> Unit
 ) {
     val context = LocalContext.current
     val favoritesFlow = remember(context) { FavoriteRepository.observe(context) }
@@ -609,6 +619,9 @@ private fun SelectedChordFingerings(
                                 )
                             }
                             ChordDiagram(fingering, stringLabels)
+                            OutlinedButton(onClick = { onOpenDetail(fingering) }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Ver braço completo")
+                            }
                             Text(voicingAnalysis.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                             Text(fingering.fretNotation, style = MaterialTheme.typography.titleLarge)
                             Text(
