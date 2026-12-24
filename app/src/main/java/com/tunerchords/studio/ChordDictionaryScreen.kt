@@ -425,7 +425,7 @@ private fun ChordDiagram(
     val ink = MaterialTheme.colorScheme.onSurface
     val accent = MaterialTheme.colorScheme.primary
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.width(200.dp).height(300.dp)) {
+        Canvas(modifier = Modifier.width(240.dp).height(300.dp)) {
             val count = fingering.courses.size
             if (count < 2) return@Canvas
             // Traditional chord-box orientation: strings run vertically and frets horizontally.
@@ -659,6 +659,17 @@ private fun SelectedChordFingerings(
                                         "Os números indicam os dedos; a linha superior mais grossa representa a pestana."
                                 )
                             }
+                            Text(
+                                "$rootNote${formula.symbol}",
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = StudioColors.TextPrimary,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                            )
+                            Text(
+                                formula.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = StudioColors.TextSecondary
+                            )
                             ChordDiagram(fingering, stringLabels)
                             OutlinedButton(onClick = { onOpenDetail(fingering) }, modifier = Modifier.fillMaxWidth()) {
                                 Text("Ver braço completo")
