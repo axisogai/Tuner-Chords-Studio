@@ -465,7 +465,8 @@ private fun ChordDiagram(
         }
     }
 }
-@Composableprivate fun SelectedChordFingerings(
+@Composable
+private fun SelectedChordFingerings(
     rootNote: String,
     formula: ChordFormula,
     tuningName: String?,
