@@ -138,7 +138,18 @@ fun ChordDictionaryScreen(
     var rootNote by rememberSaveable { mutableStateOf(initialRootNote) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedFormulaId by rememberSaveable { mutableStateOf(initialFormulaId) }
-    var selectedFormulaGroup by rememberSaveable { mutableStateOf("M") }
+    var selectedFormulaGroup by rememberSaveable {
+        mutableStateOf(when (initialFormulaId) {
+            "m", "m6", "m7" -> "m"
+            "dim", "dim7", "m7b5" -> "dim"
+            "aug" -> "aum"
+            "7", "7b9", "7#9", "7#11" -> "7"
+            "5", "sus2", "sus4" -> "5"
+            "9", "maj9", "m9", "m11", "13", "maj13", "m13" -> "9"
+            "add9", "add11" -> "add"
+            else -> "M"
+        })
+    }
     var rootMenuExpanded by remember { mutableStateOf(false) }
     var inversionMenuExpanded by remember { mutableStateOf(false) }
     var inversionFilter by rememberSaveable { mutableStateOf("all") }
