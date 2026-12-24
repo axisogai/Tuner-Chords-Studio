@@ -71,6 +71,8 @@ class TunerReadingStabilizerTest {
         stabilizer.accept(null) // Interrupt candidate confirmation.
         stabilizer.accept(reading(aboveBoundary))
         stabilizer.accept(null) // Keep A-sharp from being confirmed.
+        stabilizer.accept(reading(belowBoundary))
+        stabilizer.accept(reading(belowBoundary))
         val result = stabilizer.accept(reading(belowBoundary))
 
         assertEquals("A4", "${result!!.noteName}${result.octave}")
