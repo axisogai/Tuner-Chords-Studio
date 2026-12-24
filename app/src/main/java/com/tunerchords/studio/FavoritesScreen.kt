@@ -20,6 +20,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,8 +63,8 @@ fun FavoritesScreen() {
     Column(
         modifier = Modifier.fillMaxSize()
             .background(StudioColors.Background)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -67,8 +73,13 @@ fun FavoritesScreen() {
         ) {
             Text("Favoritos", style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.SemiBold, color = StudioColors.TextPrimary)
-            Text("Offline", style = MaterialTheme.typography.labelMedium,
-                color = StudioColors.TunedGreen)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("⌁ Offline", style = MaterialTheme.typography.labelSmall, color = StudioColors.TextSecondary)
+                IconButton(onClick = { query = "" }) {
+                    Icon(Icons.Default.Search, contentDescription = "Limpar busca", tint = StudioColors.TextSecondary)
+                }
+                Icon(Icons.Default.Tune, contentDescription = "Filtros", tint = StudioColors.TextSecondary)
+            }
         }
 
         OutlinedTextField(
@@ -77,6 +88,8 @@ fun FavoritesScreen() {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            trailingIcon = { Icon(Icons.Default.Tune, contentDescription = "Filtros") },
             placeholder = { Text("Buscar nos favoritos…") },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = StudioColors.LavenderInteractive,
@@ -88,7 +101,11 @@ fun FavoritesScreen() {
             )
         )
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             FilterChip(
                 selected = selectedTab == "chords",
                 onClick = { selectedTab = "chords" },
@@ -97,16 +114,19 @@ fun FavoritesScreen() {
             FilterChip(
                 selected = selectedTab == "tunings",
                 onClick = { selectedTab = "tunings" },
-                label = { Text("Afinações & Headstocks (${favorites.count { it.type == FavoriteType.TUNING }})") }
+                label = { Text("♬  Afinações & Headstocks (${favorites.count { it.type == FavoriteType.TUNING }})") }
             )
         }
 
-        Text(
-            if (selectedTab == "chords") "Acordes salvos" else "Afinações e headstocks salvos",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = StudioColors.TextPrimary
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                if (selectedTab == "chords") "Acordes Salvos" else "Afinações & Headstocks Salvas",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = StudioColors.TextPrimary
+            )
+            Text("★", color = StudioColors.WarningAmber)
+        }
 
         if (visibleFavorites.isEmpty()) {
             Card(
