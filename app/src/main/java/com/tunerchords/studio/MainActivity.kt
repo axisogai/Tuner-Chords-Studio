@@ -30,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -115,19 +116,14 @@ private fun TunerChordsApp() {
 @Composable
 private fun TunerScreen() {
     val context = LocalContext.current
-    val referenceA4Hz = remember(context) {
-        context.getSharedPreferences("tuner_settings", android.content.Context.MODE_PRIVATE)
-            .getFloat("reference_a4_hz", 440f).toDouble()
-    }
-    val selectedTuning = remember(context) {
-        val preferences = context.getSharedPreferences("instrument_settings", android.content.Context.MODE_PRIVATE)
-        val instrumentId = preferences.getString("instrument_id", InstrumentCatalog.guitar6.id)
-        val tuningId = preferences.getString("tuning_id", TuningCatalog.guitar6Standard.id)
-        TuningCatalog.all.firstOrNull { it.id == tuningId && it.instrumentId == instrumentId }
-            ?: TuningCatalog.forInstrument(
-                InstrumentCatalog.all.firstOrNull { it.id == instrumentId } ?: InstrumentCatalog.guitar6
-            ).firstOrNull()
-    }
+    val preferencesFlow = remember(context) { AppPreferencesRepository.observe(context) }
+    val appPreferences by preferencesFlow.collectAsState(initial = AppPreferences())
+    val referenceA4Hz = appPreferences.referenceA4Hz.toDouble()
+    val instrument = InstrumentCatalog.all.firstOrNull { it.id == appPreferences.instrumentId }
+        ?: InstrumentCatalog.guitar6
+    val selectedTuning = TuningCatalog.forInstrument(instrument)
+        .firstOrNull { it.id == appPreferences.tuningId }
+        ?: TuningCatalog.forInstrument(instrument).firstOrNull()
     val readingState = remember { mutableStateOf<TunerReading?>(null) }
     var status by rememberSaveable { mutableStateOf("Pronto para afinar") }
     var isRunning by rememberSaveable { mutableStateOf(false) }
@@ -137,7 +133,7 @@ private fun TunerScreen() {
     val stringCount = selectedTuning?.physicalStringPitches?.size ?: 0
     val effectiveStringNumber = selectedStringNumber.takeIf { it in 1..stringCount } ?: 0
 
-    val controller = remember(context) {
+    val controller = remember(context, referenceA4Hz) {
         TunerController(
             context = context,
             onReading = { readingState.value = it },
@@ -340,29 +336,18 @@ private fun HomeScreen(
     onOpenSettings: () -> Unit
 ) {
     val context = LocalContext.current
-    val activeSetup = remember(context) {
-        val preferences = context.getSharedPreferences(
-            "instrument_settings",
-            android.content.Context.MODE_PRIVATE
-        )
-        val instrumentId = preferences.getString("instrument_id", InstrumentCatalog.guitar6.id)
-        val tuningId = preferences.getString("tuning_id", TuningCatalog.guitar6Standard.id)
-        val instrument = InstrumentCatalog.all.firstOrNull { it.id == instrumentId }
-            ?: InstrumentCatalog.guitar6
-        val tuning = TuningCatalog.all.firstOrNull {
-            it.id == tuningId && it.instrumentId == instrument.id
+    val preferencesFlow = remember(context) { AppPreferencesRepository.observe(context) }
+    val appPreferences by preferencesFlow.collectAsState(initial = AppPreferences())
+    val instrument = InstrumentCatalog.all.firstOrNull { it.id == appPreferences.instrumentId }
+        ?: InstrumentCatalog.guitar6
+    val tuning = TuningCatalog.forInstrument(instrument)
+        .firstOrNull { it.id == appPreferences.tuningId }
+    val preset = HeadstockPreset.entries.firstOrNull { it.id == appPreferences.headstockPresetId }
+        ?: HeadstockPreset.entries.firstOrNull {
+            HeadstockLayoutFactory.supportedPresets(instrument).any { supported -> supported.id == it.id }
         }
-        val presetId = preferences.getString("headstock_preset", "")
-        val preset = HeadstockPreset.entries.firstOrNull { it.id == presetId }
-            ?: HeadstockPreset.entries.firstOrNull {
-                HeadstockLayoutFactory.supportedPresets(instrument).any { supported -> supported.id == it.id }
-            }
-        Triple(instrument, tuning, preset)
-    }
-    val referenceA4 = context.getSharedPreferences(
-        "tuner_settings",
-        android.content.Context.MODE_PRIVATE
-    ).getFloat("reference_a4_hz", 440f).toInt()
+    val activeSetup = Triple(instrument, tuning, preset)
+    val referenceA4 = appPreferences.referenceA4Hz.toInt()
 
     Column(
         modifier = Modifier
