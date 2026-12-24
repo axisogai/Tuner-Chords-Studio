@@ -45,7 +45,8 @@ fun TunerMatrixPanel(
         .firstOrNull { it.id == headstockPresetId }
         ?: HeadstockLayoutFactory.supportedPresets(instrument).firstOrNull()
     val layout = preset?.let { HeadstockLayoutFactory.create(instrument, it) }
-    val activeStringNumber = stringMatch?.physicalStringNumber
+    val activeStringNumbers = stringMatch?.equivalentPhysicalStringNumbers?.toSet()
+        ?: stringMatch?.physicalStringNumber?.let(::setOf).orEmpty()
     val allStrings = instrument.courses.sortedBy { it.order }
         .flatMap { it.strings.sortedBy { string -> string.orderInCourse } }
     val pitchByStringId = buildMap {
@@ -60,9 +61,9 @@ fun TunerMatrixPanel(
             }
         }
     }
-    val activeStringId = activeStringNumber?.let { number ->
+    val activeStringIds = activeStringNumbers.mapNotNull { number ->
         allStrings.getOrNull(allStrings.size - number)?.id
-    }
+    }.toSet()
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -89,6 +90,8 @@ fun TunerMatrixPanel(
                         tuning == null -> "Selecione uma afinação compatível para identificar as cordas."
                         reading == null -> "Toque uma corda para identificar sua posição na matriz."
                         stringMatch == null -> "Leitura ativa, mas fora da faixa de uma corda solta desta afinação."
+                        stringMatch.equivalentPhysicalStringNumbers.size > 1 ->
+                            "Leitura atual: cordas ${stringMatch.equivalentPhysicalStringNumbers.sorted().joinToString("/")} · ${stringMatch.noteName}${stringMatch.octave} (mesma frequência; não distinguíveis)"
                         else -> "Leitura atual: ${stringMatch.physicalStringNumber}ª corda · ${stringMatch.noteName}${stringMatch.octave}"
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -138,7 +141,7 @@ fun TunerMatrixPanel(
                         layout.pegs.forEach { peg ->
                             val pegX = size.width * peg.normalizedX
                             val pegY = top + boardHeight * peg.normalizedY
-                            val isActive = peg.physicalStringId == activeStringId
+                            val isActive = peg.physicalStringId in activeStringIds
                             val pegColor = if (isActive) StudioColors.TunedGreen else StudioColors.TextSecondary
                             drawLine(
                                 color = pegColor,
@@ -172,7 +175,7 @@ fun TunerMatrixPanel(
 
         instrument.courses.sortedByDescending { it.order }.forEachIndexed { displayIndex, course ->
             val courseStrings = course.strings.sortedByDescending { it.orderInCourse }
-            val courseIsActive = courseStrings.any { it.id == activeStringId }
+            val courseIsActive = courseStrings.any { it.id in activeStringIds }
             Surface(
                 color = if (courseIsActive) Color(0xFF18352B) else StudioColors.CardSurface,
                 shape = RoundedCornerShape(14.dp),
@@ -206,7 +209,7 @@ fun TunerMatrixPanel(
                         courseStrings.forEach { string ->
                             val index = allStrings.indexOfFirst { it.id == string.id }
                             val stringNumber = allStrings.size - index
-                            val isActive = string.id == activeStringId
+                            val isActive = string.id in activeStringIds
                             val pitchLabel = pitchByStringId[string.id] ?: "—"
                             Surface(
                                 color = if (isActive) StudioColors.TunedGreen.copy(alpha = 0.16f)
