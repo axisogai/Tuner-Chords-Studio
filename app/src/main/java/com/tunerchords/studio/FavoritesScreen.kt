@@ -25,7 +25,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -76,10 +75,7 @@ fun FavoritesScreen() {
                 fontWeight = FontWeight.SemiBold, color = StudioColors.TextPrimary)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("⌁ Offline", style = MaterialTheme.typography.labelSmall, color = StudioColors.TextSecondary)
-                IconButton(onClick = { query = "" }) {
-                    Icon(Icons.Default.Close, contentDescription = "Limpar busca", tint = StudioColors.TextSecondary)
-                }
-                Icon(Icons.Default.Tune, contentDescription = "Filtros", tint = StudioColors.TextSecondary)
+                Icon(Icons.Default.Favorite, contentDescription = null, tint = StudioColors.LavenderInteractive)
             }
         }
 
@@ -90,7 +86,13 @@ fun FavoritesScreen() {
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-            trailingIcon = { Icon(Icons.Default.Tune, contentDescription = "Filtros") },
+            trailingIcon = {
+                if (query.isNotBlank()) {
+                    IconButton(onClick = { query = "" }) {
+                        Icon(Icons.Default.Close, contentDescription = "Limpar busca")
+                    }
+                }
+            },
             placeholder = { Text("Buscar nos favoritos…") },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = StudioColors.LavenderInteractive,
