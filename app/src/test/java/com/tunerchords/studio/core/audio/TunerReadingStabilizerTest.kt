@@ -64,9 +64,10 @@ class TunerReadingStabilizerTest {
         val stabilizer = TunerReadingStabilizer()
         val midpoint = 440.0 * Math.pow(2.0, 0.5 / 12.0)
 
-        stabilizer.accept(reading(midpoint - 0.08))
-        stabilizer.accept(reading(midpoint + 0.06)) // One frame classified as A-sharp.
-        val result = stabilizer.accept(reading(midpoint - 0.04))
+        stabilizer.accept(reading(440.0))
+        stabilizer.accept(reading(midpoint + 0.06)) // Candidate A-sharp.
+        stabilizer.accept(reading(midpoint - 0.04)) // Interrupt candidate.
+        val result = stabilizer.accept(reading(midpoint + 0.06))
 
         assertEquals("A4", "${result!!.noteName}${result.octave}")
         assertEquals(
