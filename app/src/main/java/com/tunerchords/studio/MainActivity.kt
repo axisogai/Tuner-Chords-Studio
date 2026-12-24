@@ -62,6 +62,7 @@ private enum class AppDestination(
     TUNER("Afinador", "♫"),
     CHORDS("Acordes", "♬"),
     CHORD_DETAIL("Detalhe", "⌁"),
+    HEADSTOCK_EDITOR("Headstock", "⌖"),
     FAVORITES("Favoritos", "☆"),
     HISTORY("Histórico", "◷"),
     SETTINGS("Ajustes", "⚙")
@@ -87,7 +88,7 @@ private fun TunerChordsApp() {
     Scaffold(
         bottomBar = {
             NavigationBar {
-                AppDestination.entries.filter { it != AppDestination.CHORD_DETAIL }.forEach { item ->
+                AppDestination.entries.filter { it != AppDestination.CHORD_DETAIL && it != AppDestination.HEADSTOCK_EDITOR }.forEach { item ->
                     NavigationBarItem(
                         selected = destination == item,
                         onClick = { destination = item },
@@ -141,7 +142,11 @@ private fun TunerChordsApp() {
                 } ?: ChordDictionaryScreen()
                 AppDestination.FAVORITES -> FavoritesScreen()
                 AppDestination.HISTORY -> HistoryScreen()
-                AppDestination.SETTINGS -> SettingsScreen()
+                AppDestination.SETTINGS -> SettingsScreen(onOpenHeadstockEditor = { destination = AppDestination.HEADSTOCK_EDITOR })
+                AppDestination.HEADSTOCK_EDITOR -> HeadstockEditorScreen(
+                    onBack = { destination = AppDestination.SETTINGS },
+                    onSave = { destination = AppDestination.SETTINGS }
+                )
             }
         }
     }
