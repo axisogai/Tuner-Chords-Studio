@@ -484,7 +484,8 @@ private fun SelectedChordFingerings(
     onInversionMenuExpandedChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
-    val favorites by FavoriteRepository.observe(context).collectAsState(initial = emptyList())
+    val favoritesFlow = remember(context) { FavoriteRepository.observe(context) }
+    val favorites by favoritesFlow.collectAsState(initial = emptyList())
     val favoriteScope = rememberCoroutineScope()
     val favoriteId = "chord:$instrumentName:$tuningName:$rootNote:${formula.id}"
     val isFavorite = favorites.any { it.id == favoriteId }
