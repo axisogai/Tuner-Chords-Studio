@@ -179,6 +179,7 @@ private fun TunerScreen(initialStrobeMode: Boolean = false) {
     var status by rememberSaveable { mutableStateOf("Pronto para afinar") }
     var isRunning by rememberSaveable { mutableStateOf(false) }
     var strobeMode by rememberSaveable { mutableStateOf(initialStrobeMode) }
+    var matrixMode by rememberSaveable { mutableStateOf(false) }
     var selectedStringNumber by rememberSaveable { mutableStateOf(0) }
     var stringMenuExpanded by remember { mutableStateOf(false) }
     val stringCount = selectedTuning?.physicalStringPitches?.size ?: 0
@@ -245,6 +246,9 @@ private fun TunerScreen(initialStrobeMode: Boolean = false) {
         Button(onClick = { strobeMode = !strobeMode }, modifier = Modifier.fillMaxWidth()) {
             Text(if (strobeMode) "Usar modo cromático" else "Usar modo estroboscópico")
         }
+        OutlinedButton(onClick = { matrixMode = !matrixMode }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (matrixMode) "Ocultar matriz de cordas" else "Abrir matriz de cordas")
+        }
         Text(status, style = MaterialTheme.typography.bodyMedium)
 
         Text(
@@ -275,6 +279,16 @@ private fun TunerScreen(initialStrobeMode: Boolean = false) {
             },
             style = MaterialTheme.typography.titleMedium
         )
+        if (matrixMode) {
+            TunerMatrixPanel(
+                instrument = instrument,
+                tuning = selectedTuning,
+                headstockPresetId = appPreferences.headstockPresetId,
+                reading = reading,
+                stringMatch = stringMatch,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
                 onClick = { stringMenuExpanded = true },
