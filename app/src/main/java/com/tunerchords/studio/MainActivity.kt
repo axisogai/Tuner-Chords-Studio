@@ -101,7 +101,8 @@ private fun TunerChordsApp() {
             when (destination) {
                 AppDestination.HOME -> HomeScreen(
                     onOpenTuner = { destination = AppDestination.TUNER },
-                    onOpenChords = { destination = AppDestination.CHORDS }
+                    onOpenChords = { destination = AppDestination.CHORDS },
+                    onOpenSettings = { destination = AppDestination.SETTINGS }
                 )
                 AppDestination.TUNER -> TunerScreen()
                 AppDestination.CHORDS -> ChordDictionaryScreen()
