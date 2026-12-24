@@ -35,7 +35,7 @@ abstract class FavoriteDatabase : RoomDatabase() {
     }
 }
 
-private class LegacyFavoritesMigration(
+internal class LegacyFavoritesMigration(
     private val context: Context
 ) : RoomDatabase.Callback() {
     override fun onCreate(db: SupportSQLiteDatabase) {
