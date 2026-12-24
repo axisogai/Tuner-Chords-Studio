@@ -15,3 +15,6 @@ Início, Afinador, Acordes, Favoritos e Configurações. Músicas e cifras ficam
 - [Arquitetura](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Decisões](docs/DECISIONS.md)
+
+## Persistência
+Favoritos de acordes, posições e afinações ficam armazenados localmente em Room/SQLite. Na primeira abertura do banco, os favoritos da versão anterior são importados automaticamente.
