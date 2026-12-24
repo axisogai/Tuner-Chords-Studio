@@ -19,10 +19,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -37,6 +39,7 @@ import com.tunerchords.studio.core.instruments.InstrumentCatalog
 import com.tunerchords.studio.core.instruments.InstrumentDefinition
 import com.tunerchords.studio.core.instruments.TuningCatalog
 import com.tunerchords.studio.core.instruments.TuningDefinition
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen() {
@@ -179,29 +182,29 @@ private fun FavoriteTuningAction(
 ) {
     val context = LocalContext.current
     val favoriteId = "tuning:${instrument.id}:${tuning.id}"
-    var isFavorite by rememberSaveable(favoriteId) {
-        mutableStateOf(FavoriteStore.contains(context, favoriteId))
-    }
+    val favorites by FavoriteRepository.observe(context).collectAsState(initial = emptyList())
+    val isFavorite = favorites.any { it.id == favoriteId }
+    val scope = rememberCoroutineScope()
     OutlinedButton(
         onClick = {
-            if (isFavorite) {
-                FavoriteStore.remove(context, favoriteId)
-                isFavorite = false
-            } else {
-                val pitches = tuning.physicalStringPitches.mapIndexed { index, pitch ->
-                    "${tuning.displayNoteNames?.get(index) ?: pitch.noteName}${pitch.octave}"
-                }.joinToString(" · ")
-                FavoriteStore.add(
-                    context,
-                    UserFavorite(
-                        id = favoriteId,
-                        type = FavoriteType.TUNING,
-                        title = tuning.displayName,
-                        subtitle = instrument.displayName,
-                        details = pitches
+            scope.launch {
+                if (isFavorite) {
+                    FavoriteRepository.remove(context, favoriteId)
+                } else {
+                    val pitches = tuning.physicalStringPitches.mapIndexed { index, pitch ->
+                        "${tuning.displayNoteNames?.get(index) ?: pitch.noteName}${pitch.octave}"
+                    }.joinToString(" · ")
+                    FavoriteRepository.add(
+                        context,
+                        UserFavorite(
+                            id = favoriteId,
+                            type = FavoriteType.TUNING,
+                            title = tuning.displayName,
+                            subtitle = instrument.displayName,
+                            details = pitches
+                        )
                     )
-                )
-                isFavorite = true
+                }
             }
         },
         modifier = Modifier.fillMaxWidth()
