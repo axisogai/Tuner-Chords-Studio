@@ -124,7 +124,7 @@ fun ChordDetailFretboardScreen(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(chordName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = StudioColors.TextPrimary)
-                Text(formula.name + " · " + instrument.displayName, style = MaterialTheme.typography.bodySmall, color = StudioColors.TextSecondary)
+                Text(instrument.displayName, style = MaterialTheme.typography.bodySmall, color = StudioColors.TextSecondary)
             }
             IconButton(onClick = {
                 scope.launch {
