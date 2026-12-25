@@ -80,7 +80,7 @@ class ChordAudioPlayer(
         var newTrack: AudioTrack? = null
 
         return try {
-            newTrack = AudioTrack.Builder()
+            val createdTrack = AudioTrack.Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -97,13 +97,12 @@ class ChordAudioPlayer(
                 .setTransferMode(AudioTrack.MODE_STATIC)
                 .setBufferSizeInBytes(pcm.size * Short.SIZE_BYTES)
                 .build()
+            newTrack = createdTrack
 
             synchronized(lock) {
                 releaseCurrentTrackLocked()
-                val track = newTrack
-                currentTrack = track
-                track.setNotificationMarkerPosition(pcm.size)
-                track.setPlaybackPositionUpdateListener(
+                currentTrack = createdTrack
+                createdTrack.setPlaybackPositionUpdateListener(
                     object : AudioTrack.OnPlaybackPositionUpdateListener {
                         override fun onMarkerReached(callbackTrack: AudioTrack) {
                             synchronized(lock) {
@@ -117,9 +116,12 @@ class ChordAudioPlayer(
                         override fun onPeriodicNotification(callbackTrack: AudioTrack) = Unit
                     }
                 )
-                val written = track.write(pcm, 0, pcm.size, AudioTrack.WRITE_BLOCKING)
+                val written = createdTrack.write(
+                    pcm, 0, pcm.size, AudioTrack.WRITE_BLOCKING
+                )
                 check(written == pcm.size) { "Could not write the complete audio buffer." }
-                track.play()
+                createdTrack.setNotificationMarkerPosition(pcm.size)
+                createdTrack.play()
             }
             true
         } catch (_: Exception) {
