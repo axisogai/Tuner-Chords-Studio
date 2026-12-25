@@ -1,4 +1,17 @@
 package com.tunerchords.studio
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -191,6 +204,7 @@ private data class ChordDetailArgs(
     val tuning: com.tunerchords.studio.core.instruments.TuningDefinition
 )
 
+
 @Composable
 private fun TunerScreen(initialStrobeMode: Boolean = false) {
     val context = LocalContext.current
@@ -224,7 +238,24 @@ private fun TunerScreen(initialStrobeMode: Boolean = false) {
             referenceA4Hz = referenceA4Hz
         )
     }
-    val currentController by rememberUpdatedState(controller)
+    var previousReferenceA4Hz by remember { mutableStateOf(referenceA4Hz) }
+
+    LaunchedEffect(referenceA4Hz) {
+        if (previousReferenceA4Hz != referenceA4Hz) {
+            readingState.value = null
+            if (isRunning) {
+                isRunning = false
+                status = "Referência A4 alterada. Inicie novamente o afinador."
+            }
+            previousReferenceA4Hz = referenceA4Hz
+        }
+    }
+
+    LaunchedEffect(instrument.id, selectedTuning?.id, stringCount) {
+        selectedStringNumber = 0
+        stringMenuExpanded = false
+        readingState.value = null
+    }
 
     fun beginCapture() {
         try {
@@ -246,265 +277,276 @@ private fun TunerScreen(initialStrobeMode: Boolean = false) {
     }
 
     DisposableEffect(controller) {
-        onDispose {
-            currentController.close()
-        }
+        onDispose { controller.close() }
     }
 
     val reading = readingState.value
     val stringMatch = reading?.let { current ->
         selectedTuning?.let {
             TuningStringMatcher.match(
-                current.frequencyHz,
-                it,
-                referenceA4Hz,
+                current.frequencyHz, it, referenceA4Hz,
                 physicalStringNumber = effectiveStringNumber.takeIf { number -> number > 0 }
             )
         }
     }
+
+    val toggleCapture: () -> Unit = {
+        if (isRunning) {
+            controller.stop()
+            reading?.let { lastReading ->
+                historyScope.launch {
+                    HistoryRepository.recordTuningSession(
+                        context = context,
+                        reading = lastReading,
+                        instrumentName = instrument.displayName,
+                        tuningName = selectedTuning?.displayName ?: "",
+                        referenceA4Hz = referenceA4Hz,
+                        stringNumber = stringMatch?.physicalStringNumber,
+                        stringNote = stringMatch?.let { match -> match.noteName + match.octave }
+                    )
+                }
+            }
+            isRunning = false
+            status = "Afinador pausado"
+        } else if (
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            beginCapture()
+        } else {
+            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    val shareDiagnostics: () -> Unit = {
+        val report = AppDiagnostics.read()
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Diagnóstico - Tuner & Chords Studio")
+            putExtra(Intent.EXTRA_TEXT, report)
+        }
+        context.startActivity(Intent.createChooser(shareIntent, "Compartilhar diagnóstico"))
+    }
+
+    val isInTune = reading != null && kotlin.math.abs(reading.cents) <= 0.5
+    val centsColor = when {
+        reading == null -> StudioColors.TextSecondary
+        isInTune -> StudioColors.TunedGreen
+        kotlin.math.abs(reading.cents) <= 5.0 -> StudioColors.WarningAmber
+        else -> StudioColors.LavenderInteractive
+    }
+
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(StudioColors.Background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = Modifier.fillMaxSize().background(StudioColors.Background)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("Afinador", style = MaterialTheme.typography.headlineMedium,
-                    color = StudioColors.TextPrimary)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     "${instrument.displayName} · ${selectedTuning?.displayName ?: "Afinação não definida"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = StudioColors.TextSecondary
-                )
-            }
-            Surface(
-                color = if (isRunning) Color(0xFF163329) else StudioColors.CardSurface,
-                shape = RoundedCornerShape(50),
-                border = BorderStroke(1.dp, if (isRunning) Color(0xFF235343) else StudioColors.SubtleBorder)
-            ) {
-                Text(
-                    if (isRunning) "Ouvindo" else "Offline",
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                    color = if (isRunning) StudioColors.TunedGreen else StudioColors.TextSecondary,
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
-        }
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (strobeMode) {
-                OutlinedButton(onClick = { strobeMode = false }, modifier = Modifier.weight(1f)) {
-                    Text("Cromático")
-                }
-                Button(onClick = { strobeMode = true }, modifier = Modifier.weight(1f)) {
-                    Text("Estroboscópico")
-                }
-            } else {
-                Button(onClick = { strobeMode = false }, modifier = Modifier.weight(1f)) {
-                    Text("Cromático")
-                }
-                OutlinedButton(onClick = { strobeMode = true }, modifier = Modifier.weight(1f)) {
-                    Text("Estroboscópico")
-                }
-            }
-        }
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            color = StudioColors.CardSurface,
-            border = BorderStroke(1.dp, StudioColors.SubtleBorder)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                Text(status, style = MaterialTheme.typography.labelMedium,
-                    color = StudioColors.TextSecondary)
-                Text(
-                    text = reading?.let { it.noteName + it.octave } ?: "—",
-                    style = MaterialTheme.typography.displayLarge,
-                    color = StudioColors.LavenderInteractive
-                )
-                Text(
-                    text = reading?.let { "%.2f Hz".format(it.frequencyHz) } ?: "Aguardando som",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = StudioColors.TextPrimary
-                )
-                Text(
-                    text = reading?.let {
-                        val direction = when {
-                            it.cents > 0.5 -> "acima"
-                            it.cents < -0.5 -> "abaixo"
-                            else -> "afinado"
-                        }
-                        "%+.1f cents · %s".format(it.cents, direction)
-                    } ?: "Toque uma corda perto do microfone",
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (reading != null && kotlin.math.abs(reading.cents) <= 0.5)
-                        StudioColors.TunedGreen else StudioColors.TextSecondary
+                    fontWeight = FontWeight.SemiBold,
+                    color = StudioColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = when {
-                        selectedTuning == null -> "Selecione instrumento e afinação nas configurações"
-                        reading == null -> "Corda: aguardando leitura"
-                        stringMatch == null -> "Corda: nenhuma corda solta próxima nesta afinação"
-                        stringMatch.equivalentPhysicalStringNumbers.size > 1 ->
-                            "Cordas ${stringMatch.equivalentPhysicalStringNumbers.sorted().joinToString("/")} · ${stringMatch.noteName}${stringMatch.octave} (frequência compartilhada)"
-                        else -> "${stringMatch.physicalStringNumber}ª corda · ${stringMatch.noteName}${stringMatch.octave} · ${"%+.1f".format(stringMatch.centsFromOpenString)} cents"
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = StudioColors.TextSecondary
+                    status, style = MaterialTheme.typography.bodySmall,
+                    color = StudioColors.TextSecondary, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = reading?.let {
-                        "Estabilidade: ${(it.confidence * 100).toInt()}% · Sinal: ${"%.0f".format(it.signalLevelDbfs)} dBFS"
-                    } ?: "Referência A4 = ${"%.0f".format(referenceA4Hz)} Hz",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = StudioColors.TextSecondary
-                )
-                if (strobeMode) {
-                    StrobeTunerIndicator(
-                        cents = reading?.cents,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+            }
+            Spacer(Modifier.width(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    color = StudioColors.CardSurface, shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, StudioColors.SubtleBorder)
+                ) {
                     Text(
-                        text = when {
-                            reading == null -> "Aguardando uma nota estável"
-                            kotlin.math.abs(reading.cents) <= 0.35 -> "Estável · afinado"
-                            reading.cents > 0.0 -> "Movimento para agudo"
-                            else -> "Movimento para grave"
+                        "A4: ${referenceA4Hz.toInt()} Hz",
+                        Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        color = StudioColors.TextPrimary, style = MaterialTheme.typography.labelMedium
+                    )
+                }
+                Surface(
+                    onClick = toggleCapture,
+                    color = if (isRunning) Color(0xFF163329) else StudioColors.CardSurface,
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, if (isRunning) Color(0xFF235343) else StudioColors.SubtleBorder)
+                ) {
+                    Text(
+                        if (effectiveStringNumber == 0) {
+                            if (isRunning) "Auto · Áudio Ativo" else "Auto · Iniciar"
+                        } else {
+                            if (isRunning) "${effectiveStringNumber}ª · Áudio Ativo" else "${effectiveStringNumber}ª · Iniciar"
                         },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = StudioColors.TextSecondary
+                        Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        color = if (isRunning) StudioColors.TunedGreen else StudioColors.TextSecondary,
+                        style = MaterialTheme.typography.labelMedium
                     )
                 }
             }
         }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
-                OutlinedButton(
-                    onClick = { stringMenuExpanded = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = stringCount > 0
+        Row(
+            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                onClick = { strobeMode = !strobeMode },
+                color = StudioColors.CardSurface, shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, StudioColors.SubtleBorder)
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Outlined.Tune, contentDescription = null,
+                        tint = StudioColors.TextSecondary, modifier = Modifier.size(16.dp))
+                    Text(if (strobeMode) "Estroboscópico" else "Cromático",
+                        style = MaterialTheme.typography.labelMedium, color = StudioColors.TextPrimary)
+                }
+            }
+
+            Box {
+                Surface(
+                    onClick = { if (stringCount > 0) stringMenuExpanded = true },
+                    color = if (effectiveStringNumber > 0) StudioColors.LavenderAccent.copy(alpha = 0.45f) else StudioColors.CardSurface,
+                    shape = RoundedCornerShape(50), border = BorderStroke(1.dp, StudioColors.SubtleBorder)
                 ) {
                     Text(
-                        if (effectiveStringNumber == 0) "Corda: automática"
-                        else "Acompanhar ${effectiveStringNumber}ª"
+                        if (effectiveStringNumber == 0) "Corda: Auto" else "${effectiveStringNumber}ª travada",
+                        Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelMedium, color = StudioColors.TextPrimary
                     )
                 }
-                DropdownMenu(
-                    expanded = stringMenuExpanded,
-                    onDismissRequest = { stringMenuExpanded = false }
-                ) {
+                DropdownMenu(expanded = stringMenuExpanded, onDismissRequest = { stringMenuExpanded = false }) {
                     DropdownMenuItem(
                         text = { Text("Automática (qualquer corda)") },
-                        onClick = {
-                            selectedStringNumber = 0
-                            stringMenuExpanded = false
-                        }
+                        onClick = { selectedStringNumber = 0; stringMenuExpanded = false }
                     )
                     (1..stringCount).forEach { number ->
                         val pitch = selectedTuning!!.physicalStringPitches[stringCount - number]
                         DropdownMenuItem(
                             text = { Text("${number}ª corda · ${pitch.noteName}${pitch.octave}") },
-                            onClick = {
-                                selectedStringNumber = number
-                                stringMenuExpanded = false
-                            }
+                            onClick = { selectedStringNumber = number; stringMenuExpanded = false }
                         )
                     }
                 }
             }
-            OutlinedButton(
+
+            Spacer(Modifier.weight(1f))
+            Surface(
                 onClick = { matrixMode = !matrixMode },
-                modifier = Modifier.weight(1f)
+                color = if (matrixMode) StudioColors.LavenderAccent.copy(alpha = 0.45f) else StudioColors.CardSurface,
+                shape = RoundedCornerShape(50), border = BorderStroke(1.dp, StudioColors.SubtleBorder)
             ) {
-                Text(if (matrixMode) "Ocultar matriz" else "Matriz de cordas")
+                Text(
+                    if (matrixMode) "Ocultar matriz" else "Matriz",
+                    Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (matrixMode) StudioColors.LavenderContainerText else StudioColors.TextSecondary
+                )
             }
         }
 
-        if (matrixMode) {
-            TunerMatrixPanel(
-                instrument = instrument,
-                tuning = selectedTuning,
-                headstockPresetId = appPreferences.headstockPresetId,
-                reading = reading,
-                stringMatch = stringMatch,
-                modifier = Modifier.fillMaxWidth()
+        Column(
+            Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                reading?.let { it.noteName + it.octave } ?: "—",
+                style = MaterialTheme.typography.displayLarge.copy(fontSize = 84.sp),
+                fontWeight = FontWeight.Medium, color = StudioColors.TextPrimary
+            )
+            Text(
+                reading?.let {
+                    val rounded = kotlin.math.round(it.cents).toInt()
+                    val unit = if (kotlin.math.abs(rounded) == 1) "cent" else "cents"
+                    "%+d %s".format(rounded, unit)
+                } ?: "Aguardando som",
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                color = centsColor
+            )
+            Text(
+                reading?.let { "%.1f Hz".format(it.frequencyHz) } ?: "Toque uma corda perto do microfone",
+                style = MaterialTheme.typography.bodyMedium, color = StudioColors.TextSecondary
             )
         }
 
-        Button(
-            onClick = {
-                if (isRunning) {
-                    controller.stop()
-                    reading?.let { lastReading ->
-                        historyScope.launch {
-                            HistoryRepository.recordTuningSession(
-                                context = context,
-                                reading = lastReading,
-                                instrumentName = instrument.displayName,
-                                tuningName = selectedTuning?.displayName ?: "",
-                                referenceA4Hz = referenceA4Hz,
-                                stringNumber = stringMatch?.physicalStringNumber,
-                                stringNote = stringMatch?.let { match -> match.noteName + match.octave }
-                            )
-                        }
-                    }
-                    isRunning = false
-                    status = "Afinador pausado"
-                } else if (
-                    ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.RECORD_AUDIO
-                    ) == PackageManager.PERMISSION_GRANTED
-                ) {
-                    beginCapture()
-                } else {
-                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(if (isRunning) "Parar afinador" else "Iniciar afinador")
+        TunerCentsArcMeter(cents = reading?.cents, modifier = Modifier.fillMaxWidth())
+
+        if (strobeMode) {
+            StrobeTunerIndicator(cents = reading?.cents, modifier = Modifier.fillMaxWidth())
         }
 
-        OutlinedButton(
-            onClick = {
-                val report = AppDiagnostics.read()
-                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_SUBJECT, "Diagnóstico - Tuner & Chords Studio")
-                    putExtra(Intent.EXTRA_TEXT, report)
-                }
-                context.startActivity(
-                    Intent.createChooser(shareIntent, "Compartilhar diagnóstico")
-                )
-            },
-            modifier = Modifier.fillMaxWidth()
+        val stabilityPct = reading?.let { (it.confidence * 100).toInt().coerceIn(0, 100) } ?: 0
+        val confidencePct = reading?.let {
+            val normalizedSignal = ((it.signalLevelDbfs + 54.0) / 48.0).coerceIn(0.0, 1.0)
+            ((it.confidence * 0.7 + normalizedSignal * 0.3) * 100.0).toInt().coerceIn(0, 100)
+        } ?: 0
+
+        Row(
+            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Compartilhar diagnóstico")
+            TelemetryMeterBlock("Estabilidade", stabilityPct, segmented = true, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(24.dp))
+            TelemetryMeterBlock("Confiança", confidencePct, segmented = false, modifier = Modifier.weight(1f))
         }
+
         Text(
-            "O relatório fica salvo somente no aparelho. Compartilhe-o aqui para investigarmos falhas.",
-            style = MaterialTheme.typography.bodySmall,
-            color = StudioColors.TextSecondary
+            when {
+                selectedTuning == null -> "Selecione instrumento e afinação nas configurações"
+                reading == null -> "Corda: aguardando leitura"
+                stringMatch == null -> "Corda: nenhuma corda solta próxima nesta afinação"
+                stringMatch.equivalentPhysicalStringNumbers.size > 1 ->
+                    "Cordas ${stringMatch.equivalentPhysicalStringNumbers.sorted().joinToString("/")} · ${stringMatch.noteName}${stringMatch.octave}"
+                else -> "${stringMatch.physicalStringNumber}ª corda · ${stringMatch.noteName}${stringMatch.octave} · ${"%+.1f".format(stringMatch.centsFromOpenString)} cents"
+            },
+            style = MaterialTheme.typography.bodySmall, color = StudioColors.TextSecondary
         )
+
+        if (matrixMode) {
+            TunerMatrixPanel(
+                instrument = instrument, tuning = selectedTuning,
+                headstockPresetId = appPreferences.headstockPresetId,
+                reading = reading, stringMatch = stringMatch, modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        Row(
+            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Button(
+                onClick = toggleCapture, shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isRunning) StudioColors.CardSurface else StudioColors.LavenderAccent,
+                    contentColor = StudioColors.TextPrimary
+                ),
+                border = if (isRunning) BorderStroke(1.dp, StudioColors.SubtleBorder) else null,
+                modifier = Modifier.weight(1f)
+            ) { Text(if (isRunning) "Parar afinador" else "Iniciar afinador") }
+            OutlinedButton(
+                onClick = shareDiagnostics, shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, StudioColors.SubtleBorder)
+            ) {
+                Icon(Icons.Outlined.Share, contentDescription = "Compartilhar diagnóstico",
+                    tint = StudioColors.TextSecondary)
+            }
+        }
+
         Text(
-            "Dica: toque uma corda por vez e reduza o ruído ao redor para obter uma leitura mais estável.",
-            style = MaterialTheme.typography.bodySmall,
-            color = StudioColors.TextSecondary
+            "Relatório local apenas · Toque uma corda por vez para leitura estável.",
+            style = MaterialTheme.typography.labelSmall, color = StudioColors.TextSecondary
         )
     }
 }
