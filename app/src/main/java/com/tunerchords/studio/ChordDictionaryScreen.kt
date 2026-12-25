@@ -206,7 +206,7 @@ fun ChordDictionaryScreen(
             .background(StudioColors.Background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -236,8 +236,8 @@ fun ChordDictionaryScreen(
                         inversionFilter = "all"
                     }
                 },
-                modifier = Modifier.weight(1.05f).heightIn(min = 48.dp),
-                textStyle = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(0.82f).height(44.dp),
+                textStyle = MaterialTheme.typography.labelMedium,
                 placeholder = { Text("Buscar…", maxLines = 1) },
                 singleLine = true,
                 shape = MaterialTheme.shapes.extraLarge,
@@ -251,16 +251,16 @@ fun ChordDictionaryScreen(
                 )
             )
             LazyRow(
-                modifier = Modifier.weight(1.45f),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.weight(1.85f),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 items(naturalRootNoteNames) { note ->
                     FilterChip(
                         selected = rootNote == note,
                         onClick = { rootNote = note; searchQuery = ""; inversionFilter = "all" },
-                        label = { Text(note, style = MaterialTheme.typography.labelSmall) },
-                        modifier = Modifier.heightIn(min = 34.dp),
+                        label = { Text(note, modifier = Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelSmall) },
+                        modifier = Modifier.heightIn(min = 28.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = StudioColors.LavenderAccent,
                             selectedLabelColor = StudioColors.TextPrimary
@@ -272,7 +272,8 @@ fun ChordDictionaryScreen(
                         FilterChip(
                             selected = rootNote !in naturalRootNoteNames,
                             onClick = { rootMenuExpanded = true },
-                            label = { Text("# / b", style = MaterialTheme.typography.labelSmall) }
+                            modifier = Modifier.heightIn(min = 28.dp),
+                            label = { Text("# / b", modifier = Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelSmall) }
                         )
                         DropdownMenu(
                             expanded = rootMenuExpanded,
@@ -296,8 +297,8 @@ fun ChordDictionaryScreen(
         }
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             formulaGroups.forEach { group ->
                 FilterChip(
@@ -319,15 +320,15 @@ fun ChordDictionaryScreen(
                         selectedFormulaId = formulas.firstOrNull { it.id in ids }?.id ?: ""
                         inversionFilter = "all"
                     },
-                    modifier = Modifier.heightIn(min = 28.dp),
-                    label = { Text(group, style = MaterialTheme.typography.labelSmall) }
+                    modifier = Modifier.heightIn(min = 26.dp),
+                    label = { Text(group, modifier = Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelSmall) }
                 )
             }
         }
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             groupedFormulas.forEach { formula ->
                 FilterChip(
@@ -336,7 +337,8 @@ fun ChordDictionaryScreen(
                         selectedFormulaId = formula.id
                         inversionFilter = "all"
                     },
-                    label = { Text(if (formula.symbol.isBlank()) "M" else formula.symbol, style = MaterialTheme.typography.labelSmall) }
+                    modifier = Modifier.heightIn(min = 26.dp),
+                    label = { Text(if (formula.symbol.isBlank()) "M" else formula.symbol, modifier = Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelSmall) }
                 )
             }
         }
@@ -639,8 +641,8 @@ private fun SelectedChordFingerings(
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     maxItemsInEachRow = if (isLandscape) 2 else 1,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                 visibleFingerings.take(4).forEachIndexed { index, fingering ->
                     val voicingAnalysis = ChordVoicingAnalyzer.analyze(fingering, rootNote, formula)
@@ -660,11 +662,39 @@ private fun SelectedChordFingerings(
                                     "Opção ${index + 1} · ${fingering.difficulty.label}",
                                     style = MaterialTheme.typography.labelLarge
                                 )
-                                InfoHint(
-                                    "Dificuldade estimada: ${fingering.difficulty.explanation}. " +
-                                        "As cordas aparecem da mais grave à mais aguda; × indica corda abafada e ○ corda solta. " +
-                                        "Os números indicam os dedos; a linha superior mais grossa representa a pestana."
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    InfoHint(
+                                        "Dificuldade estimada: ${fingering.difficulty.explanation}. " +
+                                            "As cordas aparecem da mais grave à mais aguda; × indica corda abafada e ○ corda solta. " +
+                                            "Os números indicam os dedos; a linha superior mais grossa representa a pestana."
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            favoriteScope.launch {
+                                                if (isVoicingFavorite) {
+                                                    FavoriteRepository.remove(context, voicingId)
+                                                } else {
+                                                    FavoriteRepository.add(
+                                                        context,
+                                                        UserFavorite(
+                                                            id = voicingId,
+                                                            type = FavoriteType.VOICING,
+                                                            title = "$rootNote${formula.symbol} · posição ${index + 1}",
+                                                            subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
+                                                            details = "${fingering.fretNotation} · ${voicingAnalysis.description}"
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    ) {
+                                        Text(
+                                            if (isVoicingFavorite) "★" else "☆",
+                                            color = MaterialTheme.colorScheme.primary,
+                                            style = MaterialTheme.typography.titleLarge
+                                        )
+                                    }
+                                }
                             }
                             Text(
                                 "$rootNote${formula.symbol}",
@@ -688,28 +718,7 @@ private fun SelectedChordFingerings(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
-                            OutlinedButton(
-                                onClick = {
-                                    favoriteScope.launch {
-                                        if (isVoicingFavorite) {
-                                            FavoriteRepository.remove(context, voicingId)
-                                        } else {
-                                            FavoriteRepository.add(
-                                                context,
-                                                UserFavorite(
-                                                    id = voicingId,
-                                                    type = FavoriteType.VOICING,
-                                                    title = "$rootNote${formula.symbol} · posição ${index + 1}",
-                                                    subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
-                                                    details = "${fingering.fretNotation} · ${voicingAnalysis.description}"
-                                                )
-                                            )
-                                        }
-                                    }
-                                }
-                            ) {
-                                Text(if (isVoicingFavorite) "★ Posição salva" else "☆ Salvar posição")
-                            }
+
                         }
                     }
                 }
