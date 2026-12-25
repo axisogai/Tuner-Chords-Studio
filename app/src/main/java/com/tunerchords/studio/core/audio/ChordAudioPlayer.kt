@@ -156,7 +156,7 @@ class ChordAudioPlayer(
         val frameCount = sampleRateHz * durationMs / 1_000
         val output = ShortArray(frameCount)
         val amplitude = 0.72 / sqrt(frequenciesHz.size.toDouble())
-        val attackFrames = (sampleRateHz * 0.008).coerceAtLeast(1)
+        val attackFrames = (sampleRateHz * 0.008).coerceAtLeast(1.0)
 
         for (frame in 0 until frameCount) {
             val timeSeconds = frame.toDouble() / sampleRateHz
