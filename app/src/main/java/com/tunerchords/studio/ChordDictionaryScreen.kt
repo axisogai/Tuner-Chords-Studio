@@ -152,8 +152,6 @@ fun ChordDictionaryScreen(
             else -> "M"
         })
     }
-    var sharpMenuExpanded by remember { mutableStateOf(false) }
-    var flatMenuExpanded by remember { mutableStateOf(false) }
     var inversionMenuExpanded by remember { mutableStateOf(false) }
     var inversionFilter by rememberSaveable { mutableStateOf("all") }
     val formulaGroups = listOf("M", "m", "dim", "aum", "7", "5", "9", "add")
@@ -253,10 +251,14 @@ fun ChordDictionaryScreen(
         ) {
             naturalRootNoteNames.forEach { note ->
                 Surface(
-                    onClick = { rootNote = note; searchQuery = ""; inversionFilter = "all" },
-                    modifier = Modifier.weight(1f).height(30.dp),
+                    onClick = {
+                        rootNote = if (rootNote.firstOrNull() == note.first()) note else note
+                        searchQuery = ""
+                        inversionFilter = "all"
+                    },
+                    modifier = Modifier.weight(1f).height(32.dp),
                     shape = MaterialTheme.shapes.small,
-                    color = if (rootNote == note) StudioColors.LavenderAccent else StudioColors.CardSurface,
+                    color = if (rootNote.firstOrNull() == note.first()) StudioColors.LavenderAccent else StudioColors.CardSurface,
                     contentColor = StudioColors.TextPrimary,
                     border = androidx.compose.foundation.BorderStroke(1.dp, StudioColors.SubtleBorder)
                 ) {
@@ -265,52 +267,40 @@ fun ChordDictionaryScreen(
                     }
                 }
             }
-            Box(modifier = Modifier.weight(1f)) {
-                Surface(
-                    onClick = { sharpMenuExpanded = true },
-                    modifier = Modifier.fillMaxWidth().height(30.dp),
-                    shape = MaterialTheme.shapes.small,
-                    color = if (rootNote in listOf("C#", "D#", "F#", "G#", "A#")) StudioColors.LavenderAccent else StudioColors.CardSurface,
-                    contentColor = StudioColors.TextPrimary,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, StudioColors.SubtleBorder)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("#", style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp))
-                    }
-                }
-                DropdownMenu(expanded = sharpMenuExpanded, onDismissRequest = { sharpMenuExpanded = false }) {
-                    listOf("C#", "D#", "F#", "G#", "A#").forEach { note ->
-                        DropdownMenuItem(text = { Text(note) }, onClick = {
-                            rootNote = note
-                            searchQuery = ""
-                            inversionFilter = "all"
-                            sharpMenuExpanded = false
-                        })
-                    }
+            Surface(
+                onClick = {
+                    val letter = rootNote.firstOrNull() ?: 'C'
+                    val natural = letter.toString()
+                    rootNote = if (rootNote.endsWith("#")) natural else "$letter#".takeIf { it in rootNoteNames } ?: natural
+                    searchQuery = ""
+                    inversionFilter = "all"
+                },
+                modifier = Modifier.weight(0.72f).height(32.dp),
+                shape = MaterialTheme.shapes.small,
+                color = if (rootNote.endsWith("#")) StudioColors.LavenderAccent else StudioColors.CardSurface,
+                contentColor = StudioColors.TextPrimary,
+                border = androidx.compose.foundation.BorderStroke(1.dp, StudioColors.SubtleBorder)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("#", style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp))
                 }
             }
-            Box(modifier = Modifier.weight(1f)) {
-                Surface(
-                    onClick = { flatMenuExpanded = true },
-                    modifier = Modifier.fillMaxWidth().height(30.dp),
-                    shape = MaterialTheme.shapes.small,
-                    color = if (rootNote in listOf("Db", "Eb", "Gb", "Ab", "Bb")) StudioColors.LavenderAccent else StudioColors.CardSurface,
-                    contentColor = StudioColors.TextPrimary,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, StudioColors.SubtleBorder)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("♭", style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp))
-                    }
-                }
-                DropdownMenu(expanded = flatMenuExpanded, onDismissRequest = { flatMenuExpanded = false }) {
-                    listOf("Db", "Eb", "Gb", "Ab", "Bb").forEach { note ->
-                        DropdownMenuItem(text = { Text(note) }, onClick = {
-                            rootNote = note
-                            searchQuery = ""
-                            inversionFilter = "all"
-                            flatMenuExpanded = false
-                        })
-                    }
+            Surface(
+                onClick = {
+                    val letter = rootNote.firstOrNull() ?: 'C'
+                    val natural = letter.toString()
+                    rootNote = if (rootNote.endsWith("b")) natural else "$letter" + "b".takeIf { "$letter" + "b" in rootNoteNames }.orEmpty()
+                    searchQuery = ""
+                    inversionFilter = "all"
+                },
+                modifier = Modifier.weight(0.72f).height(32.dp),
+                shape = MaterialTheme.shapes.small,
+                color = if (rootNote.endsWith("b")) StudioColors.LavenderAccent else StudioColors.CardSurface,
+                contentColor = StudioColors.TextPrimary,
+                border = androidx.compose.foundation.BorderStroke(1.dp, StudioColors.SubtleBorder)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("♭", style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp))
                 }
             }
         }
