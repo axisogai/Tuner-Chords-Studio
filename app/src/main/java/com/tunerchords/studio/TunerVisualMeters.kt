@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -32,12 +30,13 @@ fun TunerCentsArcMeter(
     modifier: Modifier = Modifier
 ) {
     val value = (cents ?: 0.0).coerceIn(-50.0, 50.0)
-    val locked = cents != null && kotlin.math.abs(cents) <= 5.0
+    val locked = cents != null && kotlin.math.abs(cents) <= 0.5
 
     Canvas(modifier = modifier.fillMaxWidth().height(116.dp)) {
         val stroke = 3.dp.toPx()
-        val radius = size.width * 0.43f
-        val center = Offset(size.width / 2f, size.height * 0.88f)
+        val diameter = size.width * 1.18f
+        val radius = diameter / 2f
+        val center = Offset(size.width / 2f, size.height * 0.62f + radius)
         val start = 212f
         val sweep = 116f
 
@@ -60,7 +59,7 @@ fun TunerCentsArcMeter(
             style = androidx.compose.ui.graphics.drawscope.Stroke(5.dp.toPx(), cap = StrokeCap.Round)
         )
 
-        for (tick in -50..50 step 5) {
+        for (tick in -50..50 step 2) {
             val angle = (start + ((tick + 50) / 100f) * sweep) * (PI.toFloat() / 180f)
             val major = tick % 10 == 0
             val inner = radius - if (major) 13.dp.toPx() else 7.dp.toPx()
