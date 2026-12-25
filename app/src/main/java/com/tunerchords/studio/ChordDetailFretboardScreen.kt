@@ -197,19 +197,26 @@ fun ChordDetailFretboardScreen(
                 FilterChip(
                     selected = labelMode == mode, onClick = { labelMode = mode },
                     label = { Text(mode) },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = StudioColors.LavenderAccent)
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = StudioColors.LavenderAccent
+                    )
                 )
             }
         }
+        // Keep a bounded viewport; scroll the drawing inside it so the Canvas is never measured
+        // as the scroll container itself.
         Box(
             modifier = Modifier.fillMaxWidth().weight(1f)
-                .verticalScroll(rememberScrollState())
                 .background(StudioColors.CardSurface, RoundedCornerShape(16.dp))
                 .padding(vertical = 10.dp),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.TopCenter
         ) {
-            Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                Canvas(modifier = Modifier.width((fretCount * 48 + 52).dp).height(canvasHeight.dp)) {
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    Canvas(modifier = Modifier.width((fretCount * 48 + 52).dp).height(canvasHeight.dp)) {
                     if (displayRows.isEmpty()) return@Canvas
                     val left = 28f
                     val right = size.width - 12f
@@ -306,6 +313,7 @@ fun ChordDetailFretboardScreen(
                     }
                 }
             }
+        }
         }
         Surface(
             shape = RoundedCornerShape(18.dp), color = StudioColors.CardSurface,
