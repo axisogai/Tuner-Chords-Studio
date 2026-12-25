@@ -81,6 +81,7 @@ private enum class AppDestination(
     TUNER("Afinador", "♫"),
     CHORDS("Acordes", "♬"),
     CHORD_DETAIL("Detalhe", "⌁"),
+    SIMPLIFIER("Simplificar", "✧"),
     HEADSTOCK_EDITOR("Headstock", "⌖"),
     FAVORITES("Favoritos", "☆"),
     HISTORY("Histórico", "◷"),
@@ -115,6 +116,7 @@ private fun TunerChordsApp() {
             ) {
                 AppDestination.entries.filter {
                     it != AppDestination.CHORD_DETAIL &&
+                        it != AppDestination.SIMPLIFIER &&
                         it != AppDestination.HEADSTOCK_EDITOR &&
                         it != AppDestination.HISTORY
                 }.forEach { item ->
@@ -178,7 +180,21 @@ private fun TunerChordsApp() {
                         instrument = detail.instrument,
                         tuning = detail.tuning,
                         onBack = { destination = AppDestination.CHORDS },
-                        onSimplify = { destination = AppDestination.CHORDS }
+                        onSimplify = { destination = AppDestination.SIMPLIFIER }
+                    )
+                } ?: ChordDictionaryScreen()
+                AppDestination.SIMPLIFIER -> chordDetail?.let { detail ->
+                    ChordSimplifierScreen(
+                        rootNote = detail.rootNote,
+                        formula = detail.formula,
+                        originalFingering = detail.fingering,
+                        instrument = detail.instrument,
+                        tuning = detail.tuning,
+                        onBack = { destination = AppDestination.CHORD_DETAIL },
+                        onApplyOption = { selectedFingering ->
+                            chordDetail = detail.copy(fingering = selectedFingering)
+                            destination = AppDestination.CHORD_DETAIL
+                        }
                     )
                 } ?: ChordDictionaryScreen()
                 AppDestination.FAVORITES -> FavoritesScreen()
