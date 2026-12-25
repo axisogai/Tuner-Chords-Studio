@@ -1,0 +1,48 @@
+CONTEXTO TÉCNICO — ÁREA ACORDES
+Projeto: Tuner & Chords Studio
+Pacote Kotlin: com.tunerchords.studio
+UI: Jetpack Compose / Material 3
+Repositório público: https://github.com/axisogai/Tuner-Chords-Studio
+
+FONTES DE VERDADE
+- Imagens oficiais em materiais-auxiliares/documentos/ (o usuário deve anexá-las ao Gemini).
+- Código atual de ChordDictionaryScreen.kt e ChordDetailFretboardScreen.kt (o usuário deve anexá-los ao Gemini).
+- docs/PRODUCT_SCOPE.md e docs/ROADMAP.md para escopo funcional.
+- app/src/main/assets/chords/README.md para origem, cobertura e fallback dos diagramas offline.
+
+CÓDIGO ATUAL (URLs para o usuário baixar/anexar)
+- https://raw.githubusercontent.com/axisogai/Tuner-Chords-Studio/main/app/src/main/java/com/tunerchords/studio/ChordDictionaryScreen.kt
+- https://raw.githubusercontent.com/axisogai/Tuner-Chords-Studio/main/app/src/main/java/com/tunerchords/studio/ChordDetailFretboardScreen.kt
+- https://raw.githubusercontent.com/axisogai/Tuner-Chords-Studio/main/docs/PRODUCT_SCOPE.md
+- https://raw.githubusercontent.com/axisogai/Tuner-Chords-Studio/main/docs/ROADMAP.md
+- https://raw.githubusercontent.com/axisogai/Tuner-Chords-Studio/main/app/src/main/assets/chords/README.md
+
+RESUMO DO COMPORTAMENTO QUE JÁ EXISTE
+Dicionário:
+- Instrumento e afinação são lidos de AppPreferencesRepository.
+- Fórmulas vêm de ChordFormulaCatalog; ChordSearchQuery interpreta busca textual.
+- Fundamental e fórmula podem ser selecionadas separadamente.
+- Famílias: M, m, dim, aum, 7, 5, 9 e add.
+- Inversões podem ser filtradas.
+- Digitações carregadas offline pelo ChordShapeDatabase; fallback por ChordFingeringGenerator.
+- Ao selecionar posição, chama onOpenDetail com fundamental, fórmula, digitação, instrumento e afinação.
+
+Detalhe:
+- Mostra nome e notas do acorde.
+- Diagrama tradicional (janela de casas) e braço completo.
+- Orientação destro/canhoto.
+- Rótulos das notas no topo, base ou ambos.
+- Favoritos locais via FavoriteRepository.
+- Ação de simplificar já conectada por callback em navegação; preservar o contrato.
+- Dados devem respeitar cursos e cordas físicas do instrumento.
+
+ESCOPO VISUAL
+Ajustar somente os dois arquivos de UI citados, seguindo as imagens anexadas. A aparência da Home serve apenas como referência de linguagem visual global (tema escuro, acentos lavanda, cartões e espaçamento), mas a tela Acordes deve seguir sua própria imagem de referência, inclusive se tiver composição diferente.
+
+LIMITES
+- Não assumir seis cordas para todos os instrumentos.
+- Não inventar dados musicais nem dedilhados.
+- Não transformar posições calculadas em posições verificadas/curadas.
+- Não apagar informação ou opções para simplificar a interface.
+- Não tocar no Afinador nem na Home aprovados.
+- Não adicionar letras/cifras de músicas.
