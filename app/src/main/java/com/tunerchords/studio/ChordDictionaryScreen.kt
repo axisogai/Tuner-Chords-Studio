@@ -152,7 +152,6 @@ fun ChordDictionaryScreen(
             else -> "M"
         })
     }
-    var rootMenuExpanded by remember { mutableStateOf(false) }
     var inversionMenuExpanded by remember { mutableStateOf(false) }
     var inversionFilter by rememberSaveable { mutableStateOf("all") }
     val formulaGroups = listOf("M", "m", "dim", "aum", "7", "5", "9", "add")
@@ -206,7 +205,7 @@ fun ChordDictionaryScreen(
             .background(StudioColors.Background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -221,87 +220,97 @@ fun ChordDictionaryScreen(
                     style = MaterialTheme.typography.labelSmall)
             }
         }
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { query ->
+                searchQuery = query
+                ChordSearchQuery.parse(query)?.let { parsed ->
+                    rootNote = parsed.rootNote
+                    selectedFormulaId = parsed.formula.id
+                    inversionFilter = "all"
+                }
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            textStyle = MaterialTheme.typography.bodyMedium,
+            placeholder = { Text("Buscar…", maxLines = 1) },
+            singleLine = true,
+            shape = MaterialTheme.shapes.extraLarge,
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor = StudioColors.SubtleBorder,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                focusedTextColor = StudioColors.TextPrimary,
+                unfocusedTextColor = StudioColors.TextPrimary,
+                focusedPlaceholderColor = StudioColors.TextSecondary,
+                unfocusedPlaceholderColor = StudioColors.TextSecondary
+            )
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { query ->
-                    searchQuery = query
-                    ChordSearchQuery.parse(query)?.let { parsed ->
-                        rootNote = parsed.rootNote
-                        selectedFormulaId = parsed.formula.id
+            naturalRootNoteNames.forEach { note ->
+                Surface(
+                    onClick = {
+                        rootNote = if (rootNote.firstOrNull() == note.first()) note else note
+                        searchQuery = ""
                         inversionFilter = "all"
-                    }
-                },
-                modifier = Modifier.weight(1.05f).heightIn(min = 48.dp),
-                textStyle = MaterialTheme.typography.bodySmall,
-                placeholder = { Text("Buscar…", maxLines = 1) },
-                singleLine = true,
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = StudioColors.SubtleBorder,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    focusedTextColor = StudioColors.TextPrimary,
-                    unfocusedTextColor = StudioColors.TextPrimary,
-                    focusedPlaceholderColor = StudioColors.TextSecondary,
-                    unfocusedPlaceholderColor = StudioColors.TextSecondary
-                )
-            )
-            LazyRow(
-                modifier = Modifier.weight(1.45f),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                items(naturalRootNoteNames) { note ->
-                    FilterChip(
-                        selected = rootNote == note,
-                        onClick = { rootNote = note; searchQuery = ""; inversionFilter = "all" },
-                        label = { Text(note, style = MaterialTheme.typography.labelSmall) },
-                        modifier = Modifier.heightIn(min = 34.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = StudioColors.LavenderAccent,
-                            selectedLabelColor = StudioColors.TextPrimary
-                        )
-                    )
-                }
-                item {
-                    Box {
-                        FilterChip(
-                            selected = rootNote !in naturalRootNoteNames,
-                            onClick = { rootMenuExpanded = true },
-                            label = { Text("# / b", style = MaterialTheme.typography.labelSmall) }
-                        )
-                        DropdownMenu(
-                            expanded = rootMenuExpanded,
-                            onDismissRequest = { rootMenuExpanded = false }
-                        ) {
-                            rootNoteNames.filter { it !in naturalRootNoteNames }.forEach { note ->
-                                DropdownMenuItem(
-                                    text = { Text(note) },
-                                    onClick = {
-                                        rootNote = note
-                                        searchQuery = ""
-                                        inversionFilter = "all"
-                                        rootMenuExpanded = false
-                                    }
-                                )
-                            }
-                        }
+                    },
+                    modifier = Modifier.weight(1f).height(32.dp),
+                    shape = MaterialTheme.shapes.small,
+                    color = if (rootNote.firstOrNull() == note.first()) StudioColors.LavenderAccent else StudioColors.CardSurface,
+                    contentColor = StudioColors.TextPrimary,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, StudioColors.SubtleBorder)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(note, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp))
                     }
                 }
             }
+            Surface(
+                onClick = {
+                    val letter = rootNote.firstOrNull() ?: 'C'
+                    val natural = letter.toString()
+                    rootNote = if (rootNote.endsWith("#")) natural else "$letter#".takeIf { it in rootNoteNames } ?: natural
+                    searchQuery = ""
+                    inversionFilter = "all"
+                },
+                modifier = Modifier.weight(0.72f).height(32.dp),
+                shape = MaterialTheme.shapes.small,
+                color = if (rootNote.endsWith("#")) StudioColors.LavenderAccent else StudioColors.CardSurface,
+                contentColor = StudioColors.TextPrimary,
+                border = androidx.compose.foundation.BorderStroke(1.dp, StudioColors.SubtleBorder)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("#", style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp))
+                }
+            }
+            Surface(
+                onClick = {
+                    val letter = rootNote.firstOrNull() ?: 'C'
+                    val natural = letter.toString()
+                    rootNote = if (rootNote.endsWith("b")) natural else "$letter" + "b".takeIf { "$letter" + "b" in rootNoteNames }.orEmpty()
+                    searchQuery = ""
+                    inversionFilter = "all"
+                },
+                modifier = Modifier.weight(0.72f).height(32.dp),
+                shape = MaterialTheme.shapes.small,
+                color = if (rootNote.endsWith("b")) StudioColors.LavenderAccent else StudioColors.CardSurface,
+                contentColor = StudioColors.TextPrimary,
+                border = androidx.compose.foundation.BorderStroke(1.dp, StudioColors.SubtleBorder)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("♭", style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp))
+                }
+            }
         }
-        FlowRow(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             formulaGroups.forEach { group ->
-                FilterChip(
-                    selected = group == selectedFormulaGroup,
+                Surface(
                     onClick = {
                         searchQuery = ""
                         selectedFormulaGroup = group
@@ -319,15 +328,26 @@ fun ChordDictionaryScreen(
                         selectedFormulaId = formulas.firstOrNull { it.id in ids }?.id ?: ""
                         inversionFilter = "all"
                     },
-                    modifier = Modifier.heightIn(min = 28.dp),
-                    label = { Text(group, style = MaterialTheme.typography.labelSmall) }
-                )
+                    modifier = Modifier.weight(1f).height(30.dp),
+                    shape = MaterialTheme.shapes.small,
+                    color = if (group == selectedFormulaGroup) StudioColors.LavenderAccent else StudioColors.CardSurface,
+                    contentColor = StudioColors.TextPrimary,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, StudioColors.SubtleBorder)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            group,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             groupedFormulas.forEach { formula ->
                 FilterChip(
@@ -336,7 +356,8 @@ fun ChordDictionaryScreen(
                         selectedFormulaId = formula.id
                         inversionFilter = "all"
                     },
-                    label = { Text(if (formula.symbol.isBlank()) "M" else formula.symbol, style = MaterialTheme.typography.labelSmall) }
+                    modifier = Modifier.heightIn(min = 26.dp),
+                    label = { Text(if (formula.symbol.isBlank()) "M" else formula.symbol, modifier = Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelSmall) }
                 )
             }
         }
@@ -556,30 +577,6 @@ private fun SelectedChordFingerings(
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("$rootNote${formula.symbol}", style = MaterialTheme.typography.titleMedium)
-            InfoHint("Instrumento: $instrumentName. Afinação: ${tuningName ?: "não cadastrada"}.")
-            OutlinedButton(onClick = {
-                favoriteScope.launch {
-                    if (isFavorite) {
-                        FavoriteRepository.remove(context, favoriteId)
-                    } else {
-                        FavoriteRepository.add(
-                            context,
-                            UserFavorite(
-                                id = favoriteId,
-                                type = FavoriteType.CHORD,
-                                title = "$rootNote${formula.symbol}",
-                                subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
-                                details = formula.name
-                            )
-                        )
-                    }
-                }
-            }) {
-                Text(if (isFavorite) "★ Salvo" else "☆ Favoritar")
-            }
-        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -597,7 +594,7 @@ private fun SelectedChordFingerings(
             }
                 OutlinedButton(
                     onClick = { onInversionMenuExpandedChange(true) },
-                    modifier = Modifier.heightIn(min = 30.dp)
+                    modifier = Modifier.heightIn(min = 28.dp)
                 ) {
                     Text(selectedInversionLabel, style = MaterialTheme.typography.labelSmall)
                 }
@@ -623,24 +620,44 @@ private fun SelectedChordFingerings(
                 }
                 }
             }
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(1f))
+            IconButton(
+                onClick = {
+                    favoriteScope.launch {
+                        if (isFavorite) {
+                            FavoriteRepository.remove(context, favoriteId)
+                        } else {
+                            FavoriteRepository.add(
+                                context,
+                                UserFavorite(
+                                    id = favoriteId,
+                                    type = FavoriteType.CHORD,
+                                    title = "$rootNote${formula.symbol}",
+                                    subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
+                                    details = formula.name
+                                )
+                            )
+                        }
+                    }
+                }
+            ) {
+                Text(
+                    if (isFavorite) "★" else "☆",
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
         }
         when {
             !hasTuning -> Text("As digitações serão exibidas quando houver uma afinação cadastrada para este instrumento.")
             fingerings.isEmpty() -> Text("Procurando digitações para $rootNote${formula.symbol}…", style = MaterialTheme.typography.bodyMedium)
             visibleFingerings.isEmpty() -> Text("Nenhuma posição encontrada para esta inversão. Experimente outra inversão ou exiba todas as posições.")
             else -> {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text("${visibleFingerings.size} posições", style = MaterialTheme.typography.labelSmall)
-                    InfoHint("As posições são organizadas da mais grave para a mais aguda. × indica corda abafada; ○ indica corda solta.")
-                }
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     maxItemsInEachRow = if (isLandscape) 2 else 1,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                 visibleFingerings.take(4).forEachIndexed { index, fingering ->
                     val voicingAnalysis = ChordVoicingAnalyzer.analyze(fingering, rootNote, formula)
@@ -660,23 +677,60 @@ private fun SelectedChordFingerings(
                                     "Opção ${index + 1} · ${fingering.difficulty.label}",
                                     style = MaterialTheme.typography.labelLarge
                                 )
-                                InfoHint(
-                                    "Dificuldade estimada: ${fingering.difficulty.explanation}. " +
-                                        "As cordas aparecem da mais grave à mais aguda; × indica corda abafada e ○ corda solta. " +
-                                        "Os números indicam os dedos; a linha superior mais grossa representa a pestana."
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    InfoHint(
+                                        "Dificuldade estimada: ${fingering.difficulty.explanation}. " +
+                                            "As cordas aparecem da mais grave à mais aguda; × indica corda abafada e ○ corda solta. " +
+                                            "Os números indicam os dedos; a linha superior mais grossa representa a pestana."
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            favoriteScope.launch {
+                                                if (isVoicingFavorite) {
+                                                    FavoriteRepository.remove(context, voicingId)
+                                                } else {
+                                                    FavoriteRepository.add(
+                                                        context,
+                                                        UserFavorite(
+                                                            id = voicingId,
+                                                            type = FavoriteType.VOICING,
+                                                            title = "$rootNote${formula.symbol} · posição ${index + 1}",
+                                                            subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
+                                                            details = "${fingering.fretNotation} · ${voicingAnalysis.description}"
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    ) {
+                                        Text(
+                                            if (isVoicingFavorite) "★" else "☆",
+                                            color = MaterialTheme.colorScheme.primary,
+                                            style = MaterialTheme.typography.titleLarge
+                                        )
+                                    }
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    "$rootNote${formula.symbol}",
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    color = StudioColors.TextPrimary,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                )
+                                Text(
+                                    formula.name,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = StudioColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                 )
                             }
-                            Text(
-                                "$rootNote${formula.symbol}",
-                                style = MaterialTheme.typography.headlineLarge,
-                                color = StudioColors.TextPrimary,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-                            )
-                            Text(
-                                formula.name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = StudioColors.TextSecondary
-                            )
                             ChordDiagram(fingering, stringLabels)
                             OutlinedButton(onClick = { onOpenDetail(fingering) }, modifier = Modifier.fillMaxWidth()) {
                                 Text("Ver braço completo")
@@ -688,28 +742,7 @@ private fun SelectedChordFingerings(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
-                            OutlinedButton(
-                                onClick = {
-                                    favoriteScope.launch {
-                                        if (isVoicingFavorite) {
-                                            FavoriteRepository.remove(context, voicingId)
-                                        } else {
-                                            FavoriteRepository.add(
-                                                context,
-                                                UserFavorite(
-                                                    id = voicingId,
-                                                    type = FavoriteType.VOICING,
-                                                    title = "$rootNote${formula.symbol} · posição ${index + 1}",
-                                                    subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
-                                                    details = "${fingering.fretNotation} · ${voicingAnalysis.description}"
-                                                )
-                                            )
-                                        }
-                                    }
-                                }
-                            ) {
-                                Text(if (isVoicingFavorite) "★ Posição salva" else "☆ Salvar posição")
-                            }
+
                         }
                     }
                 }
