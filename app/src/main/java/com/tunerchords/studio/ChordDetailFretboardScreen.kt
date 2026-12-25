@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -117,7 +118,6 @@ fun ChordDetailFretboardScreen(
     val chordToneColor = MaterialTheme.colorScheme.tertiary
     val fretCount = if (fullFretboard) 15 else 5
     val startFret = if (fullFretboard) 0 else (fingering.baseFret - 1).coerceAtLeast(0)
-    val canvasHeight = (260 + (instrument.physicalStringCount - 8).coerceAtLeast(0) * 9).coerceAtMost(320)
     val orderedCourses = remember(instrument) { instrument.courses.sortedBy { it.order } }
     val displayRows = remember(instrument, leftHanded) {
         val displayCourses = orderedCourses.mapIndexed { index, course -> index to course }
@@ -131,6 +131,12 @@ fun ChordDetailFretboardScreen(
             }
         }
     }
+    val hasPairedCourses = orderedCourses.any { it.strings.size > 1 }
+    val courseGapUnits = if (hasPairedCourses) 0.45f else 0f
+    val totalRowUnits = (displayRows.size - 1).coerceAtLeast(0) +
+        (orderedCourses.size - 1).coerceAtLeast(0) * courseGapUnits
+    // Keep a readable minimum distance between physical strings; larger instruments scroll vertically.
+    val canvasHeight = (64f + totalRowUnits * 32f).coerceAtLeast(260f)
 
     Column(
         modifier = modifier.fillMaxSize().background(StudioColors.Background)
@@ -197,6 +203,7 @@ fun ChordDetailFretboardScreen(
         }
         Box(
             modifier = Modifier.fillMaxWidth().weight(1f)
+                .verticalScroll(rememberScrollState())
                 .background(StudioColors.CardSurface, RoundedCornerShape(16.dp))
                 .padding(vertical = 10.dp),
             contentAlignment = Alignment.Center
@@ -209,10 +216,6 @@ fun ChordDetailFretboardScreen(
                     val top = 32f
                     val bottom = size.height - 32f
                     val fretGap = (right - left) / fretCount
-                    val hasPairedCourses = orderedCourses.any { it.strings.size > 1 }
-                    val courseGapUnits = if (hasPairedCourses) 0.45f else 0f
-                    val totalRowUnits = (displayRows.size - 1).coerceAtLeast(0) +
-                        (orderedCourses.size - 1).coerceAtLeast(0) * courseGapUnits
                     val rowUnitGap = (bottom - top) / totalRowUnits.coerceAtLeast(1f)
                     val lineColor = android.graphics.Color.LTGRAY
                     val native = drawContext.canvas.nativeCanvas
