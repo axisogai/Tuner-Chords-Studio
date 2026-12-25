@@ -142,7 +142,8 @@ fun ChordDetailFretboardScreen(
 
     Column(
         modifier = modifier.fillMaxSize().background(StudioColors.Background)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -205,16 +206,16 @@ fun ChordDetailFretboardScreen(
                 )
             }
         }
-        // Keep a bounded viewport; scroll the drawing inside it so the Canvas is never measured
-        // as the scroll container itself.
+        // A fixed-height viewport keeps the fretboard visible even when the screen
+        // also contains audio and fingering cards. The drawing itself scrolls inside it.
         Box(
-            modifier = Modifier.fillMaxWidth().weight(1f)
+            modifier = Modifier.fillMaxWidth().height(300.dp)
                 .background(StudioColors.CardSurface, RoundedCornerShape(16.dp))
                 .padding(vertical = 10.dp),
             contentAlignment = Alignment.TopCenter
         ) {
             Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
