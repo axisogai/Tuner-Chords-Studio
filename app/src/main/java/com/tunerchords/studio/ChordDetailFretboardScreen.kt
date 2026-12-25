@@ -255,12 +255,14 @@ fun ChordDetailFretboardScreen(
                                         rootNote.replace("#", "♯").replace("b", "♭")
                                     ] ?: fretboardPitchClasses[rootNote]
                                     val isRoot = pc == rootPc
+                                    val markerCenterY = y + 4f
                                     drawCircle(
                                         color = if (isRoot) rootColor else chordToneColor,
                                         radius = if (isRoot) 10f else 8f,
-                                        center = Offset(x, y)
+                                        center = Offset(x, markerCenterY)
                                     )
-                                    native.drawText(fretboardPitchNames[pc], x, y + 3.5f, textPaint)
+                                    // Keep the pitch label above the marker so both remain legible.
+                                    native.drawText(fretboardPitchNames[pc], x, y - 10f, textPaint)
                                 }
                             }
                         }
@@ -276,7 +278,7 @@ fun ChordDetailFretboardScreen(
                         drawCircle(
                             color = rootColor,
                             radius = 13f,
-                            center = Offset(selectedX, y),
+                            center = Offset(selectedX, y + 4f),
                             style = Stroke(width = 2.5f)
                         )
                     }
