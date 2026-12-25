@@ -15,7 +15,7 @@ Indices are zero-based. Course indices follow ascending `StringCourseDefinition.
 
 ## Playback
 
-`ChordAudioPlayer` synthesizes mono PCM and plays it through one owned `AudioTrack`.
+`ChordAudioPlayer` synthesizes mono PCM at 44.1 kHz by default and plays it through one owned `AudioTrack`.
 
 - `playChord`: all sounding physical strings in the selected fingering.
 - `playCourse`: all physical strings in one course.
