@@ -236,7 +236,7 @@ fun ChordDictionaryScreen(
                         inversionFilter = "all"
                     }
                 },
-                modifier = Modifier.weight(0.82f).height(44.dp),
+                modifier = Modifier.weight(0.65f).height(42.dp),
                 textStyle = MaterialTheme.typography.labelMedium,
                 placeholder = { Text("Buscar…", maxLines = 1) },
                 singleLine = true,
@@ -251,7 +251,7 @@ fun ChordDictionaryScreen(
                 )
             )
             LazyRow(
-                modifier = Modifier.weight(1.85f),
+                modifier = Modifier.weight(2.05f),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -260,7 +260,7 @@ fun ChordDictionaryScreen(
                         selected = rootNote == note,
                         onClick = { rootNote = note; searchQuery = ""; inversionFilter = "all" },
                         label = { Text(note, modifier = Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelSmall) },
-                        modifier = Modifier.heightIn(min = 28.dp),
+                        modifier = Modifier.heightIn(min = 26.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = StudioColors.LavenderAccent,
                             selectedLabelColor = StudioColors.TextPrimary
@@ -272,7 +272,7 @@ fun ChordDictionaryScreen(
                         FilterChip(
                             selected = rootNote !in naturalRootNoteNames,
                             onClick = { rootMenuExpanded = true },
-                            modifier = Modifier.heightIn(min = 28.dp),
+                            modifier = Modifier.heightIn(min = 26.dp),
                             label = { Text("# / b", modifier = Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelSmall) }
                         )
                         DropdownMenu(
@@ -599,7 +599,7 @@ private fun SelectedChordFingerings(
             }
                 OutlinedButton(
                     onClick = { onInversionMenuExpandedChange(true) },
-                    modifier = Modifier.heightIn(min = 30.dp)
+                    modifier = Modifier.heightIn(min = 28.dp)
                 ) {
                     Text(selectedInversionLabel, style = MaterialTheme.typography.labelSmall)
                 }
