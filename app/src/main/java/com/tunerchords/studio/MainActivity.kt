@@ -238,7 +238,6 @@ private fun TunerScreen(initialStrobeMode: Boolean = false) {
             referenceA4Hz = referenceA4Hz
         )
     }
-    val currentController by rememberUpdatedState(controller)
     var previousReferenceA4Hz by remember { mutableStateOf(referenceA4Hz) }
 
     LaunchedEffect(referenceA4Hz) {
@@ -278,7 +277,7 @@ private fun TunerScreen(initialStrobeMode: Boolean = false) {
     }
 
     DisposableEffect(controller) {
-        onDispose { currentController.close() }
+        onDispose { controller.close() }
     }
 
     val reading = readingState.value
