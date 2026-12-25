@@ -86,9 +86,9 @@ fun ChordDetailFretboardScreen(
 ) {
     var fullFretboard by rememberSaveable { mutableStateOf(true) }
     var leftHanded by rememberSaveable { mutableStateOf(false) }
-    var labelMode by rememberSaveable { mutableStateOf("Ambos") }
-    val showTopLabels = labelMode == "Ambos" || labelMode == "Topo"
-    val showBaseLabels = labelMode == "Ambos" || labelMode == "Base"
+    // Os nomes das cordas ficam permanentemente visíveis nos dois lados do braço.
+    val showTopLabels = true
+    val showBaseLabels = true
     val context = LocalContext.current
     val audioPlayer = remember { ChordAudioPlayer() }
     var audioStatus by rememberSaveable { mutableStateOf("Pronto para ouvir") }
@@ -194,18 +194,6 @@ fun ChordDetailFretboardScreen(
             FilterChip(selected = !leftHanded, onClick = { leftHanded = false }, label = { Text("Destro") })
             FilterChip(selected = leftHanded, onClick = { leftHanded = true }, label = { Text("Canhoto") })
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Rótulos:", color = StudioColors.TextSecondary, style = MaterialTheme.typography.labelMedium)
-            listOf("Ambos", "Topo", "Base").forEach { mode ->
-                FilterChip(
-                    selected = labelMode == mode, onClick = { labelMode = mode },
-                    label = { Text(mode) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = StudioColors.LavenderAccent
-                    )
-                )
-            }
-        }
         // A fixed-height viewport keeps the fretboard visible even when the screen
         // also contains audio and fingering cards. The drawing itself scrolls inside it.
         Box(
@@ -280,8 +268,13 @@ fun ChordDetailFretboardScreen(
                                 for (fretOffset in 0..fretCount) {
                                     val pc = (basePc + startFret + fretOffset) % 12
                                     if (pc !in chordPitchClasses) continue
-                                    val x = if (fretOffset == 0) left - 8f
-                                        else left + (fretOffset - 0.5f) * fretGap
+                                    // Fret 0 is the open string at the nut. Fret 1 is
+                                    // explicitly centered between the nut and first fret wire.
+                                    val x = when (fretOffset) {
+                                        0 -> left - 8f
+                                        1 -> left + fretGap / 2f
+                                        else -> left + (fretOffset - 0.5f) * fretGap
+                                    }
                                     if (x < left - 10f || x > right) continue
                                     val rootPc = fretboardPitchClasses[
                                         rootNote.replace("#", "♯").replace("b", "♭")
@@ -305,8 +298,12 @@ fun ChordDetailFretboardScreen(
                         if (selectedFret < startFret || selectedFret > startFret + fretCount) {
                             return@forEachIndexed
                         }
-                        val selectedX = if (selectedFret == 0) left - 8f
-                            else left + (selectedFret - startFret - 0.5f) * fretGap
+                        val selectedOffset = selectedFret - startFret
+                        val selectedX = when (selectedOffset) {
+                            0 -> left - 8f
+                            1 -> left + fretGap / 2f
+                            else -> left + (selectedOffset - 0.5f) * fretGap
+                        }
                         drawCircle(
                             color = rootColor,
                             radius = 13f,
