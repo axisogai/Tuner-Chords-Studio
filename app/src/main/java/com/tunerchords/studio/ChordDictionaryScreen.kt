@@ -577,30 +577,6 @@ private fun SelectedChordFingerings(
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("$rootNote${formula.symbol}", style = MaterialTheme.typography.titleMedium)
-            InfoHint("Instrumento: $instrumentName. Afinação: ${tuningName ?: "não cadastrada"}.")
-            OutlinedButton(onClick = {
-                favoriteScope.launch {
-                    if (isFavorite) {
-                        FavoriteRepository.remove(context, favoriteId)
-                    } else {
-                        FavoriteRepository.add(
-                            context,
-                            UserFavorite(
-                                id = favoriteId,
-                                type = FavoriteType.CHORD,
-                                title = "$rootNote${formula.symbol}",
-                                subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
-                                details = formula.name
-                            )
-                        )
-                    }
-                }
-            }) {
-                Text(if (isFavorite) "★ Salvo" else "☆ Favoritar")
-            }
-        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -650,13 +626,6 @@ private fun SelectedChordFingerings(
             fingerings.isEmpty() -> Text("Procurando digitações para $rootNote${formula.symbol}…", style = MaterialTheme.typography.bodyMedium)
             visibleFingerings.isEmpty() -> Text("Nenhuma posição encontrada para esta inversão. Experimente outra inversão ou exiba todas as posições.")
             else -> {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text("${visibleFingerings.size} posições", style = MaterialTheme.typography.labelSmall)
-                    InfoHint("As posições são organizadas da mais grave para a mais aguda. × indica corda abafada; ○ indica corda solta.")
-                }
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     maxItemsInEachRow = if (isLandscape) 2 else 1,
