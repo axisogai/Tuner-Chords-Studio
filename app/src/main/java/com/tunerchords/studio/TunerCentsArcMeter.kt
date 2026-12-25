@@ -23,7 +23,7 @@ fun TunerCentsArcMeter(cents: Double?, modifier: Modifier = Modifier) {
 
     Canvas(modifier = modifier.fillMaxWidth().height(128.dp)) {
         val radius = min(size.width * 0.48f, size.height * 0.90f)
-        val center = Offset(size.width / 2f, size.height * 0.98f)
+        val center = Offset(size.width / 2f, size.height * 0.96f)
         val topLeft = Offset(center.x - radius, center.y - radius)
         val arcSize = Size(radius * 2f, radius * 2f)
 
