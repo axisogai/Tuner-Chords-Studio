@@ -62,6 +62,12 @@ private val fretboardPitchClasses = mapOf(
     "B" to 11, "C♭" to 11, "B♯" to 0
 )
 
+private data class PhysicalFretboardRow(
+    val courseIndex: Int,
+    val physicalStringIndex: Int,
+    val displayCourseIndex: Int
+)
+
 @Composable
 fun ChordDetailFretboardScreen(
     rootNote: String,
@@ -92,6 +98,20 @@ fun ChordDetailFretboardScreen(
     val chordToneColor = MaterialTheme.colorScheme.tertiary
     val fretCount = if (fullFretboard) 15 else 5
     val startFret = if (fullFretboard) 0 else (fingering.baseFret - 1).coerceAtLeast(0)
+    val canvasHeight = (260 + (instrument.physicalStringCount - 8).coerceAtLeast(0) * 9).coerceAtMost(320)
+    val orderedCourses = remember(instrument) { instrument.courses.sortedBy { it.order } }
+    val displayRows = remember(instrument, leftHanded) {
+        val displayCourses = orderedCourses.mapIndexed { index, course -> index to course }
+            .let { if (leftHanded) it.reversed() else it }
+        buildList {
+            displayCourses.forEachIndexed { displayIndex, (courseIndex, course) ->
+                val physicalOffset = orderedCourses.take(courseIndex).sumOf { it.strings.size }
+                course.strings.sortedBy { it.orderInCourse }.forEachIndexed { stringIndex, _ ->
+                    add(PhysicalFretboardRow(courseIndex, physicalOffset + stringIndex, displayIndex))
+                }
+            }
+        }
+    }
 
     Column(
         modifier = modifier.fillMaxSize().background(StudioColors.Background)
@@ -163,16 +183,18 @@ fun ChordDetailFretboardScreen(
             contentAlignment = Alignment.Center
         ) {
             Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                Canvas(modifier = Modifier.width((fretCount * 48 + 52).dp).height(260.dp)) {
-                    val courses = instrument.courses.sortedBy { it.order }
-                    val count = courses.size
-                    if (count == 0) return@Canvas
+                Canvas(modifier = Modifier.width((fretCount * 48 + 52).dp).height(canvasHeight.dp)) {
+                    if (displayRows.isEmpty()) return@Canvas
                     val left = 28f
                     val right = size.width - 12f
                     val top = 32f
                     val bottom = size.height - 32f
                     val fretGap = (right - left) / fretCount
-                    val stringGap = (bottom - top) / (count - 1).coerceAtLeast(1)
+                    val hasPairedCourses = orderedCourses.any { it.strings.size > 1 }
+                    val courseGapUnits = if (hasPairedCourses) 0.45f else 0f
+                    val totalRowUnits = (displayRows.size - 1).coerceAtLeast(0) +
+                        (orderedCourses.size - 1).coerceAtLeast(0) * courseGapUnits
+                    val rowUnitGap = (bottom - top) / totalRowUnits.coerceAtLeast(1f)
                     val lineColor = android.graphics.Color.LTGRAY
                     val native = drawContext.canvas.nativeCanvas
                     val textPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
@@ -198,50 +220,63 @@ fun ChordDetailFretboardScreen(
                             native.drawText(label, x + fretGap / 2f, 18f, smallPaint)
                         }
                     }
-                    for (courseIndex in 0 until count) {
-                        val sourceIndex = if (leftHanded) count - 1 - courseIndex else courseIndex
-                        val y = top + courseIndex * stringGap
+
+                    displayRows.forEachIndexed { rowIndex, row ->
+                        val y = top + (rowIndex + row.displayCourseIndex * courseGapUnits) * rowUnitGap
+                        val course = orderedCourses[row.courseIndex]
                         drawLine(
                             color = androidx.compose.ui.graphics.Color.LightGray,
                             start = Offset(left, y), end = Offset(right, y),
-                            strokeWidth = (count - courseIndex).coerceAtLeast(1).toFloat() * 0.65f
+                            strokeWidth = if (course.strings.size > 1) 1.15f
+                                else (displayRows.size - rowIndex).coerceAtLeast(1).toFloat() * 0.65f
                         )
-                        val openPitch = tuning.physicalStringPitches.getOrNull(
-                            courses.take(sourceIndex).sumOf { it.strings.size }
-                        )
-                        val label = openPitch?.noteName ?: "—"
-                        if (labelMode == "Ambos" || labelMode == "Topo") native.drawText(label, left - 12f, y - 9f, smallPaint)
-                        if (labelMode == "Ambos" || labelMode == "Base") native.drawText(label, right + 13f, y + 4f, smallPaint)
 
-                        for (fretOffset in 0..fretCount) {
-                            val pitchIndex = courses.take(sourceIndex).sumOf { it.strings.size }
-                            val pitch = tuning.physicalStringPitches.getOrNull(pitchIndex) ?: continue
-                            val basePc = fretboardPitchClasses[pitch.noteName] ?: continue
-                            val pc = (basePc + startFret + fretOffset) % 12
-                            if (pc !in chordPitchClasses) continue
-                            val x = if (fretOffset == 0) left - 8f else left + (fretOffset - 0.5f) * fretGap
-                            if (x < left - 10f || x > right) continue
-                            val isRoot = pc == (fretboardPitchClasses[rootNote.replace("#", "♯").replace("b", "♭")] ?: fretboardPitchClasses[rootNote])
-                            drawCircle(
-                                color = if (isRoot) rootColor else chordToneColor,
-                                radius = if (isRoot) 10f else 8f,
-                                center = Offset(x, y)
-                            )
-                            native.drawText(fretboardPitchNames[pc], x, y + 3.5f, textPaint)
+                        val openPitch = tuning.physicalStringPitches.getOrNull(row.physicalStringIndex)
+                        val displayName = openPitch?.let {
+                            (tuning.displayNoteNames?.getOrNull(row.physicalStringIndex) ?: it.noteName) + it.octave
+                        } ?: "—"
+                        if (labelMode == "Ambos" || labelMode == "Topo") {
+                            native.drawText(displayName, left - 12f, y - 9f, smallPaint)
                         }
-                    }
-                    // Selected voicing is outlined so it remains distinguishable from all available chord tones.
-                    fingering.courses.forEachIndexed { fingeringIndex, course ->
-                        val index = fingeringIndex.coerceIn(0, count - 1)
-                        val row = if (leftHanded) count - 1 - index else index
-                        val fret = course.fret ?: return@forEachIndexed
-                        if (fret < startFret || fret > startFret + fretCount) return@forEachIndexed
-                        val x = if (fret == 0) left - 8f else left + (fret - startFret - 0.5f) * fretGap
-                        val y = top + row * stringGap
+                        if (labelMode == "Ambos" || labelMode == "Base") {
+                            native.drawText(displayName, right + 13f, y + 4f, smallPaint)
+                        }
+
+                        if (openPitch != null) {
+                            val basePc = fretboardPitchClasses[openPitch.noteName]
+                            if (basePc != null) {
+                                for (fretOffset in 0..fretCount) {
+                                    val pc = (basePc + startFret + fretOffset) % 12
+                                    if (pc !in chordPitchClasses) continue
+                                    val x = if (fretOffset == 0) left - 8f
+                                        else left + (fretOffset - 0.5f) * fretGap
+                                    if (x < left - 10f || x > right) continue
+                                    val rootPc = fretboardPitchClasses[
+                                        rootNote.replace("#", "♯").replace("b", "♭")
+                                    ] ?: fretboardPitchClasses[rootNote]
+                                    val isRoot = pc == rootPc
+                                    drawCircle(
+                                        color = if (isRoot) rootColor else chordToneColor,
+                                        radius = if (isRoot) 10f else 8f,
+                                        center = Offset(x, y)
+                                    )
+                                    native.drawText(fretboardPitchNames[pc], x, y + 3.5f, textPaint)
+                                }
+                            }
+                        }
+
+                        // Paired physical strings share the course's selected fret.
+                        val selectedCourse = fingering.courses.getOrNull(row.courseIndex)
+                        val selectedFret = selectedCourse?.fret ?: return@forEachIndexed
+                        if (selectedFret < startFret || selectedFret > startFret + fretCount) {
+                            return@forEachIndexed
+                        }
+                        val selectedX = if (selectedFret == 0) left - 8f
+                            else left + (selectedFret - startFret - 0.5f) * fretGap
                         drawCircle(
                             color = rootColor,
                             radius = 13f,
-                            center = Offset(x, y),
+                            center = Offset(selectedX, y),
                             style = Stroke(width = 2.5f)
                         )
                     }
