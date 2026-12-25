@@ -489,8 +489,8 @@ private fun TunerScreen(initialStrobeMode: Boolean = false) {
 
         val stabilityPct = reading?.let { (it.confidence * 100).toInt().coerceIn(0, 100) } ?: 0
         val confidencePct = reading?.let {
-            val normalizedSignal = ((it.signalLevelDbfs + 54f) / 48f).coerceIn(0f, 1f)
-            ((it.confidence * 0.7f + normalizedSignal * 0.3f) * 100).toInt().coerceIn(0, 100)
+            val normalizedSignal = ((it.signalLevelDbfs + 54.0) / 48.0).coerceIn(0.0, 1.0)
+            ((it.confidence * 0.7 + normalizedSignal * 0.3) * 100.0).toInt().coerceIn(0, 100)
         } ?: 0
 
         Row(
