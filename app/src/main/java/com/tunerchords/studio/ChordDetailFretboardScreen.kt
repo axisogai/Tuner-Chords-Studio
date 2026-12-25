@@ -54,7 +54,9 @@ import com.tunerchords.studio.core.instruments.TuningDefinition
 import com.tunerchords.studio.core.music.ChordFormula
 import com.tunerchords.studio.core.music.ChordFingering
 import com.tunerchords.studio.core.music.ChordVoicingAnalyzer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val fretboardPitchNames = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
 private val fretboardPitchClasses = mapOf(
@@ -91,6 +93,16 @@ fun ChordDetailFretboardScreen(
         onDispose { audioPlayer.close() }
     }
     val scope = rememberCoroutineScope()
+
+    fun playPreview(label: String, playback: () -> Boolean) {
+        audioStatus = "Preparando $label…"
+        scope.launch {
+            val success = withContext(Dispatchers.Default) {
+                runCatching(playback).getOrDefault(false)
+            }
+            audioStatus = if (success) "Reproduzindo $label" else "Não foi possível reproduzir $label"
+        }
+    }
     val favoritesFlow = remember(context) { FavoriteRepository.observe(context) }
     val favorites by favoritesFlow.collectAsState(initial = emptyList())
     val favoriteId = "voicing:${instrument.displayName}:${tuning.displayName}:${rootNote}:${formula.id}:${fingering.fretNotation}"
@@ -306,9 +318,9 @@ fun ChordDetailFretboardScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
                         onClick = {
-                            audioStatus = if (runCatching {
+                            playPreview("acorde") {
                                 audioPlayer.playChord(instrument, tuning, fingering)
-                            }.getOrDefault(false)) "Reproduzindo acorde" else "Não foi possível reproduzir este acorde"
+                            }
                         },
                         modifier = Modifier.weight(1f)
                     ) { Text("▶ Acorde") }
@@ -328,9 +340,9 @@ fun ChordDetailFretboardScreen(
                         val courseIsPlayed = fingering.courses.getOrNull(courseIndex)?.fret != null
                         OutlinedButton(
                             onClick = {
-                                audioStatus = if (runCatching {
+                                playPreview("curso ${courseIndex + 1}") {
                                     audioPlayer.playCourse(instrument, tuning, fingering, courseIndex)
-                                }.getOrDefault(false)) "Reproduzindo curso ${courseIndex + 1}" else "Curso sem nota ou inválido"
+                                }
                             },
                             enabled = courseIsPlayed
                         ) { Text("Curso ${courseIndex + 1}") }
