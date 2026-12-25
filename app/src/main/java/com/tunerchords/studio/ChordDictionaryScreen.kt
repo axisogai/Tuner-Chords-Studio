@@ -304,14 +304,13 @@ fun ChordDictionaryScreen(
                 }
             }
         }
-        FlowRow(
+        Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
-            verticalArrangement = Arrangement.spacedBy(1.dp)
+            verticalAlignment = Alignment.CenterVertically
         ) {
             formulaGroups.forEach { group ->
-                FilterChip(
-                    selected = group == selectedFormulaGroup,
+                Surface(
                     onClick = {
                         searchQuery = ""
                         selectedFormulaGroup = group
@@ -329,9 +328,20 @@ fun ChordDictionaryScreen(
                         selectedFormulaId = formulas.firstOrNull { it.id in ids }?.id ?: ""
                         inversionFilter = "all"
                     },
-                    modifier = Modifier.heightIn(min = 26.dp),
-                    label = { Text(group, modifier = Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelSmall) }
-                )
+                    modifier = Modifier.weight(1f).height(30.dp),
+                    shape = MaterialTheme.shapes.small,
+                    color = if (group == selectedFormulaGroup) StudioColors.LavenderAccent else StudioColors.CardSurface,
+                    contentColor = StudioColors.TextPrimary,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, StudioColors.SubtleBorder)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            group,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
         FlowRow(
