@@ -4,6 +4,7 @@ import com.tunerchords.studio.core.instruments.InstrumentCatalog
 import com.tunerchords.studio.core.instruments.TuningCatalog
 import com.tunerchords.studio.core.music.ChordFingering
 import com.tunerchords.studio.core.music.CourseFingering
+import kotlin.math.pow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,7 +12,7 @@ import org.junit.Test
 class ChordAudioEngineTest {
     @Test
     fun twelveStringOctaveCourseProducesTwoDistinctPhysicalPitches() {
-        val notes = ChordAudioEngine.noteForPhysicalString(
+        val lowerString = ChordAudioEngine.noteForPhysicalString(
             instrument = InstrumentCatalog.guitar12,
             tuning = TuningCatalog.guitar12Standard,
             physicalStringIndex = 0,
@@ -24,17 +25,15 @@ class ChordAudioEngineTest {
             fret = 1
         )
 
-        assertEquals(41, notes.midiNote) // F2
+        assertEquals(41, lowerString.midiNote) // F2
         assertEquals(53, octavePartner.midiNote) // F3
-        assertEquals(2.0, octavePartner.frequencyHz / notes.frequencyHz, 0.000001)
-        assertEquals(0, notes.courseIndex)
+        assertEquals(2.0, octavePartner.frequencyHz / lowerString.frequencyHz, 0.000001)
+        assertEquals(0, lowerString.courseIndex)
         assertEquals(0, octavePartner.courseIndex)
     }
 
     @Test
     fun chordPlaybackIncludesEveryPhysicalStringInSoundingCourses() {
-        val instrument = InstrumentCatalog.guitar12
-        val tuning = TuningCatalog.guitar12Standard
         val fingering = ChordFingering(
             courses = listOf(
                 CourseFingering(6, 1, emptyList()),
@@ -50,7 +49,11 @@ class ChordAudioEngineTest {
             difficultyScore = 0
         )
 
-        val notes = ChordAudioEngine.notesForChord(instrument, tuning, fingering)
+        val notes = ChordAudioEngine.notesForChord(
+            InstrumentCatalog.guitar12,
+            TuningCatalog.guitar12Standard,
+            fingering
+        )
 
         assertEquals(2, notes.size)
         assertEquals(listOf(0, 1), notes.map { it.physicalStringIndex })
@@ -83,9 +86,5 @@ class ChordAudioEngineTest {
         }.exceptionOrNull()
 
         assertTrue(error is IllegalArgumentException)
-    }
-
-    private companion object {
-        fun Double.pow(exponent: Double): Double = kotlin.math.pow(this, exponent)
     }
 }
