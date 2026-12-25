@@ -620,6 +620,33 @@ private fun SelectedChordFingerings(
                 }
                 }
             }
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(1f))
+            IconButton(
+                onClick = {
+                    favoriteScope.launch {
+                        if (isFavorite) {
+                            FavoriteRepository.remove(context, favoriteId)
+                        } else {
+                            FavoriteRepository.add(
+                                context,
+                                UserFavorite(
+                                    id = favoriteId,
+                                    type = FavoriteType.CHORD,
+                                    title = "$rootNote${formula.symbol}",
+                                    subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
+                                    details = formula.name
+                                )
+                            )
+                        }
+                    }
+                }
+            ) {
+                Text(
+                    if (isFavorite) "★" else "☆",
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
         }
         when {
             !hasTuning -> Text("As digitações serão exibidas quando houver uma afinação cadastrada para este instrumento.")
