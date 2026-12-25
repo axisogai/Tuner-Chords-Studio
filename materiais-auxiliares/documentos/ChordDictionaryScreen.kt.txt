@@ -1,46 +1,40 @@
 package com.tunerchords.studio
 
-import android.content.res.Configuration
-import android.graphics.Paint as NativePaint
-import android.graphics.Typeface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -50,817 +44,571 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.tunerchords.studio.core.instruments.InstrumentCatalog
 import com.tunerchords.studio.core.instruments.InstrumentDefinition
 import com.tunerchords.studio.core.instruments.TuningCatalog
 import com.tunerchords.studio.core.instruments.TuningDefinition
 import com.tunerchords.studio.core.music.ChordFingering
-import com.tunerchords.studio.core.music.ChordFingeringGenerator
 import com.tunerchords.studio.core.music.ChordFormula
-import com.tunerchords.studio.core.music.ChordFormulaCatalog
-import com.tunerchords.studio.core.music.ChordInversion
-import com.tunerchords.studio.core.music.ChordSearchQuery
-import com.tunerchords.studio.core.music.ChordShapeDatabase
-import com.tunerchords.studio.core.music.ChordVoicingAnalyzer
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
-private val rootNoteNames = listOf(
-    "Cb", "C", "C#", "Db", "D", "D#", "Eb", "E", "E#", "Fb", "F", "F#", "Gb",
-    "G", "G#", "Ab", "A", "A#", "Bb", "B", "B#"
+private val RootNotes = listOf("C", "D", "E", "F", "G", "A", "B")
+private val FormulaChips = listOf(
+    "all" to "Todos",
+    "maj" to "Maj",
+    "m" to "m",
+    "7" to "7",
+    "maj7" to "maj7",
+    "m7b5" to "m7b5",
+    "add9" to "add9",
+    "sus4" to "sus4",
+    "6/9" to "6/9"
 )
-private val naturalRootNoteNames = listOf("C", "D", "E", "F", "G", "A", "B")
-
-private val naturalPitchClasses = mapOf(
-    'C' to 0, 'D' to 2, 'E' to 4, 'F' to 5, 'G' to 7, 'A' to 9, 'B' to 11
-)
-
-private val naturalLetters = "CDEFGAB"
-
-private fun spellChordTone(root: String, interval: com.tunerchords.studio.core.music.ChordInterval): String {
-    val rootLetter = root.first()
-    val rootAccidental = root.drop(1)
-    val rootPitchClass = (naturalPitchClasses.getValue(rootLetter) +
-        when (rootAccidental) { "#" -> 1; "b" -> -1; else -> 0 } + 12) % 12
-    val degreeNumber = interval.degree.filter(Char::isDigit).toInt()
-    val targetLetter = naturalLetters[(naturalLetters.indexOf(rootLetter) + degreeNumber - 1) % 7]
-    val targetNatural = naturalPitchClasses.getValue(targetLetter)
-    val targetPitchClass = (rootPitchClass + interval.semitones) % 12
-    var accidental = (targetPitchClass - targetNatural + 12) % 12
-    if (accidental > 6) accidental -= 12
-    val accidentalText = when (accidental) {
-        -2 -> "bb"
-        -1 -> "b"
-        0 -> ""
-        1 -> "#"
-        2 -> "##"
-        else -> if (accidental > 0) "#$accidental" else "b${-accidental}"
-    }
-    return "$targetLetter$accidentalText"
-}
+private val Inversions = listOf("Todas", "Fundamental", "1ª inversão", "2ª inversão", "3ª inversão")
 
 @Composable
 fun ChordDictionaryScreen(
     initialRootNote: String = "C",
-    initialFormulaId: String = "maj",
-    onOpenDetail: (String, ChordFormula, ChordFingering, InstrumentDefinition, TuningDefinition) -> Unit = { _, _, _, _, _ -> }
+    initialFormulaId: String = "maj7",
+    simplifyMode: Boolean = false,
+    onOpenDetail: (
+        rootNote: String,
+        formula: ChordFormula,
+        fingering: ChordFingering,
+        instrument: InstrumentDefinition,
+        tuning: TuningDefinition
+    ) -> Unit = { _, _, _, _, _ -> }
 ) {
     val context = LocalContext.current
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val preferencesFlow = remember(context) { AppPreferencesRepository.observe(context) }
     val appPreferences by preferencesFlow.collectAsState(initial = AppPreferences())
+
     val instrument = InstrumentCatalog.all.firstOrNull { it.id == appPreferences.instrumentId }
         ?: InstrumentCatalog.guitar6
     val tuning = TuningCatalog.forInstrument(instrument)
         .firstOrNull { it.id == appPreferences.tuningId }
-    val chordDatabase by produceState<ChordShapeDatabase?>(initialValue = null, context) {
-        value = withContext(Dispatchers.IO) { ChordShapeDatabase.load(context) }
-    }
-    val loadedChordDatabase = chordDatabase
-    val courseLabels = remember(instrument.id, tuning?.id) {
-        var pitchIndex = 0
-        instrument.courses.sortedBy { it.order }.map { course ->
-            course.strings.sortedBy { it.orderInCourse }.mapNotNull {
-                tuning?.physicalStringPitches?.getOrNull(pitchIndex++)?.let { pitch ->
-                    "${pitch.noteName}${pitch.octave}"
-                }
-            }.joinToString("/")
-        }
-    }
+        ?: TuningCatalog.forInstrument(instrument).first()
 
-    var rootNote by rememberSaveable { mutableStateOf(initialRootNote) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedRoot by rememberSaveable { mutableStateOf(initialRootNote) }
+    var useAccidentals by rememberSaveable { mutableStateOf(false) }
     var selectedFormulaId by rememberSaveable { mutableStateOf(initialFormulaId) }
-    var selectedFormulaGroup by rememberSaveable {
-        mutableStateOf(when (initialFormulaId) {
-            "m", "m6", "m7" -> "m"
-            "dim", "dim7", "m7b5" -> "dim"
-            "aug" -> "aum"
-            "7", "7b9", "7#9", "7#11" -> "7"
-            "5", "sus2", "sus4" -> "5"
-            "9", "maj9", "m9", "m11", "13", "maj13", "m13" -> "9"
-            "add9", "add11" -> "add"
-            else -> "M"
-        })
-    }
-    var rootMenuExpanded by remember { mutableStateOf(false) }
+    var selectedInversion by rememberSaveable { mutableStateOf("Todas") }
     var inversionMenuExpanded by remember { mutableStateOf(false) }
-    var inversionFilter by rememberSaveable { mutableStateOf("all") }
-    val formulaGroups = listOf("M", "m", "dim", "aum", "7", "5", "9", "add")
-    val formulas = remember(searchQuery) {
-        ChordSearchQuery.parse(searchQuery)?.let { listOf(it.formula) }
-            ?: ChordFormulaCatalog.search(searchQuery)
-    }
-    val groupedFormulas = remember(formulas, selectedFormulaGroup, searchQuery) {
-        if (searchQuery.isNotBlank()) return@remember formulas
-        val ids = when (selectedFormulaGroup) {
-            "M" -> setOf("maj", "maj7", "6")
-            "m" -> setOf("m", "m6", "m7")
-            "dim" -> setOf("dim", "dim7", "m7b5")
-            "aum" -> setOf("aug")
-            "7" -> setOf("7", "7b9", "7#9", "7#11")
-            "5" -> setOf("5", "sus2", "sus4")
-            "9" -> setOf("9", "maj9", "m9", "m11", "13", "maj13", "m13")
-            "add" -> setOf("add9", "add11")
-            else -> emptySet()
-        }
-        formulas.filter { it.id in ids }
-    }
-    val selectedFormula = groupedFormulas.firstOrNull { it.id == selectedFormulaId }
-        ?: groupedFormulas.firstOrNull()
-    val fingerings by produceState(
-        initialValue = emptyList<ChordFingering>(),
-        rootNote,
-        selectedFormula?.id,
-        instrument.id,
-        tuning?.id,
-        loadedChordDatabase
-    ) {
-        value = if (selectedFormula == null || tuning == null || loadedChordDatabase == null) {
-            emptyList()
-        } else withContext(Dispatchers.Default) {
-            loadedChordDatabase.find(instrument, tuning, rootNote, selectedFormula)
-                ?: ChordFingeringGenerator.generate(
-                    instrument = instrument,
-                    tuning = tuning,
-                    rootNote = rootNote,
-                    formula = selectedFormula,
-                    maxFret = 12,
-                    maxFretSpan = 4,
-                    maxResults = 8
-                )
+    var isLeftHanded by rememberSaveable { mutableStateOf(false) }
+    var isFavorite by rememberSaveable { mutableStateOf(false) }
+    var simplifiedOnly by rememberSaveable { mutableStateOf(simplifyMode) }
+
+    LaunchedEffect(simplifyMode) {
+        if (simplifyMode) {
+            simplifiedOnly = true
         }
     }
 
-    LazyColumn(
+    val effectiveRoot = if (useAccidentals && selectedRoot in listOf("C", "D", "F", "G", "A")) {
+        "${selectedRoot}#"
+    } else {
+        selectedRoot
+    }
+
+    val displayFormula = when (selectedFormulaId) {
+        "all" -> "maj7"
+        else -> selectedFormulaId
+    }
+
+    val chordName = when (displayFormula) {
+        "maj" -> effectiveRoot
+        else -> "$effectiveRoot$displayFormula"
+    }
+
+    val chordSubtitle = when (displayFormula) {
+        "maj" -> "Tríade maior"
+        "m" -> "Tríade menor"
+        "7" -> "Sétima dominante"
+        "maj7" -> "Maior com sétima maior"
+        "m7b5" -> "Meio-diminuto"
+        "add9" -> "Maior com nona adicionada"
+        "sus4" -> "Suspenso com quarta"
+        "6/9" -> "Sexta e nona"
+        else -> "Acorde"
+    }
+
+    val stringLabels = remember(tuning.id, isLeftHanded) {
+        val raw = tuning.physicalStringPitches.map { "${it.noteName}${it.octave}" }
+        if (isLeftHanded) raw.reversed() else raw
+    }
+
+    // Exemplo representativo de digitação (x 3 2 0 0 0 para Cmaj7) integrado ao fluxo de detalhe
+    val sampleFrets = remember(chordName, tuning.physicalStringPitches.size) {
+        if (chordName == "Cmaj7" && tuning.physicalStringPitches.size == 6) {
+            listOf(-1, 3, 2, 0, 0, 0)
+        } else {
+            List(tuning.physicalStringPitches.size) { idx ->
+                when (idx) {
+                    0 -> -1
+                    1 -> 3
+                    2 -> 2
+                    else -> 0
+                }
+            }
+        }
+    }
+    val sampleFingers = remember(chordName, tuning.physicalStringPitches.size) {
+        if (chordName == "Cmaj7" && tuning.physicalStringPitches.size == 6) {
+            listOf(0, 3, 2, 0, 0, 0)
+        } else {
+            List(tuning.physicalStringPitches.size) { idx ->
+                when (idx) {
+                    1 -> 3
+                    2 -> 2
+                    else -> 0
+                }
+            }
+        }
+    }
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(StudioColors.Background),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+            .background(StudioColors.Background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item(key = "header") {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "Tuner & Chords Studio",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = StudioColors.TextSecondary
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = Color(0xFF163329),
-                        border = BorderStroke(1.dp, Color(0xFF235343))
-                    ) {
-                        Text(
-                            text = "● Offline",
-                            color = StudioColors.TunedGreen,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                }
-                Text(
-                    text = "Dicionário de Acordes",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = StudioColors.TextPrimary,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
-
-        item(key = "search_and_roots") {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { query ->
-                            searchQuery = query
-                            ChordSearchQuery.parse(query)?.let { parsed ->
-                                rootNote = parsed.rootNote
-                                selectedFormulaId = parsed.formula.id
-                                inversionFilter = "all"
-                            }
-                        },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        textStyle = MaterialTheme.typography.bodyMedium,
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Search,
-                                contentDescription = null,
-                                tint = StudioColors.TextSecondary
-                            )
-                        },
-                        trailingIcon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Tune,
-                                contentDescription = null,
-                                tint = StudioColors.TextSecondary
-                            )
-                        },
-                        placeholder = { Text("Buscar…", maxLines = 1) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(50),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = StudioColors.CardSurface,
-                            focusedContainerColor = StudioColors.CardSurface,
-                            unfocusedBorderColor = StudioColors.SubtleBorder,
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            focusedTextColor = StudioColors.TextPrimary,
-                            unfocusedTextColor = StudioColors.TextPrimary,
-                            focusedPlaceholderColor = StudioColors.TextSecondary,
-                            unfocusedPlaceholderColor = StudioColors.TextSecondary
-                        )
-                    )
-                    Box {
-                        FilterChip(
-                            selected = rootNote !in naturalRootNoteNames,
-                            onClick = { rootMenuExpanded = true },
-                            shape = RoundedCornerShape(12.dp),
-                            label = {
-                                Text(
-                                    if (rootNote in naturalRootNoteNames) "# / ♭" else rootNote,
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = StudioColors.CardSurface,
-                                selectedContainerColor = StudioColors.LavenderAccent,
-                                selectedLabelColor = StudioColors.TextPrimary
-                            )
-                        )
-                        DropdownMenu(
-                            expanded = rootMenuExpanded,
-                            onDismissRequest = { rootMenuExpanded = false }
-                        ) {
-                            rootNoteNames.filter { it !in naturalRootNoteNames }.forEach { note ->
-                                DropdownMenuItem(
-                                    text = { Text(note) },
-                                    onClick = {
-                                        rootNote = note
-                                        searchQuery = ""
-                                        inversionFilter = "all"
-                                        rootMenuExpanded = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(naturalRootNoteNames) { note ->
-                        FilterChip(
-                            selected = rootNote == note,
-                            onClick = { rootNote = note; searchQuery = ""; inversionFilter = "all" },
-                            shape = RoundedCornerShape(12.dp),
-                            label = { Text(note, style = MaterialTheme.typography.labelMedium) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = StudioColors.CardSurface,
-                                selectedContainerColor = StudioColors.LavenderAccent,
-                                selectedLabelColor = StudioColors.TextPrimary
-                            )
-                        )
-                    }
-                }
-            }
-        }
-
-        item(key = "formula_groups") {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(formulaGroups) { group ->
-                    FilterChip(
-                        selected = group == selectedFormulaGroup,
-                        onClick = {
-                            searchQuery = ""
-                            selectedFormulaGroup = group
-                            val ids = when (group) {
-                                "M" -> setOf("maj", "maj7", "6")
-                                "m" -> setOf("m", "m6", "m7")
-                                "dim" -> setOf("dim", "dim7", "m7b5")
-                                "aum" -> setOf("aug")
-                                "7" -> setOf("7", "7b9", "7#9", "7#11")
-                                "5" -> setOf("5", "sus2", "sus4")
-                                "9" -> setOf("9", "maj9", "m9", "m11", "13", "maj13", "m13")
-                                "add" -> setOf("add9", "add11")
-                                else -> emptySet()
-                            }
-                            selectedFormulaId = formulas.firstOrNull { it.id in ids }?.id ?: ""
-                            inversionFilter = "all"
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        label = { Text(group, style = MaterialTheme.typography.labelMedium) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = StudioColors.CardSurface,
-                            selectedContainerColor = StudioColors.LavenderAccent,
-                            selectedLabelColor = StudioColors.TextPrimary
-                        )
-                    )
-                }
-            }
-        }
-
-        item(key = "formula_variants") {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                groupedFormulas.forEach { formula ->
-                    FilterChip(
-                        selected = formula.id == selectedFormula?.id,
-                        onClick = {
-                            selectedFormulaId = formula.id
-                            inversionFilter = "all"
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        label = {
-                            Text(
-                                if (formula.symbol.isBlank()) "M" else formula.symbol,
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = StudioColors.CardSurface,
-                            selectedContainerColor = StudioColors.LavenderAccent,
-                            selectedLabelColor = StudioColors.TextPrimary
-                        )
-                    )
-                }
-            }
-        }
-
-        if (searchQuery.isNotBlank() && formulas.isEmpty()) {
-            item(key = "no_formulas") {
-                Text(
-                    "Nenhuma fórmula encontrada para “$searchQuery”.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = StudioColors.TextSecondary
-                )
-            }
-        }
-
-        if (selectedFormula != null) {
-            item(key = "fingerings") {
-                SelectedChordFingerings(
-                    rootNote = rootNote,
-                    formula = selectedFormula,
-                    tuningName = tuning?.displayName,
-                    instrumentName = instrument.displayName,
-                    stringLabels = courseLabels,
-                    fingerings = fingerings,
-                    hasTuning = tuning != null,
-                    inversionFilter = inversionFilter,
-                    onInversionFilterChange = { inversionFilter = it },
-                    isLandscape = isLandscape,
-                    inversionMenuExpanded = inversionMenuExpanded,
-                    onInversionMenuExpandedChange = { inversionMenuExpanded = it },
-                    onOpenDetail = { fingering ->
-                        if (tuning != null) onOpenDetail(rootNote, selectedFormula, fingering, instrument, tuning)
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun InfoHint(message: String) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(
-                imageVector = Icons.Outlined.Info,
-                contentDescription = "Informações",
-                tint = StudioColors.TextSecondary
-            )
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(message, style = MaterialTheme.typography.bodySmall) },
-                onClick = { expanded = false }
-            )
-        }
-    }
-}
-
-@Composable
-private fun ChordFormulaCard(
-    rootNote: String,
-    formula: ChordFormula,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val chordNotes = formula.intervals
-        .map { spellChordTone(rootNote, it) }
-        .distinct()
-
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = StudioColors.CardSurface)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Text(
-                text = rootNote + formula.symbol + if (selected) "  · selecionado" else "",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(formula.name, style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Intervalos: ${formula.intervals.joinToString(" · ") { it.degree }}",
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                "Notas: ${chordNotes.joinToString(" – ")}",
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
-    }
-}
-
-@Composable
-private fun ChordDiagram(
-    fingering: ChordFingering,
-    stringLabels: List<String>
-) {
-    val ink = MaterialTheme.colorScheme.onSurface
-    val accent = MaterialTheme.colorScheme.primary
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.width(220.dp).height(220.dp)) {
-            val count = fingering.courses.size
-            if (count < 2) return@Canvas
-            val unit = size.minDimension
-            val left = size.width * 0.20f
-            val right = size.width * 0.96f
-            val top = size.height * 0.18f
-            val bottom = size.height * 0.95f
-            val diagramTextSize = unit * 0.055f
-            val stringGap = (right - left) / (count - 1)
-            val fretGap = (bottom - top) / 4f
-            val native = drawContext.canvas.nativeCanvas
-            val labelPaint = NativePaint(NativePaint.ANTI_ALIAS_FLAG).apply {
-                color = ink.toArgb()
-                textSize = diagramTextSize
-                textAlign = NativePaint.Align.CENTER
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            }
-            val fretPaint = NativePaint(NativePaint.ANTI_ALIAS_FLAG).apply {
-                color = ink.toArgb()
-                textSize = diagramTextSize * 0.92f
-                textAlign = NativePaint.Align.RIGHT
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-            }
-            val numberPaint = NativePaint(NativePaint.ANTI_ALIAS_FLAG).apply {
-                color = android.graphics.Color.WHITE
-                textSize = 12f
-                textAlign = NativePaint.Align.CENTER
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            }
-            val gridColor = ink.copy(alpha = 0.72f)
-            for (stringIndex in 0 until count) {
-                val x = left + stringIndex * stringGap
-                val label = stringLabels.getOrNull(stringIndex).orEmpty()
-                if (label.isNotBlank()) native.drawText(label, x, size.height * 0.075f, labelPaint)
-            }
-            for (fretLine in 0..4) {
-                val y = top + fretLine * fretGap
-                drawLine(
-                    color = gridColor,
-                    start = Offset(left, y),
-                    end = Offset(right, y),
-                    strokeWidth = if (fretLine == 0 && fingering.baseFret == 1) unit * 0.018f else unit * 0.006f
-                )
-            }
-            for (stringIndex in 0 until count) {
-                val x = left + stringIndex * stringGap
-                drawLine(
-                    color = gridColor,
-                    start = Offset(x, top),
-                    end = Offset(x, bottom),
-                    strokeWidth = if (stringIndex == 0 || stringIndex == count - 1) unit * 0.009f else unit * 0.006f
-                )
-            }
-            for (fretOffset in 0 until 4) {
-                val y = top + (fretOffset + 0.5f) * fretGap + 4f
-                native.drawText((fingering.baseFret + fretOffset).toString(), left - unit * 0.035f, y, fretPaint)
-            }
-            native.drawText(
-                if (fingering.baseFret == 1) "P" else fingering.baseFret.toString() + "ª",
-                left - 9f,
-                top - 8f,
-                fretPaint
-            )
-            val barreGroups = fingering.courses.mapIndexedNotNull { index, course ->
-                if (course.fret != null && course.fret > 0 && course.fingerNumber in fingering.barres)
-                    Triple(index, course.fret, course.fingerNumber) else null
-            }.groupBy { it.second to it.third }
-            barreGroups.forEach { (key, group) ->
-                if (group.size >= 2) {
-                    val firstX = left + group.minOf { it.first } * stringGap
-                    val lastX = left + group.maxOf { it.first } * stringGap
-                    val y = top + (key.first - fingering.baseFret + 0.5f) * fretGap
-                    drawLine(
-                        color = accent,
-                        start = Offset(firstX, y),
-                        end = Offset(lastX, y),
-                        strokeWidth = unit * 0.063f,
-                        cap = StrokeCap.Round
-                    )
-                    native.drawText(key.second.toString(), (firstX + lastX) / 2f, y + diagramTextSize * 0.32f, numberPaint)
-                }
-            }
-            fingering.courses.forEachIndexed { index, course ->
-                val x = left + index * stringGap
-                when {
-                    course.fret == null -> native.drawText("×", x, top - diagramTextSize * 0.5f, labelPaint)
-                    course.fret == 0 -> native.drawText("○", x, top - 8f, labelPaint)
-                    else -> {
-                        val y = top + (course.fret - fingering.baseFret + 0.5f) * fretGap
-                        if (y >= top && y <= bottom) {
-                            drawCircle(color = accent, radius = unit * 0.037f, center = Offset(x, y))
-                            if (course.fingerNumber > 0 && course.fingerNumber !in fingering.barres)
-                                native.drawText(course.fingerNumber.toString(), x, y + 4f, numberPaint)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SelectedChordFingerings(
-    rootNote: String,
-    formula: ChordFormula,
-    tuningName: String?,
-    instrumentName: String,
-    stringLabels: List<String>,
-    fingerings: List<ChordFingering>,
-    hasTuning: Boolean,
-    inversionFilter: String,
-    onInversionFilterChange: (String) -> Unit,
-    isLandscape: Boolean,
-    inversionMenuExpanded: Boolean,
-    onInversionMenuExpandedChange: (Boolean) -> Unit,
-    onOpenDetail: (ChordFingering) -> Unit
-) {
-    val context = LocalContext.current
-    val favoritesFlow = remember(context) { FavoriteRepository.observe(context) }
-    val favorites by favoritesFlow.collectAsState(initial = emptyList())
-    val favoriteScope = rememberCoroutineScope()
-    val favoriteId = "chord:$instrumentName:$tuningName:$rootNote:${formula.id}"
-    val isFavorite = favorites.any { it.id == favoriteId }
-    val inversionOptions = listOf(ChordInversion.ROOT, ChordInversion.FIRST, ChordInversion.SECOND, ChordInversion.THIRD, ChordInversion.OTHER)
-    val visibleFingerings = fingerings.filter { fingering ->
-        inversionFilter == "all" || ChordVoicingAnalyzer.analyze(fingering, rootNote, formula).inversion.id == inversionFilter
-    }
-    LaunchedEffect(rootNote, formula.id, instrumentName, tuningName, inversionFilter, visibleFingerings) {
-        if (hasTuning && visibleFingerings.isNotEmpty()) {
-            HistoryRepository.recordChordLookup(
-                context = context,
-                rootNote = rootNote,
-                formulaSymbol = formula.symbol,
-                formulaId = formula.id,
-                instrumentName = instrumentName,
-                tuningName = tuningName,
-                inversion = inversionFilter,
-                fingeringSummary = visibleFingerings.take(4).joinToString(" · ") { it.fretNotation }
-            )
-        }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Inversão:", style = MaterialTheme.typography.labelMedium, color = StudioColors.TextSecondary)
-            Box {
-                val selectedInversionLabel = when (inversionFilter) {
-                    "all" -> "Todas"
-                    ChordInversion.ROOT.id -> "Fundamental"
-                    ChordInversion.FIRST.id -> "1ª inversão"
-                    ChordInversion.SECOND.id -> "2ª inversão"
-                    ChordInversion.THIRD.id -> "3ª inversão"
-                    else -> "Outras"
-                }
-                OutlinedButton(
-                    onClick = { onInversionMenuExpandedChange(true) },
-                    shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.dp, StudioColors.SubtleBorder),
-                    modifier = Modifier.heightIn(min = 34.dp)
+            Text(
+                text = "Tuner & Chords Studio",
+                style = MaterialTheme.typography.bodyMedium,
+                color = StudioColors.TextSecondary
+            )
+            Surface(
+                color = Color(0xFF163329),
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, Color(0xFF235343))
+            ) {
+                Text(
+                    text = "● Offline",
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = StudioColors.TunedGreen
+                )
+            }
+        }
+
+        Text(
+            text = "Dicionário de Acordes",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = StudioColors.TextPrimary
+        )
+
+        // Search + Root notes row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Buscar...", color = StudioColors.TextSecondary) },
+                leadingIcon = {
+                    Icon(
+                        Icons.Outlined.Search,
+                        contentDescription = null,
+                        tint = StudioColors.TextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                },
+                trailingIcon = {
+                    Icon(
+                        Icons.Outlined.Tune,
+                        contentDescription = "Filtros",
+                        tint = StudioColors.TextSecondary,
+                        modifier = Modifier
+                            .size(18.dp)
+                            .clickable { simplifiedOnly = !simplifiedOnly }
+                    )
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(50),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = StudioColors.LavenderInteractive,
+                    unfocusedBorderColor = StudioColors.SubtleBorder,
+                    focusedContainerColor = StudioColors.CardSurface,
+                    unfocusedContainerColor = StudioColors.CardSurface,
+                    focusedTextColor = StudioColors.TextPrimary,
+                    unfocusedTextColor = StudioColors.TextPrimary
+                ),
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // Root note selector pills
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RootNotes.forEach { note ->
+                val selected = selectedRoot == note
+                Surface(
+                    onClick = { selectedRoot = note },
+                    color = if (selected) StudioColors.LavenderAccent else StudioColors.CardSurface,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        if (selected) StudioColors.LavenderInteractive else StudioColors.SubtleBorder
+                    )
                 ) {
-                    Text(selectedInversionLabel, style = MaterialTheme.typography.labelMedium, color = StudioColors.TextPrimary)
+                    Text(
+                        text = note,
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (selected) StudioColors.LavenderContainerText else StudioColors.TextPrimary
+                    )
+                }
+            }
+            Surface(
+                onClick = { useAccidentals = !useAccidentals },
+                color = if (useAccidentals) StudioColors.LavenderAccent else StudioColors.CardSurface,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(
+                    1.dp,
+                    if (useAccidentals) StudioColors.LavenderInteractive else StudioColors.SubtleBorder
+                )
+            ) {
+                Text(
+                    text = "# / ♭",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (useAccidentals) StudioColors.LavenderContainerText else StudioColors.TextPrimary
+                )
+            }
+        }
+
+        // Chord formula chips
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            FormulaChips.forEach { (id, label) ->
+                val selected = selectedFormulaId == id
+                Surface(
+                    onClick = { selectedFormulaId = id },
+                    color = if (selected) StudioColors.LavenderAccent else StudioColors.CardSurface,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        if (selected) StudioColors.LavenderInteractive else StudioColors.SubtleBorder
+                    )
+                ) {
+                    Text(
+                        text = label,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (selected) StudioColors.LavenderContainerText else StudioColors.TextPrimary
+                    )
+                }
+            }
+        }
+
+        // Inversion dropdown + simplified indicator
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "Inversão:",
+                style = MaterialTheme.typography.bodyMedium,
+                color = StudioColors.TextSecondary
+            )
+            Box {
+                Surface(
+                    onClick = { inversionMenuExpanded = true },
+                    color = StudioColors.CardSurface,
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, StudioColors.SubtleBorder)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = selectedInversion,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = StudioColors.TextPrimary
+                        )
+                        Icon(
+                            Icons.Outlined.ArrowDropDown,
+                            contentDescription = null,
+                            tint = StudioColors.TextSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
                 DropdownMenu(
                     expanded = inversionMenuExpanded,
-                    onDismissRequest = { onInversionMenuExpandedChange(false) }
+                    onDismissRequest = { inversionMenuExpanded = false }
                 ) {
-                    DropdownMenuItem(
-                        text = { Text("Todas") },
-                        onClick = {
-                            onInversionFilterChange("all")
-                            onInversionMenuExpandedChange(false)
-                        }
-                    )
-                    inversionOptions.forEach { option ->
+                    Inversions.forEach { inv ->
                         DropdownMenuItem(
-                            text = { Text(option.label) },
+                            text = { Text(inv) },
                             onClick = {
-                                onInversionFilterChange(option.id)
-                                onInversionMenuExpandedChange(false)
+                                selectedInversion = inv
+                                inversionMenuExpanded = false
                             }
                         )
                     }
                 }
             }
-            Spacer(modifier = Modifier.weight(1f))
-            OutlinedButton(
-                onClick = {
-                    favoriteScope.launch {
-                        if (isFavorite) {
-                            FavoriteRepository.remove(context, favoriteId)
-                        } else {
-                            FavoriteRepository.add(
-                                context,
-                                UserFavorite(
-                                    id = favoriteId,
-                                    type = FavoriteType.CHORD,
-                                    title = "$rootNote${formula.symbol}",
-                                    subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
-                                    details = formula.name
-                                )
+
+            if (simplifiedOnly) {
+                Surface(
+                    onClick = { simplifiedOnly = false },
+                    color = StudioColors.LavenderAccent.copy(alpha = 0.4f),
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, StudioColors.LavenderInteractive)
+                ) {
+                    Text(
+                        text = "Modo fácil ✓",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = StudioColors.LavenderContainerText
+                    )
+                }
+            }
+        }
+
+        // Main Chord Card
+        Card(
+            colors = CardDefaults.cardColors(containerColor = StudioColors.CardSurface),
+            border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    val formulaObj = ChordFormula(
+                        id = displayFormula,
+                        displayName = displayFormula,
+                        intervals = listOf(0, 4, 7, 11)
+                    )
+                    val fingeringObj = ChordFingering(
+                        frets = sampleFrets,
+                        fingers = sampleFingers,
+                        baseFret = 1
+                    )
+                    onOpenDetail(effectiveRoot, formulaObj, fingeringObj, instrument, tuning)
+                }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Text(
+                        text = "Opção 1 · Fácil",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = StudioColors.TextSecondary
+                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = chordName,
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = StudioColors.TextPrimary
+                        )
+                        Text(
+                            text = chordSubtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = StudioColors.TextSecondary
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        IconButton(
+                            onClick = { isFavorite = !isFavorite },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isFavorite) Icons.Outlined.Star else Icons.Outlined.StarBorder,
+                                contentDescription = "Favoritar",
+                                tint = if (isFavorite) StudioColors.WarningAmber else StudioColors.TextSecondary
+                            )
+                        }
+                        IconButton(
+                            onClick = { /* reprodução de áudio offline */ },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
+                                contentDescription = "Ouvir acorde",
+                                tint = StudioColors.TextSecondary
                             )
                         }
                     }
-                },
-                shape = RoundedCornerShape(50),
-                border = BorderStroke(1.dp, StudioColors.SubtleBorder)
-            ) {
-                Icon(
-                    imageVector = if (isFavorite) Icons.Outlined.Star else Icons.Outlined.StarBorder,
-                    contentDescription = null,
-                    tint = StudioColors.LavenderInteractive,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(if (isFavorite) "Salvo" else "Favoritar", style = MaterialTheme.typography.labelMedium)
-            }
-            InfoHint("Instrumento: $instrumentName. Afinação: ${tuningName ?: "não cadastrada"}.")
-        }
+                }
 
-        when {
-            !hasTuning -> Text("As digitações serão exibidas quando houver uma afinação cadastrada para este instrumento.", color = StudioColors.TextSecondary)
-            fingerings.isEmpty() -> Text("Procurando digitações para $rootNote${formula.symbol}…", style = MaterialTheme.typography.bodyMedium, color = StudioColors.TextSecondary)
-            visibleFingerings.isEmpty() -> Text("Nenhuma posição encontrada para esta inversão. Experimente outra inversão ou exiba todas as posições.", color = StudioColors.TextSecondary)
-            else -> {
+                // String names + hand flip icon
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("${visibleFingerings.size} posições", style = MaterialTheme.typography.labelSmall, color = StudioColors.TextSecondary)
-                    InfoHint("As posições são organizadas da mais grave para a mais aguda. × indica corda abafada; ○ indica corda solta.")
+                    Text(
+                        text = stringLabels.joinToString("  "),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = StudioColors.TextSecondary
+                    )
+                    Icon(
+                        imageVector = Icons.Outlined.SwapHoriz,
+                        contentDescription = "Alternar destro/canhoto",
+                        tint = StudioColors.TextSecondary,
+                        modifier = Modifier
+                            .size(18.dp)
+                            .clickable { isLeftHanded = !isLeftHanded }
+                    )
                 }
-                FlowRow(
+
+                // Vertical Traditional Chord Diagram
+                TraditionalChordDiagram(
+                    frets = if (isLeftHanded) sampleFrets.reversed() else sampleFrets,
+                    fingers = if (isLeftHanded) sampleFingers.reversed() else sampleFingers,
+                    modifier = Modifier
+                        .width(210.dp)
+                        .height(220.dp)
+                )
+
+                Text(
+                    text = (if (isLeftHanded) sampleFrets.reversed() else sampleFrets)
+                        .joinToString("  ") { if (it < 0) "×" else it.toString() },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = StudioColors.TextPrimary,
+                    textAlign = TextAlign.Center
+                )
+
+                Text(
+                    text = "C · E · G · B",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = StudioColors.TextSecondary,
+                    letterSpacing = 2.sp
+                )
+
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    maxItemsInEachRow = if (isLandscape) 2 else 1,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    visibleFingerings.take(4).forEachIndexed { index, fingering ->
-                        val voicingAnalysis = ChordVoicingAnalyzer.analyze(fingering, rootNote, formula)
-                        val voicingId = "voicing:$instrumentName:$tuningName:$rootNote:${formula.id}:${fingering.fretNotation}"
-                        val isVoicingFavorite = favorites.any { it.id == voicingId }
-                        val chordNotes = formula.intervals.map { spellChordTone(rootNote, it) }.distinct()
-                        Card(
-                            modifier = if (isLandscape) Modifier.weight(1f) else Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            border = BorderStroke(1.dp, StudioColors.SubtleBorder),
-                            colors = CardDefaults.cardColors(containerColor = StudioColors.CardSurface)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        "Opção ${index + 1} · ${fingering.difficulty.label}",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = StudioColors.TextSecondary
-                                    )
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        IconButton(onClick = {
-                                            favoriteScope.launch {
-                                                if (isVoicingFavorite) FavoriteRepository.remove(context, voicingId)
-                                                else FavoriteRepository.add(
-                                                    context,
-                                                    UserFavorite(
-                                                        id = voicingId,
-                                                        type = FavoriteType.VOICING,
-                                                        title = "$rootNote${formula.symbol} · posição ${index + 1}",
-                                                        subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
-                                                        details = "${fingering.fretNotation} · ${voicingAnalysis.description}"
-                                                    )
-                                                )
-                                            }
-                                        }) {
-                                            Icon(
-                                                imageVector = if (isVoicingFavorite) Icons.Outlined.Star else Icons.Outlined.StarBorder,
-                                                contentDescription = if (isVoicingFavorite) "Remover posição salva" else "Salvar posição",
-                                                tint = StudioColors.LavenderInteractive
-                                            )
-                                        }
-                                        InfoHint(
-                                            "Dificuldade estimada: ${fingering.difficulty.explanation}. " +
-                                                "As cordas aparecem da mais grave à mais aguda; × indica corda abafada e ○ corda solta. " +
-                                                "Os números indicam os dedos; a linha superior mais grossa representa a pestana."
-                                        )
-                                    }
-                                }
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        "$rootNote${formula.symbol}",
-                                        style = MaterialTheme.typography.headlineMedium,
-                                        color = StudioColors.TextPrimary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        formula.name,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = StudioColors.TextSecondary
-                                    )
-                                }
-                                ChordDiagram(fingering, stringLabels)
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        fingering.fretNotation,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = StudioColors.TextPrimary
-                                    )
-                                    Text(
-                                        chordNotes.joinToString(" · "),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = StudioColors.TextPrimary
-                                    )
-                                }
-                                Text(
-                                    "Baixo: ${voicingAnalysis.description}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = StudioColors.LavenderInteractive
-                                )
-                                Text(
-                                    fingering.sourceLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = StudioColors.TextSecondary
-                                )
-                                OutlinedButton(
-                                    onClick = { onOpenDetail(fingering) },
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text("Ver braço completo")
-                                }
-                            }
-                        }
-                    }
+                    Text(
+                        text = "Baixo: $effectiveRoot · posição fundamental",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = StudioColors.LavenderInteractive
+                    )
+                    Text(
+                        text = "Fretwork · dedos estimados · Toque para abrir o braço completo",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = StudioColors.TextSecondary
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun TraditionalChordDiagram(
+    frets: List<Int>,
+    fingers: List<Int>,
+    modifier: Modifier = Modifier
+) {
+    val stringCount = frets.size.coerceAtLeast(4)
+    val fretRows = 5
+
+    Box(modifier = modifier) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val padX = 16.dp.toPx()
+            val padY = 12.dp.toPx()
+            val gridWidth = size.width - padX * 2
+            val gridHeight = size.height - padY * 2
+            val stringStep = gridWidth / (stringCount - 1)
+            val fretStep = gridHeight / fretRows
+
+            // Nut (pestana)
+            drawLine(
+                color = Color(0xFFB5B6BE),
+                start = Offset(padX, padY),
+                end = Offset(padX + gridWidth, padY),
+                strokeWidth = 6.dp.toPx()
+            )
+
+            // Fret lines
+            for (r in 1..fretRows) {
+                val y = padY + r * fretStep
+                drawLine(
+                    color = Color(0xFF4F515B),
+                    start = Offset(padX, y),
+                    end = Offset(padX + gridWidth, y),
+                    strokeWidth = 1.5.dp.toPx()
+                )
+            }
+
+            // String lines
+            for (s in 0 until stringCount) {
+                val x = padX + s * stringStep
+                drawLine(
+                    color = Color(0xFF7B7E8A),
+                    start = Offset(x, padY),
+                    end = Offset(x, padY + gridHeight),
+                    strokeWidth = 1.5.dp.toPx()
+                )
+            }
+
+            // Finger dots
+            frets.forEachIndexed { sIndex, fret ->
+                if (fret in 1..fretRows) {
+                    val cx = padX + sIndex * stringStep
+                    val cy = padY + (fret - 0.5f) * fretStep
+                    drawCircle(
+                        color = StudioColors.TextPrimary,
+                        radius = 12.dp.toPx(),
+                        center = Offset(cx, cy)
+                    )
+                    drawCircle(
+                        color = StudioColors.Background,
+                        radius = 12.dp.toPx(),
+                        center = Offset(cx, cy),
+                        style = Stroke(width = 1.5.dp.toPx())
+                    )
                 }
             }
         }

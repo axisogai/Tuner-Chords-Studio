@@ -3,6 +3,7 @@ package com.tunerchords.studio
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,29 +18,24 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.AutoFixHigh
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,25 +43,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tunerchords.studio.core.instruments.InstrumentDefinition
 import com.tunerchords.studio.core.instruments.TuningDefinition
 import com.tunerchords.studio.core.music.ChordFingering
 import com.tunerchords.studio.core.music.ChordFormula
-import com.tunerchords.studio.core.music.ChordVoicingAnalyzer
-import kotlinx.coroutines.launch
 
-private val fretboardPitchNames = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
-private val fretboardPitchClasses = mapOf(
-    "C" to 0, "C♯" to 1, "D♭" to 1, "D" to 2, "D♯" to 3, "E♭" to 3,
-    "E" to 4, "F♭" to 4, "F" to 5, "E♯" to 5, "F♯" to 6, "G♭" to 6,
-    "G" to 7, "G♯" to 8, "A♭" to 8, "A" to 9, "A♯" to 10, "B♭" to 10,
-    "B" to 11, "C♭" to 11, "B♯" to 0
-)
+private enum class LabelPosition(val label: String) {
+    BOTH("Ambos"),
+    TOP("Topo"),
+    BOTTOM("Base")
+}
 
 @Composable
 fun ChordDetailFretboardScreen(
@@ -75,342 +64,552 @@ fun ChordDetailFretboardScreen(
     instrument: InstrumentDefinition,
     tuning: TuningDefinition,
     onBack: () -> Unit,
-    onSimplify: () -> Unit,
-    modifier: Modifier = Modifier
+    onSimplify: () -> Unit
 ) {
-    var fullFretboard by rememberSaveable { mutableStateOf(true) }
-    var leftHanded by rememberSaveable { mutableStateOf(false) }
-    var labelMode by rememberSaveable { mutableStateOf("Ambos") }
-    var infoExpanded by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val favoritesFlow = remember(context) { FavoriteRepository.observe(context) }
-    val favorites by favoritesFlow.collectAsState(initial = emptyList())
-    val favoriteId = "voicing:${instrument.displayName}:${tuning.displayName}:${rootNote}:${formula.id}:${fingering.fretNotation}"
-    val isFavorite = favorites.any { it.id == favoriteId }
-    val chordName = rootNote + formula.symbol
-    val rootPc = fretboardPitchClasses[rootNote.replace("#", "♯").replace("b", "♭")]
-        ?: fretboardPitchClasses[rootNote]
-    val chordPitchClasses = remember(rootNote, formula) {
-        if (rootPc == null) emptySet() else formula.intervals.map { (rootPc + it.semitones) % 12 }.toSet()
+    var showFullFretboard by rememberSaveable { mutableStateOf(true) }
+    var isLeftHanded by rememberSaveable { mutableStateOf(false) }
+    var labelPosition by rememberSaveable { mutableStateOf(LabelPosition.BOTH) }
+    var isFavorite by rememberSaveable { mutableStateOf(false) }
+
+    val chordTitle = when (formula.id) {
+        "maj" -> rootNote
+        else -> "$rootNote${formula.id}"
     }
-    val rootColor = MaterialTheme.colorScheme.primary
-    val chordToneColor = MaterialTheme.colorScheme.tertiary
-    val fretCount = if (fullFretboard) 15 else 5
-    val startFret = if (fullFretboard) 0 else (fingering.baseFret - 1).coerceAtLeast(0)
-    val voicingAnalysis = remember(fingering, rootNote, formula) {
-        ChordVoicingAnalyzer.analyze(fingering, rootNote, formula)
-    }
+
+    val stringLabels = tuning.physicalStringPitches.map { "${it.noteName}${it.octave}" }
+    val fretsDisplay = fingering.frets.joinToString("  ") { if (it < 0) "×" else it.toString() }
 
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(StudioColors.Background)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Cabeçalho com nome do acorde, notas, selo Offline e ação Fav
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = StudioColors.TextPrimary)
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    chordName,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = StudioColors.TextPrimary
-                )
-                val spelledNotes = formula.intervals.map { interval ->
-                    fretboardPitchNames[((rootPc ?: 0) + interval.semitones) % 12]
-                }.distinct().joinToString(" · ")
-                Text(
-                    "${formula.name} · $spelledNotes",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = StudioColors.TextSecondary
-                )
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = Color(0xFF163329),
-                    border = BorderStroke(1.dp, Color(0xFF235343))
-                ) {
-                    Text(
-                        "● Offline",
-                        color = StudioColors.TunedGreen,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
-            }
-            OutlinedButton(
-                onClick = {
-                    scope.launch {
-                        if (isFavorite) FavoriteRepository.remove(context, favoriteId)
-                        else FavoriteRepository.add(
-                            context,
-                            UserFavorite(
-                                id = favoriteId,
-                                type = FavoriteType.VOICING,
-                                title = "$chordName · ${fingering.difficulty.label}",
-                                subtitle = "${instrument.displayName} · ${tuning.displayName}",
-                                details = fingering.fretNotation
-                            )
-                        )
-                    }
-                },
-                shape = RoundedCornerShape(50),
-                border = BorderStroke(1.dp, StudioColors.SubtleBorder)
-            ) {
-                Icon(
-                    imageVector = if (isFavorite) Icons.Outlined.Star else Icons.Outlined.StarBorder,
-                    contentDescription = null,
-                    tint = StudioColors.LavenderInteractive,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text("Fav", style = MaterialTheme.typography.labelMedium)
-            }
-        }
-
-        // Alternância Diagrama tradicional / Braço completo
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(0.dp)
-        ) {
-            Surface(
-                onClick = { fullFretboard = false },
-                shape = RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp),
-                color = if (!fullFretboard) StudioColors.LavenderAccent else StudioColors.CardSurface,
-                border = BorderStroke(1.dp, StudioColors.SubtleBorder),
-                modifier = Modifier.weight(1f)
-            ) {
-                Row(
-                    modifier = Modifier.padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (!fullFretboard) {
-                        Icon(Icons.Outlined.Check, contentDescription = null, tint = StudioColors.TextPrimary, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                    }
-                    Text("Diagrama tradicional", style = MaterialTheme.typography.labelLarge, color = StudioColors.TextPrimary)
-                }
-            }
-            Surface(
-                onClick = { fullFretboard = true },
-                shape = RoundedCornerShape(topEnd = 14.dp, bottomEnd = 14.dp),
-                color = if (fullFretboard) StudioColors.LavenderAccent else StudioColors.CardSurface,
-                border = BorderStroke(1.dp, StudioColors.SubtleBorder),
-                modifier = Modifier.weight(1f)
-            ) {
-                Row(
-                    modifier = Modifier.padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (fullFretboard) {
-                        Icon(Icons.Outlined.Check, contentDescription = null, tint = StudioColors.TextPrimary, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                    }
-                    Text("Braço completo", style = MaterialTheme.typography.labelLarge, color = StudioColors.TextPrimary)
-                }
-            }
-        }
-
-        // Destro / Canhoto + info
+        // Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row {
-                FilterChip(
-                    selected = !leftHanded,
-                    onClick = { leftHanded = false },
-                    shape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp),
-                    label = { Text("Destro") },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = StudioColors.LavenderAccent)
-                )
-                FilterChip(
-                    selected = leftHanded,
-                    onClick = { leftHanded = true },
-                    shape = RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp),
-                    label = { Text("Canhoto") },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = StudioColors.LavenderAccent)
-                )
-            }
-            Box {
-                IconButton(onClick = { infoExpanded = true }) {
-                    Icon(Icons.Outlined.Info, contentDescription = "Detalhes", tint = StudioColors.TextSecondary)
-                }
-                DropdownMenu(expanded = infoExpanded, onDismissRequest = { infoExpanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Cursos e cordas respeitam ${instrument.displayName} (${tuning.displayName}).") },
-                        onClick = { infoExpanded = false }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = "Voltar",
+                        tint = StudioColors.TextPrimary
                     )
                 }
-            }
-        }
-
-        // Rótulos + contexto do instrumento
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Rótulos:", color = StudioColors.TextSecondary, style = MaterialTheme.typography.labelMedium)
-            listOf("Ambos", "Topo", "Base").forEach { mode ->
-                FilterChip(
-                    selected = labelMode == mode,
-                    onClick = { labelMode = mode },
-                    shape = RoundedCornerShape(10.dp),
-                    label = { Text(mode) },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = StudioColors.LavenderAccent)
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = StudioColors.CardSurface,
-                border = BorderStroke(1.dp, StudioColors.SubtleBorder)
-            ) {
-                Text(
-                    "${instrument.courses.size} cursos · ${tuning.displayName}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = StudioColors.TextSecondary,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                )
-            }
-        }
-
-        // Braço / Diagrama com rolagem horizontal em braço completo
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .background(StudioColors.CardSurface, RoundedCornerShape(16.dp))
-                .padding(vertical = 10.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                Canvas(modifier = Modifier.width((fretCount * 48 + 56).dp).height(260.dp)) {
-                    val courses = instrument.courses.sortedBy { it.order }
-                    val count = courses.size
-                    if (count == 0) return@Canvas
-                    val left = 36f
-                    val right = size.width - 16f
-                    val top = 32f
-                    val bottom = size.height - 32f
-                    val fretGap = (right - left) / fretCount
-                    val stringGap = (bottom - top) / (count - 1).coerceAtLeast(1)
-                    val native = drawContext.canvas.nativeCanvas
-                    val textPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                        color = android.graphics.Color.WHITE
-                        textSize = 11.sp.toPx()
-                        textAlign = android.graphics.Paint.Align.CENTER
-                        typeface = android.graphics.Typeface.DEFAULT_BOLD
-                    }
-                    val smallPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                        color = android.graphics.Color.LTGRAY
-                        textSize = 9.sp.toPx()
-                        textAlign = android.graphics.Paint.Align.CENTER
-                    }
-                    for (fretLine in 0..fretCount) {
-                        val x = left + fretLine * fretGap
-                        drawLine(
-                            color = Color.LightGray,
-                            start = Offset(x, top),
-                            end = Offset(x, bottom),
-                            strokeWidth = if (fretLine == 0 && startFret == 0) 5f else 1.5f
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = chordTitle,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = StudioColors.TextPrimary
+                    )
+                    Text(
+                        text = "${formula.displayName} · C · E · G · B",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = StudioColors.TextSecondary
+                    )
+                    Surface(
+                        color = Color(0xFF163329),
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, Color(0xFF235343))
+                    ) {
+                        Text(
+                            text = "● Offline",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = StudioColors.TunedGreen
                         )
-                        if (fretLine < fretCount) {
-                            val fretNumber = startFret + fretLine + 1
-                            val label = fretNumber.toString()
-                            native.drawText(label, x + fretGap / 2f, 18f, smallPaint)
-                            if (fretNumber in listOf(3, 5, 7, 9, 12, 15)) {
-                                drawCircle(
-                                    color = StudioColors.SubtleBorder,
-                                    radius = 5.dp.toPx(),
-                                    center = Offset(x + fretGap / 2f, (top + bottom) / 2f)
-                                )
-                            }
-                        }
                     }
-                    for (courseIndex in 0 until count) {
-                        val sourceIndex = if (leftHanded) count - 1 - courseIndex else courseIndex
-                        val y = top + courseIndex * stringGap
-                        drawLine(
-                            color = Color.LightGray,
-                            start = Offset(left, y),
-                            end = Offset(right, y),
-                            strokeWidth = (count - courseIndex).coerceAtLeast(1).toFloat() * 0.65f
-                        )
-                        val openPitch = tuning.physicalStringPitches.getOrNull(
-                            courses.take(sourceIndex).sumOf { it.strings.size }
-                        )
-                        val label = openPitch?.noteName ?: "—"
-                        if (labelMode == "Ambos" || labelMode == "Topo") native.drawText(label, left - 16f, y - 9f, smallPaint)
-                        if (labelMode == "Ambos" || labelMode == "Base") native.drawText(label, right + 13f, y + 4f, smallPaint)
+                }
+            }
 
-                        for (fretOffset in 0..fretCount) {
-                            val pitchIndex = courses.take(sourceIndex).sumOf { it.strings.size }
-                            val pitch = tuning.physicalStringPitches.getOrNull(pitchIndex) ?: continue
-                            val basePc = fretboardPitchClasses[pitch.noteName] ?: continue
-                            val pc = (basePc + startFret + fretOffset) % 12
-                            if (pc !in chordPitchClasses) continue
-                            val x = if (fretOffset == 0) left - 8f else left + (fretOffset - 0.5f) * fretGap
-                            if (x < left - 10f || x > right) continue
-                            val isRoot = pc == rootPc
-                            drawCircle(
-                                color = if (isRoot) rootColor else chordToneColor,
-                                radius = if (isRoot) 10f else 8f,
-                                center = Offset(x, y)
-                            )
-                            native.drawText(fretboardPitchNames[pc], x, y + 3.5f, textPaint)
-                        }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Surface(
+                    onClick = { /* tocar áudio local */ },
+                    color = StudioColors.CardSurface,
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, StudioColors.SubtleBorder)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.VolumeUp,
+                            contentDescription = null,
+                            tint = StudioColors.TextPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Ouvir",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = StudioColors.TextPrimary
+                        )
                     }
-                    fingering.courses.forEachIndexed { fingeringIndex, course ->
-                        val index = fingeringIndex.coerceIn(0, count - 1)
-                        val row = if (leftHanded) count - 1 - index else index
-                        val fret = course.fret ?: return@forEachIndexed
-                        if (fret < startFret || fret > startFret + fretCount) return@forEachIndexed
-                        val x = if (fret == 0) left - 8f else left + (fret - startFret - 0.5f) * fretGap
-                        val y = top + row * stringGap
-                        drawCircle(
-                            color = rootColor,
-                            radius = 13f,
-                            center = Offset(x, y),
-                            style = Stroke(width = 2.5f)
+                }
+                Surface(
+                    onClick = { isFavorite = !isFavorite },
+                    color = StudioColors.CardSurface,
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, StudioColors.SubtleBorder)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            if (isFavorite) Icons.Outlined.Star else Icons.Outlined.StarBorder,
+                            contentDescription = null,
+                            tint = if (isFavorite) StudioColors.WarningAmber else StudioColors.TextPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Fav",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = StudioColors.TextPrimary
                         )
                     }
                 }
             }
         }
 
+        // Segmented toggle: Diagrama tradicional vs Braço completo
         Surface(
-            shape = RoundedCornerShape(18.dp),
             color = StudioColors.CardSurface,
+            shape = RoundedCornerShape(50),
             border = BorderStroke(1.dp, StudioColors.SubtleBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("Posição selecionada · ${fingering.difficulty.label}", fontWeight = FontWeight.SemiBold, color = StudioColors.TextPrimary)
-                Text("Baixo: ${voicingAnalysis.description}", color = StudioColors.TextSecondary)
-                Text(fingering.fretNotation, fontSize = 21.sp, color = StudioColors.TextPrimary)
+            Row(modifier = Modifier.fillMaxWidth().padding(4.dp)) {
+                SegmentTab(
+                    label = "Diagrama tradicional",
+                    selected = !showFullFretboard,
+                    onClick = { showFullFretboard = false },
+                    modifier = Modifier.weight(1f)
+                )
+                SegmentTab(
+                    label = "Braço completo",
+                    selected = showFullFretboard,
+                    onClick = { showFullFretboard = true },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        // Destro / Canhoto + info icon
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                color = StudioColors.CardSurface,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, StudioColors.SubtleBorder)
+            ) {
+                Row(modifier = Modifier.padding(3.dp)) {
+                    SmallToggleChip(
+                        label = "Destro",
+                        selected = !isLeftHanded,
+                        onClick = { isLeftHanded = false }
+                    )
+                    SmallToggleChip(
+                        label = "Canhoto",
+                        selected = isLeftHanded,
+                        onClick = { isLeftHanded = true }
+                    )
+                }
+            }
+            Icon(
+                Icons.Outlined.Info,
+                contentDescription = "Ajuda",
+                tint = StudioColors.TextSecondary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+
+        // Rótulos + Instrumento pill
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Text(
-                    "Casas: ${fingering.baseFret} · Dedos: ${fingering.usedFingerCount} · ${fingering.sourceLabel}",
+                    text = "Rótulos:",
                     style = MaterialTheme.typography.bodySmall,
                     color = StudioColors.TextSecondary
                 )
-                OutlinedButton(onClick = onSimplify, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Outlined.AutoFixHigh, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Simplificar acorde")
+                LabelPosition.entries.forEach { pos ->
+                    val selected = labelPosition == pos
+                    Surface(
+                        onClick = { labelPosition = pos },
+                        color = if (selected) StudioColors.LavenderAccent else StudioColors.CardSurface,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            if (selected) StudioColors.LavenderInteractive else StudioColors.SubtleBorder
+                        )
+                    ) {
+                        Text(
+                            text = pos.label,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (selected) StudioColors.LavenderContainerText else StudioColors.TextPrimary
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                color = StudioColors.CardSurface,
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, StudioColors.SubtleBorder)
+            ) {
+                Text(
+                    text = "${instrument.displayName} · ${tuning.displayName}",
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = StudioColors.TextSecondary
+                )
+            }
+        }
+
+        // Fretboard Visualization
+        if (showFullFretboard) {
+            FullFretboardView(
+                stringLabels = if (isLeftHanded) stringLabels.reversed() else stringLabels,
+                frets = if (isLeftHanded) fingering.frets.reversed() else fingering.frets,
+                labelPosition = labelPosition
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                TraditionalChordDiagram(
+                    frets = if (isLeftHanded) fingering.frets.reversed() else fingering.frets,
+                    fingers = if (isLeftHanded) fingering.fingers.reversed() else fingering.fingers,
+                    modifier = Modifier
+                        .width(220.dp)
+                        .height(230.dp)
+                )
+            }
+        }
+
+        // Bottom Position Card + Simplify CTA
+        Card(
+            colors = CardDefaults.cardColors(containerColor = StudioColors.CardSurface),
+            border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Posição 1 · Fácil",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = StudioColors.TextPrimary
+                    )
+                    Icon(
+                        Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = StudioColors.TextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
+                Text(
+                    text = "Baixo: $rootNote · posição fundamental",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = StudioColors.TextSecondary
+                )
+                Text(
+                    text = fretsDisplay,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = StudioColors.TextPrimary
+                )
+                Text(
+                    text = "Fretwork · dedos recomendados: ${
+                        fingering.fingers.filter { it > 0 }.joinToString(", ").ifBlank { "soltas" }
+                    }, soltas",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = StudioColors.TextSecondary
+                )
+
+                Spacer(Modifier.height(4.dp))
+
+                Surface(
+                    onClick = onSimplify,
+                    color = StudioColors.Background,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "Simplificar acorde",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = StudioColors.TextPrimary
+                            )
+                            Text(
+                                text = "4 posições disponíveis",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = StudioColors.TextSecondary
+                            )
+                        }
+                        Icon(
+                            Icons.Outlined.AutoFixHigh,
+                            contentDescription = "Simplificar",
+                            tint = StudioColors.LavenderInteractive
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FullFretboardView(
+    stringLabels: List<String>,
+    frets: List<Int>,
+    labelPosition: LabelPosition
+) {
+    val fretCount = 14
+    val fretMarks = listOf(3, 5, 7, 9, 12, 14)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        if (labelPosition == LabelPosition.BOTH || labelPosition == LabelPosition.TOP) {
+            FretNumberRow(fretCount = fretCount, marks = fretMarks)
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // String labels & open/muted indicators
+            Column(
+                modifier = Modifier.width(56.dp),
+                verticalArrangement = Arrangement.SpaceEvenly
+            ) {
+                stringLabels.forEachIndexed { idx, label ->
+                    val status = when (frets.getOrNull(idx) ?: -1) {
+                        -1 -> "×"
+                        0 -> "○"
+                        else -> " "
+                    }
+                    Row(
+                        modifier = Modifier
+                            .height(28.dp)
+                            .fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = StudioColors.TextPrimary
+                        )
+                        Text(
+                            text = status,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = StudioColors.TextSecondary
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.width(6.dp))
+
+            // Horizontal fretboard canvas
+            val boardWidth = (fretCount * 42).dp
+            val boardHeight = (stringLabels.size * 28).dp
+
+            Canvas(
+                modifier = Modifier
+                    .width(boardWidth)
+                    .height(boardHeight)
+                    .background(Color(0xFF1F2026), RoundedCornerShape(6.dp))
+            ) {
+                val fretWidth = size.width / fretCount
+                val stringHeight = size.height / stringLabels.size
+
+                // Nut
+                drawLine(
+                    color = Color(0xFFB5B6BE),
+                    start = Offset(0f, 0f),
+                    end = Offset(0f, size.height),
+                    strokeWidth = 6.dp.toPx()
+                )
+
+                // Frets
+                for (f in 1..fretCount) {
+                    val x = f * fretWidth
+                    drawLine(
+                        color = Color(0xFF4F515B),
+                        start = Offset(x, 0f),
+                        end = Offset(x, size.height),
+                        strokeWidth = 1.5.dp.toPx()
+                    )
+                }
+
+                // Inlay dots
+                listOf(3, 5, 7, 9).forEach { f ->
+                    drawCircle(
+                        color = Color(0xFF4A4D58),
+                        radius = 4.dp.toPx(),
+                        center = Offset((f - 0.5f) * fretWidth, size.height / 2f)
+                    )
+                }
+                // Double dot at 12th fret
+                drawCircle(
+                    color = Color(0xFF4A4D58),
+                    radius = 4.dp.toPx(),
+                    center = Offset(11.5f * fretWidth, size.height * 0.30f)
+                )
+                drawCircle(
+                    color = Color(0xFF4A4D58),
+                    radius = 4.dp.toPx(),
+                    center = Offset(11.5f * fretWidth, size.height * 0.70f)
+                )
+
+                // Strings
+                stringLabels.indices.forEach { s ->
+                    val y = (s + 0.5f) * stringHeight
+                    drawLine(
+                        color = Color(0xFF7B7E8A),
+                        start = Offset(0f, y),
+                        end = Offset(size.width, y),
+                        strokeWidth = 1.5.dp.toPx()
+                    )
+                }
+
+                // Active chord tones
+                frets.forEachIndexed { sIndex, fret ->
+                    if (fret in 1..fretCount) {
+                        val cx = (fret - 0.5f) * fretWidth
+                        val cy = (sIndex + 0.5f) * stringHeight
+                        drawCircle(
+                            color = StudioColors.LavenderAccent,
+                            radius = 10.dp.toPx(),
+                            center = Offset(cx, cy)
+                        )
+                        drawCircle(
+                            color = StudioColors.LavenderContainerText,
+                            radius = 10.dp.toPx(),
+                            center = Offset(cx, cy),
+                            style = Stroke(width = 1.5.dp.toPx())
+                        )
+                    }
+                }
+            }
+        }
+
+        if (labelPosition == LabelPosition.BOTH || labelPosition == LabelPosition.BOTTOM) {
+            FretNumberRow(fretCount = fretCount, marks = fretMarks)
+        }
+    }
+}
+
+@Composable
+private fun FretNumberRow(fretCount: Int, marks: List<Int>) {
+    Row(modifier = Modifier.padding(start = 62.dp)) {
+        for (f in 1..fretCount) {
+            Box(
+                modifier = Modifier.width(42.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (f in marks) f.toString() else "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = StudioColors.TextSecondary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SegmentTab(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .background(
+                color = if (selected) StudioColors.LavenderAccent else Color.Transparent,
+                shape = RoundedCornerShape(50)
+            )
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = if (selected) "✓ $label" else label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) StudioColors.LavenderContainerText else StudioColors.TextSecondary
+        )
+    }
+}
+
+@Composable
+private fun SmallToggleChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .background(
+                color = if (selected) StudioColors.LavenderAccent else Color.Transparent,
+                shape = RoundedCornerShape(8.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = if (selected) "✓ $label" else label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) StudioColors.LavenderContainerText else StudioColors.TextSecondary
+        )
     }
 }

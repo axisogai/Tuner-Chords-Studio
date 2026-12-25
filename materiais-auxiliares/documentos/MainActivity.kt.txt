@@ -1,0 +1,190 @@
+package com.tunerchords.studio
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.tunerchords.studio.core.instruments.InstrumentDefinition
+import com.tunerchords.studio.core.instruments.TuningDefinition
+import com.tunerchords.studio.core.music.ChordFingering
+import com.tunerchords.studio.core.music.ChordFormula
+
+private enum class BottomTab(
+    val label: String,
+    val symbol: String
+) {
+    HOME("Início", "⌂"),
+    TUNER("Afinador", "♫"),
+    CHORDS("Acordes", "♬"),
+    FAVORITES("Favoritos", "☆"),
+    SETTINGS("Ajustes", "⚙")
+}
+
+private enum class AppRoute(val tab: BottomTab) {
+    HOME(BottomTab.HOME),
+    TUNER(BottomTab.TUNER),
+    CHORDS(BottomTab.CHORDS),
+    CHORD_DETAIL(BottomTab.CHORDS),
+    FAVORITES(BottomTab.FAVORITES),
+    HISTORY(BottomTab.SETTINGS),
+    SETTINGS(BottomTab.SETTINGS),
+    HEADSTOCK_EDITOR(BottomTab.SETTINGS)
+}
+
+data class ChordDetailArgs(
+    val rootNote: String,
+    val formula: ChordFormula,
+    val fingering: ChordFingering,
+    val instrument: InstrumentDefinition,
+    val tuning: TuningDefinition
+)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            TunerChordsTheme {
+                TunerChordsApp()
+            }
+        }
+    }
+}
+
+@Composable
+private fun TunerChordsApp() {
+    var route by rememberSaveable { mutableStateOf(AppRoute.HOME) }
+    var tunerStartsInStrobe by rememberSaveable { mutableStateOf(false) }
+    var strobeTriggerKey by rememberSaveable { mutableIntStateOf(0) }
+    var simplifyChords by rememberSaveable { mutableStateOf(false) }
+    var chordDetail by remember { mutableStateOf<ChordDetailArgs?>(null) }
+
+    fun openTuner(strobe: Boolean) {
+        tunerStartsInStrobe = strobe
+        strobeTriggerKey += 1
+        route = AppRoute.TUNER
+    }
+
+    Scaffold(
+        containerColor = StudioColors.Background,
+        bottomBar = {
+            NavigationBar(
+                containerColor = Color(0xFF1A1B20),
+                contentColor = StudioColors.TextSecondary,
+                tonalElevation = 0.dp,
+                windowInsets = NavigationBarDefaults.windowInsets
+            ) {
+                BottomTab.entries.forEach { tab ->
+                    NavigationBarItem(
+                        selected = route.tab == tab,
+                        onClick = {
+                            route = when (tab) {
+                                BottomTab.HOME -> AppRoute.HOME
+                                BottomTab.TUNER -> AppRoute.TUNER
+                                BottomTab.CHORDS -> AppRoute.CHORDS
+                                BottomTab.FAVORITES -> AppRoute.FAVORITES
+                                BottomTab.SETTINGS -> AppRoute.SETTINGS
+                            }
+                        },
+                        icon = {
+                            Text(
+                                text = tab.symbol,
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                        },
+                        label = { Text(tab.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = StudioColors.LavenderContainerText,
+                            selectedTextColor = StudioColors.LavenderInteractive,
+                            indicatorColor = StudioColors.LavenderAccent,
+                            unselectedIconColor = StudioColors.TextSecondary,
+                            unselectedTextColor = StudioColors.TextSecondary
+                        )
+                    )
+                }
+            }
+        }
+    ) { contentPadding ->
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(contentPadding),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            when (route) {
+                AppRoute.HOME -> HomeDashboardScreen(
+                    onOpenTuner = { openTuner(strobe = false) },
+                    onOpenStrobe = { openTuner(strobe = true) },
+                    onOpenFavorites = { route = AppRoute.FAVORITES },
+                    onOpenDictionary = {
+                        simplifyChords = false
+                        route = AppRoute.CHORDS
+                    },
+                    onOpenHistory = { route = AppRoute.HISTORY },
+                    onOpenSettings = { route = AppRoute.SETTINGS }
+                )
+
+                AppRoute.TUNER -> TunerScreen(
+                    initialStrobeMode = tunerStartsInStrobe,
+                    strobeTriggerKey = strobeTriggerKey
+                )
+
+                AppRoute.CHORDS -> ChordDictionaryScreen(
+                    initialRootNote = chordDetail?.rootNote ?: "C",
+                    initialFormulaId = chordDetail?.formula?.id ?: "maj",
+                    simplifyMode = simplifyChords,
+                    onOpenDetail = { root, formula, fingering, instrument, tuning ->
+                        chordDetail = ChordDetailArgs(root, formula, fingering, instrument, tuning)
+                        route = AppRoute.CHORD_DETAIL
+                    }
+                )
+
+                AppRoute.CHORD_DETAIL -> chordDetail?.let { detail ->
+                    ChordDetailFretboardScreen(
+                        rootNote = detail.rootNote,
+                        formula = detail.formula,
+                        fingering = detail.fingering,
+                        instrument = detail.instrument,
+                        tuning = detail.tuning,
+                        onBack = { route = AppRoute.CHORDS },
+                        onSimplify = {
+                            simplifyChords = true
+                            route = AppRoute.CHORDS
+                        }
+                    )
+                } ?: run { route = AppRoute.CHORDS }
+
+                AppRoute.FAVORITES -> FavoritesScreen()
+                AppRoute.HISTORY -> HistoryScreen()
+
+                AppRoute.SETTINGS -> SettingsScreen(
+                    onBack = { route = AppRoute.HOME },
+                    onEditHeadstock = { route = AppRoute.HEADSTOCK_EDITOR }
+                )
+
+                AppRoute.HEADSTOCK_EDITOR -> HeadstockEditorScreen(
+                    onBack = { route = AppRoute.SETTINGS },
+                    onSave = { route = AppRoute.SETTINGS }
+                )
+            }
+        }
+    }
+}
