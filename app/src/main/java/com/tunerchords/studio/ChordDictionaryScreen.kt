@@ -711,17 +711,26 @@ private fun SelectedChordFingerings(
                                     }
                                 }
                             }
-                            Text(
-                                "$rootNote${formula.symbol}",
-                                style = MaterialTheme.typography.headlineLarge,
-                                color = StudioColors.TextPrimary,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-                            )
-                            Text(
-                                formula.name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = StudioColors.TextSecondary
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    "$rootNote${formula.symbol}",
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    color = StudioColors.TextPrimary,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                )
+                                Text(
+                                    formula.name,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = StudioColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
+                            }
                             ChordDiagram(fingering, stringLabels)
                             OutlinedButton(onClick = { onOpenDetail(fingering) }, modifier = Modifier.fillMaxWidth()) {
                                 Text("Ver braço completo")
