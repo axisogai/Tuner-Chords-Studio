@@ -252,7 +252,7 @@ private fun TunerScreen(initialStrobeMode: Boolean = false) {
     }
 
     LaunchedEffect(instrument.id, selectedTuning?.id, stringCount) {
-        if (selectedStringNumber !in 0..stringCount) selectedStringNumber = 0
+        selectedStringNumber = 0
         stringMenuExpanded = false
         readingState.value = null
     }
