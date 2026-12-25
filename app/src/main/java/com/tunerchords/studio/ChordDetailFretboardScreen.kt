@@ -87,6 +87,8 @@ fun ChordDetailFretboardScreen(
     var fullFretboard by rememberSaveable { mutableStateOf(true) }
     var leftHanded by rememberSaveable { mutableStateOf(false) }
     var labelMode by rememberSaveable { mutableStateOf("Ambos") }
+    val showTopLabels = labelMode == "Ambos" || labelMode == "Topo"
+    val showBaseLabels = labelMode == "Ambos" || labelMode == "Base"
     val context = LocalContext.current
     val audioPlayer = remember { ChordAudioPlayer() }
     var audioStatus by rememberSaveable { mutableStateOf("Pronto para ouvir") }
@@ -264,11 +266,11 @@ fun ChordDetailFretboardScreen(
                         val displayName = openPitch?.let {
                             (tuning.displayNoteNames?.getOrNull(row.physicalStringIndex) ?: it.noteName) + it.octave
                         } ?: "—"
-                        if (labelMode == "Ambos" || labelMode == "Topo") {
+                        if (showTopLabels) {
                             native.drawText(displayName, left - 12f, y - 9f, smallPaint)
                         }
-                        if (labelMode == "Ambos" || labelMode == "Base") {
-                            native.drawText(displayName, right + 13f, y + 4f, smallPaint)
+                        if (showBaseLabels) {
+                            native.drawText(displayName, right - 8f, y + 4f, smallPaint)
                         }
 
                         if (openPitch != null) {
