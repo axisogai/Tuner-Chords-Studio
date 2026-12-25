@@ -152,7 +152,8 @@ fun ChordDictionaryScreen(
             else -> "M"
         })
     }
-    var rootMenuExpanded by remember { mutableStateOf(false) }
+    var sharpMenuExpanded by remember { mutableStateOf(false) }
+    var flatMenuExpanded by remember { mutableStateOf(false) }
     var inversionMenuExpanded by remember { mutableStateOf(false) }
     var inversionFilter by rememberSaveable { mutableStateOf("all") }
     val formulaGroups = listOf("M", "m", "dim", "aum", "7", "5", "9", "add")
@@ -221,76 +222,94 @@ fun ChordDictionaryScreen(
                     style = MaterialTheme.typography.labelSmall)
             }
         }
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { query ->
+                searchQuery = query
+                ChordSearchQuery.parse(query)?.let { parsed ->
+                    rootNote = parsed.rootNote
+                    selectedFormulaId = parsed.formula.id
+                    inversionFilter = "all"
+                }
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            textStyle = MaterialTheme.typography.bodyMedium,
+            placeholder = { Text("Buscar…", maxLines = 1) },
+            singleLine = true,
+            shape = MaterialTheme.shapes.extraLarge,
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor = StudioColors.SubtleBorder,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                focusedTextColor = StudioColors.TextPrimary,
+                unfocusedTextColor = StudioColors.TextPrimary,
+                focusedPlaceholderColor = StudioColors.TextSecondary,
+                unfocusedPlaceholderColor = StudioColors.TextSecondary
+            )
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { query ->
-                    searchQuery = query
-                    ChordSearchQuery.parse(query)?.let { parsed ->
-                        rootNote = parsed.rootNote
-                        selectedFormulaId = parsed.formula.id
-                        inversionFilter = "all"
+            naturalRootNoteNames.forEach { note ->
+                Surface(
+                    onClick = { rootNote = note; searchQuery = ""; inversionFilter = "all" },
+                    modifier = Modifier.weight(1f).height(30.dp),
+                    shape = MaterialTheme.shapes.small,
+                    color = if (rootNote == note) StudioColors.LavenderAccent else StudioColors.CardSurface,
+                    contentColor = StudioColors.TextPrimary,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, StudioColors.SubtleBorder)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(note, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp))
                     }
-                },
-                modifier = Modifier.weight(0.65f).height(52.dp),
-                textStyle = MaterialTheme.typography.labelMedium,
-                placeholder = { Text("Buscar…", maxLines = 1) },
-                singleLine = true,
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = StudioColors.SubtleBorder,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    focusedTextColor = StudioColors.TextPrimary,
-                    unfocusedTextColor = StudioColors.TextPrimary,
-                    focusedPlaceholderColor = StudioColors.TextSecondary,
-                    unfocusedPlaceholderColor = StudioColors.TextSecondary
-                )
-            )
-            LazyRow(
-                modifier = Modifier.weight(2.05f),
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                items(naturalRootNoteNames) { note ->
-                    FilterChip(
-                        selected = rootNote == note,
-                        onClick = { rootNote = note; searchQuery = ""; inversionFilter = "all" },
-                        label = { Text(note, modifier = Modifier.padding(horizontal = 0.dp), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)) },
-                        modifier = Modifier.heightIn(min = 22.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = StudioColors.LavenderAccent,
-                            selectedLabelColor = StudioColors.TextPrimary
-                        )
-                    )
                 }
-                item {
-                    Box {
-                        FilterChip(
-                            selected = rootNote !in naturalRootNoteNames,
-                            onClick = { rootMenuExpanded = true },
-                            modifier = Modifier.heightIn(min = 22.dp),
-                            label = { Text("#/b", modifier = Modifier.padding(horizontal = 0.dp), style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp)) }
-                        )
-                        DropdownMenu(
-                            expanded = rootMenuExpanded,
-                            onDismissRequest = { rootMenuExpanded = false }
-                        ) {
-                            rootNoteNames.filter { it !in naturalRootNoteNames }.forEach { note ->
-                                DropdownMenuItem(
-                                    text = { Text(note) },
-                                    onClick = {
-                                        rootNote = note
-                                        searchQuery = ""
-                                        inversionFilter = "all"
-                                        rootMenuExpanded = false
-                                    }
-                                )
-                            }
-                        }
+            }
+            Box(modifier = Modifier.weight(1f)) {
+                Surface(
+                    onClick = { sharpMenuExpanded = true },
+                    modifier = Modifier.fillMaxWidth().height(30.dp),
+                    shape = MaterialTheme.shapes.small,
+                    color = if (rootNote in listOf("C#", "D#", "F#", "G#", "A#")) StudioColors.LavenderAccent else StudioColors.CardSurface,
+                    contentColor = StudioColors.TextPrimary,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, StudioColors.SubtleBorder)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("#", style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp))
+                    }
+                }
+                DropdownMenu(expanded = sharpMenuExpanded, onDismissRequest = { sharpMenuExpanded = false }) {
+                    listOf("C#", "D#", "F#", "G#", "A#").forEach { note ->
+                        DropdownMenuItem(text = { Text(note) }, onClick = {
+                            rootNote = note
+                            searchQuery = ""
+                            inversionFilter = "all"
+                            sharpMenuExpanded = false
+                        })
+                    }
+                }
+            }
+            Box(modifier = Modifier.weight(1f)) {
+                Surface(
+                    onClick = { flatMenuExpanded = true },
+                    modifier = Modifier.fillMaxWidth().height(30.dp),
+                    shape = MaterialTheme.shapes.small,
+                    color = if (rootNote in listOf("Db", "Eb", "Gb", "Ab", "Bb")) StudioColors.LavenderAccent else StudioColors.CardSurface,
+                    contentColor = StudioColors.TextPrimary,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, StudioColors.SubtleBorder)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("♭", style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp))
+                    }
+                }
+                DropdownMenu(expanded = flatMenuExpanded, onDismissRequest = { flatMenuExpanded = false }) {
+                    listOf("Db", "Eb", "Gb", "Ab", "Bb").forEach { note ->
+                        DropdownMenuItem(text = { Text(note) }, onClick = {
+                            rootNote = note
+                            searchQuery = ""
+                            inversionFilter = "all"
+                            flatMenuExpanded = false
+                        })
                     }
                 }
             }
