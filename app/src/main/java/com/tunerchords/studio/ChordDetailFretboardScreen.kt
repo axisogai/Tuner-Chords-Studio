@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,12 +48,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import com.tunerchords.studio.core.audio.ChordAudioPlayer
 import com.tunerchords.studio.core.instruments.InstrumentDefinition
 import com.tunerchords.studio.core.instruments.TuningDefinition
 import com.tunerchords.studio.core.music.ChordFormula
 import com.tunerchords.studio.core.music.ChordFingering
 import com.tunerchords.studio.core.music.ChordVoicingAnalyzer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val fretboardPitchNames = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
 private val fretboardPitchClasses = mapOf(
@@ -83,7 +87,22 @@ fun ChordDetailFretboardScreen(
     var leftHanded by rememberSaveable { mutableStateOf(false) }
     var labelMode by rememberSaveable { mutableStateOf("Ambos") }
     val context = LocalContext.current
+    val audioPlayer = remember { ChordAudioPlayer() }
+    var audioStatus by rememberSaveable { mutableStateOf("Pronto para ouvir") }
+    DisposableEffect(audioPlayer) {
+        onDispose { audioPlayer.close() }
+    }
     val scope = rememberCoroutineScope()
+
+    fun playPreview(label: String, playback: () -> Boolean) {
+        audioStatus = "Preparando $label…"
+        scope.launch {
+            val success = withContext(Dispatchers.Default) {
+                runCatching(playback).getOrDefault(false)
+            }
+            audioStatus = if (success) "Reproduzindo $label" else "Não foi possível reproduzir $label"
+        }
+    }
     val favoritesFlow = remember(context) { FavoriteRepository.observe(context) }
     val favorites by favoritesFlow.collectAsState(initial = emptyList())
     val favoriteId = "voicing:${instrument.displayName}:${tuning.displayName}:${rootNote}:${formula.id}:${fingering.fretNotation}"
@@ -283,6 +302,53 @@ fun ChordDetailFretboardScreen(
                         )
                     }
                 }
+            }
+        }
+        Surface(
+            shape = RoundedCornerShape(18.dp), color = StudioColors.CardSurface,
+            border = BorderStroke(1.dp, StudioColors.SubtleBorder), modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Ouvir acorde", fontWeight = FontWeight.SemiBold, color = StudioColors.TextPrimary)
+                Text(
+                    "Prévia sintetizada. Cursos pareados são reproduzidos com todas as cordas físicas.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = StudioColors.TextSecondary
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = {
+                            playPreview("acorde") {
+                                audioPlayer.playChord(instrument, tuning, fingering)
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("▶ Acorde") }
+                    OutlinedButton(
+                        onClick = {
+                            audioPlayer.stop()
+                            audioStatus = "Reprodução parada"
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("■ Parar") }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    instrument.courses.sortedBy { it.order }.forEachIndexed { courseIndex, _ ->
+                        val courseIsPlayed = fingering.courses.getOrNull(courseIndex)?.fret != null
+                        OutlinedButton(
+                            onClick = {
+                                playPreview("curso ${courseIndex + 1}") {
+                                    audioPlayer.playCourse(instrument, tuning, fingering, courseIndex)
+                                }
+                            },
+                            enabled = courseIsPlayed
+                        ) { Text("Curso ${courseIndex + 1}") }
+                    }
+                }
+                Text(audioStatus, style = MaterialTheme.typography.labelSmall, color = StudioColors.TextSecondary)
             }
         }
         Surface(
