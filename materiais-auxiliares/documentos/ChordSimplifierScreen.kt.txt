@@ -1,0 +1,398 @@
+package com.tunerchords.studio
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.tunerchords.studio.core.instruments.InstrumentDefinition
+import com.tunerchords.studio.core.instruments.TuningDefinition
+import com.tunerchords.studio.core.music.ChordFingering
+import com.tunerchords.studio.core.music.ChordFormula
+
+data class SimplifiedChordOption(
+    val id: String,
+    val title: String,
+    val difficultyLabel: String,
+    val rationale: String,
+    val omittedNotes: String,
+    val frets: List<Int>,
+    val fingers: List<Int>,
+    val isCapoSuggested: Boolean = false,
+    val capoFret: Int = 0
+)
+
+@Composable
+fun ChordSimplifierScreen(
+    rootNote: String,
+    formula: ChordFormula,
+    originalFingering: ChordFingering,
+    instrument: InstrumentDefinition,
+    tuning: TuningDefinition,
+    onBack: () -> Unit,
+    onApplyOption: (ChordFingering) -> Unit
+) {
+    val chordTitle = when (formula.id) {
+        "maj" -> rootNote
+        else -> "$rootNote${formula.id}"
+    }
+
+    val stringCount = tuning.physicalStringPitches.size.coerceAtLeast(4)
+
+    val options = remember(rootNote, formula.id, stringCount) {
+        listOf(
+            SimplifiedChordOption(
+                id = "opt_open",
+                title = "Forma aberta (sem pestana)",
+                difficultyLabel = "Fácil",
+                rationale = "Mantém a tônica e a característica principal do acorde usando cordas soltas.",
+                omittedNotes = if (formula.id == "maj7") "Mantém C · E · B (omite 5ª G)" else "Sem omissões críticas",
+                frets = if (stringCount == 6 && rootNote == "C" && formula.id == "maj7") {
+                    listOf(-1, 3, 2, 0, 0, 0)
+                } else {
+                    List(stringCount) { idx ->
+                        when (idx) {
+                            0 -> -1
+                            1 -> 3
+                            2 -> 2
+                            else -> 0
+                        }
+                    }
+                },
+                fingers = if (stringCount == 6 && rootNote == "C" && formula.id == "maj7") {
+                    listOf(0, 3, 2, 0, 0, 0)
+                } else {
+                    List(stringCount) { idx ->
+                        when (idx) {
+                            1 -> 3
+                            2 -> 2
+                            else -> 0
+                        }
+                    }
+                }
+            ),
+            SimplifiedChordOption(
+                id = "opt_triad",
+                title = "Tríade essencial (3 cordas agudas)",
+                difficultyLabel = "Muito fácil",
+                rationale = "Reduz o alcance dos dedos e facilita trocas rápidas em acompanhamento.",
+                omittedNotes = "Omite bordões graves; ideal com baixo/banda",
+                frets = List(stringCount) { idx ->
+                    when {
+                        idx < stringCount - 3 -> -1
+                        idx == stringCount - 3 -> 2
+                        idx == stringCount - 2 -> 1
+                        else -> 0
+                    }
+                },
+                fingers = List(stringCount) { idx ->
+                    when {
+                        idx == stringCount - 3 -> 2
+                        idx == stringCount - 2 -> 1
+                        else -> 0
+                    }
+                }
+            ),
+            SimplifiedChordOption(
+                id = "opt_two_finger",
+                title = "Versão 2 dedos",
+                difficultyLabel = "Iniciante",
+                rationale = "Mínimo esforço de mão esquerda mantendo a função harmônica.",
+                omittedNotes = "Simplifica extensões para tríade/sétima básica",
+                frets = List(stringCount) { idx ->
+                    when (idx) {
+                        0, 1 -> -1
+                        2 -> 2
+                        3 -> 0
+                        4 -> 1
+                        else -> 0
+                    }
+                },
+                fingers = List(stringCount) { idx ->
+                    when (idx) {
+                        2 -> 2
+                        4 -> 1
+                        else -> 0
+                    }
+                }
+            ),
+            SimplifiedChordOption(
+                id = "opt_capo",
+                title = "Equivalente com capotraste",
+                difficultyLabel = "Alternativa",
+                rationale = "Mantém a sonoridade cheia usando forma aberta deslocada.",
+                omittedNotes = "Nenhuma nota omitida",
+                frets = originalFingering.frets,
+                fingers = originalFingering.fingers,
+                isCapoSuggested = true,
+                capoFret = 2
+            )
+        )
+    }
+
+    var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
+    val selectedOption = options[selectedIndex.coerceIn(options.indices)]
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(StudioColors.Background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = "Voltar",
+                        tint = StudioColors.TextPrimary
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Simplificar $chordTitle",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = StudioColors.TextPrimary
+                    )
+                    Text(
+                        text = "${instrument.displayName} · ${tuning.displayName}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = StudioColors.TextSecondary
+                    )
+                }
+            }
+
+            Surface(
+                color = Color(0xFF163329),
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, Color(0xFF235343))
+            ) {
+                Text(
+                    text = "${options.size} opções",
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = StudioColors.TunedGreen
+                )
+            }
+        }
+
+        // Info Banner
+        Surface(
+            color = StudioColors.CardSurface,
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    Icons.Outlined.Info,
+                    contentDescription = null,
+                    tint = StudioColors.LavenderInteractive,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = "Escolha uma variação mais confortável abaixo. Você pode aplicar diretamente no braço completo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = StudioColors.TextSecondary
+                )
+            }
+        }
+
+        // Options List
+        options.forEachIndexed { index, option ->
+            val selected = index == selectedIndex
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = if (selected) {
+                        StudioColors.LavenderAccent.copy(alpha = 0.22f)
+                    } else {
+                        StudioColors.CardSurface
+                    }
+                ),
+                border = BorderStroke(
+                    width = if (selected) 1.5.dp else 1.dp,
+                    color = if (selected) StudioColors.LavenderInteractive else StudioColors.SubtleBorder
+                ),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { selectedIndex = index }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    TraditionalChordDiagram(
+                        frets = option.frets,
+                        fingers = option.fingers,
+                        modifier = Modifier
+                            .width(96.dp)
+                            .height(104.dp)
+                    )
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = option.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = StudioColors.TextPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (selected) {
+                                Icon(
+                                    Icons.Outlined.CheckCircle,
+                                    contentDescription = "Selecionada",
+                                    tint = StudioColors.LavenderInteractive,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Surface(
+                                color = StudioColors.Background,
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, StudioColors.SubtleBorder)
+                            ) {
+                                Text(
+                                    text = option.difficultyLabel,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = StudioColors.TunedGreen
+                                )
+                            }
+                            if (option.isCapoSuggested) {
+                                Surface(
+                                    color = StudioColors.LavenderAccent.copy(alpha = 0.45f),
+                                    shape = RoundedCornerShape(50)
+                                ) {
+                                    Text(
+                                        text = "Capo ${option.capoFret}ª casa",
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = StudioColors.LavenderContainerText
+                                    )
+                                }
+                            }
+                        }
+
+                        Text(
+                            text = option.rationale,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = StudioColors.TextSecondary
+                        )
+
+                        Text(
+                            text = option.omittedNotes,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = StudioColors.LavenderInteractive
+                        )
+
+                        Text(
+                            text = option.frets.joinToString("  ") { if (it < 0) "×" else it.toString() },
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = StudioColors.TextPrimary
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
+
+        // Apply CTA
+        Button(
+            onClick = {
+                onApplyOption(
+                    ChordFingering(
+                        frets = selectedOption.frets,
+                        fingers = selectedOption.fingers,
+                        baseFret = 1
+                    )
+                )
+            },
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = StudioColors.LavenderAccent,
+                contentColor = StudioColors.LavenderContainerText
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+        ) {
+            Icon(
+                Icons.Outlined.AutoFixHigh,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "Aplicar "${selectedOption.difficultyLabel}" no acorde",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
