@@ -236,7 +236,7 @@ fun ChordDictionaryScreen(
                         inversionFilter = "all"
                     }
                 },
-                modifier = Modifier.weight(0.65f).height(42.dp),
+                modifier = Modifier.weight(0.65f).height(52.dp),
                 textStyle = MaterialTheme.typography.labelMedium,
                 placeholder = { Text("Buscar…", maxLines = 1) },
                 singleLine = true,
@@ -252,15 +252,15 @@ fun ChordDictionaryScreen(
             )
             LazyRow(
                 modifier = Modifier.weight(2.05f),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 items(naturalRootNoteNames) { note ->
                     FilterChip(
                         selected = rootNote == note,
                         onClick = { rootNote = note; searchQuery = ""; inversionFilter = "all" },
-                        label = { Text(note, modifier = Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelSmall) },
-                        modifier = Modifier.heightIn(min = 26.dp),
+                        label = { Text(note, modifier = Modifier.padding(horizontal = 0.dp), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)) },
+                        modifier = Modifier.heightIn(min = 22.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = StudioColors.LavenderAccent,
                             selectedLabelColor = StudioColors.TextPrimary
@@ -272,8 +272,8 @@ fun ChordDictionaryScreen(
                         FilterChip(
                             selected = rootNote !in naturalRootNoteNames,
                             onClick = { rootMenuExpanded = true },
-                            modifier = Modifier.heightIn(min = 26.dp),
-                            label = { Text("# / b", modifier = Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelSmall) }
+                            modifier = Modifier.heightIn(min = 22.dp),
+                            label = { Text("#/b", modifier = Modifier.padding(horizontal = 0.dp), style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp)) }
                         )
                         DropdownMenu(
                             expanded = rootMenuExpanded,
