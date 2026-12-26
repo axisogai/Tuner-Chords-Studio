@@ -248,6 +248,7 @@ fun ChordDetailFretboardScreen(
                         modifier = Modifier
                             .width((fretCount * 48 + 52).dp)
                             .height(canvasHeight.dp)
+                            // Hit-test the rendered chord markers so each physical string/fret can be auditioned.
                             .pointerInput(
                                 displayRows, tuning, chordPitchClasses, fretCount,
                                 startFret, totalRowUnits, instrument
