@@ -460,12 +460,17 @@ private fun ChordDiagram(
             val top = size.height * 0.18f
             val bottom = size.height * 0.95f
             val diagramTextSize = unit * 0.055f
+            val labelFontScale = when {
+                count >= 12 -> 0.72f
+                count >= 7 -> 0.82f
+                else -> 1f
+            }
             val stringGap = (right - left) / (count - 1)
             val fretGap = (bottom - top) / 4f
             val native = drawContext.canvas.nativeCanvas
             val labelPaint = NativePaint(NativePaint.ANTI_ALIAS_FLAG).apply {
                 color = ink.toArgb()
-                textSize = diagramTextSize
+                textSize = diagramTextSize * labelFontScale
                 textAlign = NativePaint.Align.CENTER
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
@@ -485,7 +490,18 @@ private fun ChordDiagram(
             for (stringIndex in 0 until count) {
                 val x = left + stringIndex * stringGap
                 val label = stringLabels.getOrNull(stringIndex).orEmpty()
-                if (label.isNotBlank()) native.drawText(label, x, size.height * 0.075f, labelPaint)
+                if (label.isNotBlank()) {
+                    val pairedLabels = label.split('/').filter { it.isNotBlank() }
+                    if (pairedLabels.size > 1) {
+                        val originalSize = labelPaint.textSize
+                        labelPaint.textSize = diagramTextSize * 0.68f
+                        native.drawText(pairedLabels[0], x, size.height * 0.045f, labelPaint)
+                        native.drawText(pairedLabels[1], x, size.height * 0.105f, labelPaint)
+                        labelPaint.textSize = originalSize
+                    } else {
+                        native.drawText(label, x, size.height * 0.075f, labelPaint)
+                    }
+                }
             }
             for (fretLine in 0..4) {
                 val y = top + fretLine * fretGap
