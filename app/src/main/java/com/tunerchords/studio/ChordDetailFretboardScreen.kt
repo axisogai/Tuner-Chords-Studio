@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -58,6 +60,7 @@ import com.tunerchords.studio.core.music.ChordVoicingAnalyzer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 
 private val fretboardPitchNames = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
 private val fretboardPitchClasses = mapOf(
@@ -92,18 +95,46 @@ fun ChordDetailFretboardScreen(
     val context = LocalContext.current
     val audioPlayer = remember { ChordAudioPlayer() }
     var audioStatus by rememberSaveable { mutableStateOf("Pronto para ouvir") }
+    var highlightedNote by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var notePlaybackToken by remember { mutableStateOf(0) }
     DisposableEffect(audioPlayer) {
         onDispose { audioPlayer.close() }
     }
     val scope = rememberCoroutineScope()
 
     fun playPreview(label: String, playback: () -> Boolean) {
+        highlightedNote = null
         audioStatus = "Preparando $label…"
         scope.launch {
             val success = withContext(Dispatchers.Default) {
                 runCatching(playback).getOrDefault(false)
             }
             audioStatus = if (success) "Reproduzindo $label" else "Não foi possível reproduzir $label"
+        }
+    }
+    fun playFretboardNote(physicalStringIndex: Int, fret: Int) {
+        val token = ++notePlaybackToken
+        highlightedNote = null
+        audioStatus = "Preparando nota…"
+        scope.launch {
+            val success = withContext(Dispatchers.Default) {
+                runCatching {
+                    audioPlayer.playPhysicalString(
+                        instrument = instrument,
+                        tuning = tuning,
+                        physicalStringIndex = physicalStringIndex,
+                        fret = fret
+                    )
+                }.getOrDefault(false)
+            }
+            if (success) {
+                highlightedNote = physicalStringIndex to fret
+                audioStatus = "Reproduzindo nota · corda ${physicalStringIndex + 1}, casa $fret"
+                delay(ChordAudioPlayer.DEFAULT_DURATION_MS.toLong())
+                if (notePlaybackToken == token) highlightedNote = null
+            } else {
+                audioStatus = "Não foi possível reproduzir essa nota"
+            }
         }
     }
     val favoritesFlow = remember(context) { FavoriteRepository.observe(context) }
@@ -207,7 +238,63 @@ fun ChordDetailFretboardScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                    Canvas(modifier = Modifier.width((fretCount * 48 + 52).dp).height(canvasHeight.dp)) {
+                    Canvas(
+                        modifier = Modifier
+                            .width((fretCount * 48 + 52).dp)
+                            .height(canvasHeight.dp)
+                            .pointerInput(
+                                displayRows, tuning, chordPitchClasses, fretCount,
+                                startFret, totalRowUnits, instrument
+                            ) {
+                                detectTapGestures { tap ->
+                                    val left = 28f
+                                    val right = size.width.toFloat() - 12f
+                                    val top = 32f
+                                    val bottom = size.height.toFloat() - 32f
+                                    val fretGap = (right - left) / fretCount
+                                    val rowUnitGap = (bottom - top) /
+                                        totalRowUnits.coerceAtLeast(1f)
+                                    var nearestDistance = Float.MAX_VALUE
+                                    var nearestString = -1
+                                    var nearestFret = -1
+                                    displayRows.forEachIndexed { rowIndex, row ->
+                                        val y = top +
+                                            (rowIndex + row.displayCourseIndex * courseGapUnits) *
+                                            rowUnitGap + 4f
+                                        val openPitch = tuning.physicalStringPitches
+                                            .getOrNull(row.physicalStringIndex)
+                                        val basePc = openPitch?.let {
+                                            fretboardPitchClasses[it.noteName]
+                                        }
+                                        if (basePc != null) {
+                                            for (fretOffset in 0..fretCount) {
+                                                val pitchClass = (basePc + startFret + fretOffset) % 12
+                                                if (pitchClass !in chordPitchClasses) continue
+                                                val x = when (fretOffset) {
+                                                    0 -> left - 8f
+                                                    1 -> left + fretGap / 2f
+                                                    else -> left + (fretOffset - 0.5f) * fretGap
+                                                }
+                                                val dx = tap.x - x
+                                                val dy = tap.y - y
+                                                val distance = dx * dx + dy * dy
+                                                if (distance < nearestDistance) {
+                                                    nearestDistance = distance
+                                                    nearestString = row.physicalStringIndex
+                                                    nearestFret = startFret + fretOffset
+                                                }
+                                            }
+                                        }
+                                    }
+                                    val hitRadius = 18.dp.toPx()
+                                    if (nearestString >= 0 &&
+                                        nearestDistance <= hitRadius * hitRadius
+                                    ) {
+                                        playFretboardNote(nearestString, nearestFret)
+                                    }
+                                }
+                            }
+                    ) {
                     if (displayRows.isEmpty()) return@Canvas
                     val left = 28f
                     val right = size.width - 12f
@@ -286,6 +373,14 @@ fun ChordDetailFretboardScreen(
                                         radius = if (isRoot) 10f else 8f,
                                         center = Offset(x, markerCenterY)
                                     )
+                                    if (highlightedNote == (row.physicalStringIndex to (startFret + fretOffset))) {
+                                        drawCircle(
+                                            color = androidx.compose.ui.graphics.Color.White,
+                                            radius = 15f,
+                                            center = Offset(x, markerCenterY),
+                                            style = Stroke(width = 3f)
+                                        )
+                                    }
                                     // Keep the pitch label above the marker so both remain legible.
                                     native.drawText(fretboardPitchNames[pc], x, y - 10f, textPaint)
                                 }
@@ -322,7 +417,7 @@ fun ChordDetailFretboardScreen(
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Ouvir acorde", fontWeight = FontWeight.SemiBold, color = StudioColors.TextPrimary)
                 Text(
-                    "Prévia sintetizada. Cursos pareados são reproduzidos com todas as cordas físicas.",
+                    "Toque em qualquer nota marcada no braço para ouvi-la isoladamente.",
                     style = MaterialTheme.typography.bodySmall,
                     color = StudioColors.TextSecondary
                 )
@@ -338,26 +433,11 @@ fun ChordDetailFretboardScreen(
                     OutlinedButton(
                         onClick = {
                             audioPlayer.stop()
+                            highlightedNote = null
                             audioStatus = "Reprodução parada"
                         },
                         modifier = Modifier.weight(1f)
                     ) { Text("■ Parar") }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    instrument.courses.sortedBy { it.order }.forEachIndexed { courseIndex, _ ->
-                        val courseIsPlayed = fingering.courses.getOrNull(courseIndex)?.fret != null
-                        OutlinedButton(
-                            onClick = {
-                                playPreview("curso ${courseIndex + 1}") {
-                                    audioPlayer.playCourse(instrument, tuning, fingering, courseIndex)
-                                }
-                            },
-                            enabled = courseIsPlayed
-                        ) { Text("Curso ${courseIndex + 1}") }
-                    }
                 }
                 Text(audioStatus, style = MaterialTheme.typography.labelSmall, color = StudioColors.TextSecondary)
             }
