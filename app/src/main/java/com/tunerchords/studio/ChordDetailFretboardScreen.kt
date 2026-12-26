@@ -61,6 +61,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private val fretboardPitchNames = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
 private val fretboardPitchClasses = mapOf(
@@ -101,6 +103,7 @@ fun ChordDetailFretboardScreen(
         onDispose { audioPlayer.close() }
     }
     val scope = rememberCoroutineScope()
+    val playbackMutex = remember { Mutex() }
 
     fun playPreview(label: String, playback: () -> Boolean) {
         notePlaybackToken++
@@ -108,7 +111,7 @@ fun ChordDetailFretboardScreen(
         audioStatus = "Preparando $label…"
         scope.launch {
             val success = withContext(Dispatchers.Default) {
-                runCatching(playback).getOrDefault(false)
+                playbackMutex.withLock { runCatching(playback).getOrDefault(false) }
             }
             audioStatus = if (success) "Reproduzindo $label" else "Não foi possível reproduzir $label"
         }
@@ -119,14 +122,16 @@ fun ChordDetailFretboardScreen(
         audioStatus = "Preparando nota…"
         scope.launch {
             val success = withContext(Dispatchers.Default) {
-                runCatching {
-                    audioPlayer.playPhysicalString(
-                        instrument = instrument,
-                        tuning = tuning,
-                        physicalStringIndex = physicalStringIndex,
-                        fret = fret
-                    )
-                }.getOrDefault(false)
+                playbackMutex.withLock {
+                    runCatching {
+                        audioPlayer.playPhysicalString(
+                            instrument = instrument,
+                            tuning = tuning,
+                            physicalStringIndex = physicalStringIndex,
+                            fret = fret
+                        )
+                    }.getOrDefault(false)
+                }
             }
             if (success) {
                 highlightedNote = physicalStringIndex to fret
