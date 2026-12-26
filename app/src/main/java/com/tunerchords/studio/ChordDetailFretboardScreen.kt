@@ -256,7 +256,12 @@ fun ChordDetailFretboardScreen(
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     Canvas(
                         modifier = Modifier
-                            .width((fretCount * 48 + 52).dp)
+                            .width((if (compactPairedCourses) {
+                                // Give the 12-string full fretboard 50% more horizontal room.
+                                (fretCount * 48 + 52) * 1.5f
+                            } else {
+                                fretCount * 48 + 52
+                            }).dp)
                             .height(canvasHeight.dp)
                             // Hit-test the rendered chord markers so each physical string/fret can be auditioned.
                             .pointerInput(
