@@ -264,7 +264,7 @@ fun ChordDetailFretboardScreen(
                                 startFret, totalRowUnits, instrument, verticalMarginPx
                             ) {
                                 detectTapGestures { tap ->
-                                    val left = 190f
+                                    val left = 250f
                                     val right = size.width.toFloat() - 12f
                                     val top = verticalMarginPx
                                     val bottom = size.height.toFloat() - verticalMarginPx
@@ -313,7 +313,7 @@ fun ChordDetailFretboardScreen(
                             }
                     ) {
                     if (displayRows.isEmpty()) return@Canvas
-                    val left = 190f
+                    val left = 250f
                     val right = size.width - 12f
                     val top = verticalMarginPx
                     val bottom = size.height - verticalMarginPx
