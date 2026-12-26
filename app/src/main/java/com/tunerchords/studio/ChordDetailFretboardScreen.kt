@@ -264,7 +264,7 @@ fun ChordDetailFretboardScreen(
                                 startFret, totalRowUnits, instrument, verticalMarginPx
                             ) {
                                 detectTapGestures { tap ->
-                                    val left = 150f
+                                    val left = 190f
                                     val right = size.width.toFloat() - 12f
                                     val top = verticalMarginPx
                                     val bottom = size.height.toFloat() - verticalMarginPx
@@ -288,7 +288,7 @@ fun ChordDetailFretboardScreen(
                                                 val pitchClass = (basePc + startFret + fretOffset) % 12
                                                 if (pitchClass !in chordPitchClasses) continue
                                                 val x = when (fretOffset) {
-                                                    0 -> left - 14f
+                                                    0 -> left - 30f
                                                     1 -> left + fretGap / 2f
                                                     else -> left + (fretOffset - 0.5f) * fretGap
                                                 }
@@ -313,7 +313,7 @@ fun ChordDetailFretboardScreen(
                             }
                     ) {
                     if (displayRows.isEmpty()) return@Canvas
-                    val left = 150f
+                    val left = 190f
                     val right = size.width - 12f
                     val top = verticalMarginPx
                     val bottom = size.height - verticalMarginPx
@@ -360,7 +360,7 @@ fun ChordDetailFretboardScreen(
                             (tuning.displayNoteNames?.getOrNull(row.physicalStringIndex) ?: it.noteName) + it.octave
                         } ?: "—"
                         if (showTopLabels) {
-                            native.drawText(displayName, left - 120f, y - 9f, smallPaint)
+                            native.drawText(displayName, 24f, y - 9f, smallPaint)
                         }
                         if (showBaseLabels) {
                             native.drawText(displayName, right - 8f, y + 4f, smallPaint)
@@ -375,7 +375,7 @@ fun ChordDetailFretboardScreen(
                                     // Fret 0 is the open string at the nut. Fret 1 is
                                     // explicitly centered between the nut and first fret wire.
                                     val x = when (fretOffset) {
-                                        0 -> left - 14f
+                                        0 -> left - 30f
                                         1 -> left + fretGap / 2f
                                         else -> left + (fretOffset - 0.5f) * fretGap
                                     }
@@ -412,7 +412,7 @@ fun ChordDetailFretboardScreen(
                         }
                         val selectedOffset = selectedFret - startFret
                         val selectedX = when (selectedOffset) {
-                            0 -> left - 14f
+                            0 -> left - 30f
                             1 -> left + fretGap / 2f
                             else -> left + (selectedOffset - 0.5f) * fretGap
                         }
