@@ -100,7 +100,7 @@ class ChordAudioEngineTest {
     }
 
     @Test
-    fun ukuleleHighAndLowG tuningsUseDifferentOctaves() {
+    fun ukuleleHighAndLowGTuningsUseDifferentOctaves() {
         val highG = ChordAudioEngine.noteForPhysicalString(
             InstrumentCatalog.ukulele,
             TuningCatalog.ukuleleHighG,
