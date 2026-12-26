@@ -156,9 +156,29 @@ class ChordFingeringGeneratorTest {
                     instrument.courses.size,
                     shape.courses.map { it.courseNumber }.distinct().size
                 )
-                shape.courses.forEach { course ->
+                val pitchClassByName = mapOf(
+                    "C" to 0, "C♯" to 1, "D" to 2, "D♯" to 3, "E" to 4, "F" to 5,
+                    "F♯" to 6, "G" to 7, "G♯" to 8, "A" to 9, "A♯" to 10, "B" to 11
+                )
+                var physicalIndex = 0
+                shape.courses.forEachIndexed { courseIndex, course ->
                     assertTrue(course.noteNames.all { it in allowedNotes })
+                    val physicalStrings = instrument.courses.sortedBy { it.order }[courseIndex]
+                        .strings.sortedBy { it.orderInCourse }
+                    val openPitches = physicalStrings.map {
+                        tuning.physicalStringPitches[physicalIndex++]
+                    }
+                    if (course.fret != null) {
+                        val expected = openPitches.map {
+                            (pitchClassByName.getValue(it.noteName) + course.fret) % 12
+                        }.toSet()
+                        assertEquals(
+                            expected,
+                            course.noteNames.map { pitchClassByName.getValue(it) }.toSet()
+                        )
+                    }
                 }
+                assertEquals(tuning.physicalStringPitches.size, physicalIndex)
             }
         }
     }
