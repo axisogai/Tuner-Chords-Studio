@@ -184,12 +184,12 @@ fun ChordDetailFretboardScreen(
     // Spread every physical string across the available fretboard height.
     // The 12-string view fits all rows in the viewport; it never scrolls vertically.
     val fretboardCanvasHeightDp = 280.dp
+    val totalRowUnits = (displayRows.size - 1).coerceAtLeast(0) +
+        (orderedCourses.size - 1).coerceAtLeast(0) * courseGapUnits
     val rowSpacing = with(LocalDensity.current) {
         ((fretboardCanvasHeightDp - verticalMarginDp * 2).toPx() /
             totalRowUnits.coerceAtLeast(1f)).coerceAtLeast(1f)
     }
-    val totalRowUnits = (displayRows.size - 1).coerceAtLeast(0) +
-        (orderedCourses.size - 1).coerceAtLeast(0) * courseGapUnits
     val canvasHeight = fretboardCanvasHeightDp.value
 
     Column(
