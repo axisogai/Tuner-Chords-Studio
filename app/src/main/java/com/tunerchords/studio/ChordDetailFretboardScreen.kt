@@ -52,6 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.ui.platform.LocalDensity
 import com.tunerchords.studio.core.audio.ChordAudioPlayer
 import com.tunerchords.studio.core.instruments.InstrumentDefinition
@@ -257,9 +259,11 @@ fun ChordDetailFretboardScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    // Landscape uses the available width to reduce or eliminate horizontal panning.
-                    // Portrait retains a wider board for comfortable fret spacing.
-                    val responsiveBoardWidth = if (maxWidth >= 560.dp) {
+                    // Use the full viewport width in landscape, even on compact phones.
+                    // Portrait retains the wider board and horizontal panning.
+                    val isLandscape = LocalConfiguration.current.orientation ==
+                        Configuration.ORIENTATION_LANDSCAPE
+                    val responsiveBoardWidth = if (isLandscape) {
                         maxWidth
                     } else {
                         (fretCount * 48 + 52).dp
