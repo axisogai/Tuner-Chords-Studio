@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import com.tunerchords.studio.core.audio.ChordAudioPlayer
 import com.tunerchords.studio.core.instruments.InstrumentDefinition
 import com.tunerchords.studio.core.instruments.TuningDefinition
@@ -172,12 +173,17 @@ fun ChordDetailFretboardScreen(
     }
     val hasPairedCourses = orderedCourses.any { it.strings.size > 1 }
     val compactPairedCourses = hasPairedCourses && displayRows.size >= 10
-    val courseGapUnits = if (compactPairedCourses) 0.30f else if (hasPairedCourses) 0.12f else 0f
-    val rowSpacing = if (compactPairedCourses) 14f else if (hasPairedCourses) 20f else 32f
+    val courseGapUnits = if (compactPairedCourses) 0.25f else if (hasPairedCourses) 0.12f else 0f
+    val rowSpacing = if (compactPairedCourses) 10.5f else if (hasPairedCourses) 20f else 32f
     val totalRowUnits = (displayRows.size - 1).coerceAtLeast(0) +
         (orderedCourses.size - 1).coerceAtLeast(0) * courseGapUnits
-    // Keep a readable minimum distance between physical strings; larger instruments scroll vertically.
-    val canvasHeight = (64f + totalRowUnits * rowSpacing).coerceAtLeast(260f)
+    // The 12-string layout uses a compact 16 dp margin and 10.5 dp per physical string.
+    // This keeps all six paired courses inside the 300 dp viewport without vertical scrolling.
+    val verticalMarginDp = if (compactPairedCourses) 16.dp else 10.dp
+    val verticalMarginPx = with(LocalDensity.current) { verticalMarginDp.toPx() }
+    val canvasHeight = (
+        verticalMarginDp.value * 2f + totalRowUnits * rowSpacing
+    ).coerceAtLeast(if (compactPairedCourses) 150f else 260f)
 
     Column(
         modifier = modifier.fillMaxSize().background(StudioColors.Background)
@@ -253,12 +259,12 @@ fun ChordDetailFretboardScreen(
                             // Hit-test the rendered chord markers so each physical string/fret can be auditioned.
                             .pointerInput(
                                 displayRows, tuning, chordPitchClasses, fretCount,
-                                startFret, totalRowUnits, instrument
+                                startFret, totalRowUnits, instrument, verticalMarginPx
                             ) {
                                 detectTapGestures { tap ->
-                                    val left = 72f
+                                    val left = 100f
                                     val right = size.width.toFloat() - 12f
-                                    val top = 32f
+                                    val top = verticalMarginPx
                                     val bottom = size.height.toFloat() - 32f
                                     val fretGap = (right - left) / fretCount
                                     val rowUnitGap = (bottom - top) /
@@ -280,7 +286,7 @@ fun ChordDetailFretboardScreen(
                                                 val pitchClass = (basePc + startFret + fretOffset) % 12
                                                 if (pitchClass !in chordPitchClasses) continue
                                                 val x = when (fretOffset) {
-                                                    0 -> left - 18f
+                                                    0 -> left - 14f
                                                     1 -> left + fretGap / 2f
                                                     else -> left + (fretOffset - 0.5f) * fretGap
                                                 }
@@ -305,10 +311,10 @@ fun ChordDetailFretboardScreen(
                             }
                     ) {
                     if (displayRows.isEmpty()) return@Canvas
-                    val left = 72f
+                    val left = 100f
                     val right = size.width - 12f
-                    val top = 32f
-                    val bottom = size.height - 32f
+                    val top = verticalMarginPx
+                    val bottom = size.height - verticalMarginPx
                     val fretGap = (right - left) / fretCount
                     val rowUnitGap = (bottom - top) / totalRowUnits.coerceAtLeast(1f)
                     val lineColor = android.graphics.Color.LTGRAY
@@ -352,7 +358,7 @@ fun ChordDetailFretboardScreen(
                             (tuning.displayNoteNames?.getOrNull(row.physicalStringIndex) ?: it.noteName) + it.octave
                         } ?: "—"
                         if (showTopLabels) {
-                            native.drawText(displayName, left - 62f, y - 9f, smallPaint)
+                            native.drawText(displayName, left - 82f, y - 9f, smallPaint)
                         }
                         if (showBaseLabels) {
                             native.drawText(displayName, right - 8f, y + 4f, smallPaint)
@@ -367,11 +373,11 @@ fun ChordDetailFretboardScreen(
                                     // Fret 0 is the open string at the nut. Fret 1 is
                                     // explicitly centered between the nut and first fret wire.
                                     val x = when (fretOffset) {
-                                        0 -> left - 18f
+                                        0 -> left - 14f
                                         1 -> left + fretGap / 2f
                                         else -> left + (fretOffset - 0.5f) * fretGap
                                     }
-                                    if (x < left - 22f || x > right) continue
+                                    if (x < left - 18f || x > right) continue
                                     val rootPc = fretboardPitchClasses[
                                         rootNote.replace("#", "♯").replace("b", "♭")
                                     ] ?: fretboardPitchClasses[rootNote]
@@ -404,7 +410,7 @@ fun ChordDetailFretboardScreen(
                         }
                         val selectedOffset = selectedFret - startFret
                         val selectedX = when (selectedOffset) {
-                            0 -> left - 18f
+                            0 -> left - 14f
                             1 -> left + fretGap / 2f
                             else -> left + (selectedOffset - 0.5f) * fretGap
                         }
