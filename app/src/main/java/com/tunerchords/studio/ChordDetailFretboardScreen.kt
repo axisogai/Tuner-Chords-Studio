@@ -176,16 +176,18 @@ fun ChordDetailFretboardScreen(
     // In 12-string instruments, bring the two physical strings of each course
     // closer while preserving a slightly larger gap between neighboring courses.
     val courseGapUnits = if (compactPairedCourses) 0.45f else if (hasPairedCourses) 0.12f else 0f
-    val rowSpacing = if (compactPairedCourses) 7.5f else if (hasPairedCourses) 20f else 32f
-    val totalRowUnits = (displayRows.size - 1).coerceAtLeast(0) +
-        (orderedCourses.size - 1).coerceAtLeast(0) * courseGapUnits
-    // The 12-string layout uses a compact 16 dp margin and 10.5 dp per physical string.
-    // This keeps all six paired courses inside the 300 dp viewport without vertical scrolling.
     val verticalMarginDp = if (compactPairedCourses) 16.dp else 10.dp
     val verticalMarginPx = with(LocalDensity.current) { verticalMarginDp.toPx() }
-    val canvasHeight = (
-        verticalMarginDp.value * 2f + totalRowUnits * rowSpacing
-    ).coerceAtLeast(if (compactPairedCourses) 150f else 260f)
+    // Spread every physical string across the available fretboard height.
+    // The 12-string view fits all rows in the viewport; it never scrolls vertically.
+    val fretboardCanvasHeightDp = 280.dp
+    val rowSpacing = with(LocalDensity.current) {
+        ((fretboardCanvasHeightDp - verticalMarginDp * 2).toPx() /
+            totalRowUnits.coerceAtLeast(1f)).coerceAtLeast(1f)
+    }
+    val totalRowUnits = (displayRows.size - 1).coerceAtLeast(0) +
+        (orderedCourses.size - 1).coerceAtLeast(0) * courseGapUnits
+    val canvasHeight = fretboardCanvasHeightDp.value
 
     Column(
         modifier = modifier.fillMaxSize().background(StudioColors.Background)
@@ -250,18 +252,13 @@ fun ChordDetailFretboardScreen(
             contentAlignment = Alignment.TopCenter
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     Canvas(
                         modifier = Modifier
-                            .width((if (compactPairedCourses) {
-                                // Give the 12-string full fretboard 50% more horizontal room.
-                                (fretCount * 48 + 52) * 1.5f
-                            } else {
-                                fretCount * 48 + 52
-                            }).dp)
+                            .width((fretCount * 48 + 52).dp)
                             .height(canvasHeight.dp)
                             // Hit-test the rendered chord markers so each physical string/fret can be auditioned.
                             .pointerInput(
