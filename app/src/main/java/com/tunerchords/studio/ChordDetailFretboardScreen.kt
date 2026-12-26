@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -255,10 +256,18 @@ fun ChordDetailFretboardScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    // Landscape uses the available width to reduce or eliminate horizontal panning.
+                    // Portrait retains a wider board for comfortable fret spacing.
+                    val responsiveBoardWidth = if (maxWidth >= 560.dp) {
+                        maxWidth
+                    } else {
+                        (fretCount * 48 + 52).dp
+                    }
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     Canvas(
                         modifier = Modifier
-                            .width((fretCount * 48 + 52).dp)
+                            .width(responsiveBoardWidth)
                             .height(canvasHeight.dp)
                             // Hit-test the rendered chord markers so each physical string/fret can be auditioned.
                             .pointerInput(
@@ -428,6 +437,7 @@ fun ChordDetailFretboardScreen(
                 }
             }
         }
+                    }
         }
         Surface(
             shape = RoundedCornerShape(18.dp), color = StudioColors.CardSurface,
