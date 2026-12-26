@@ -76,6 +76,54 @@ class ChordAudioEngineTest {
     }
 
     @Test
+    fun everyCatalogTuningMapsAllPhysicalStringsToTheirCourses() {
+        TuningCatalog.all.forEach { tuning ->
+            val instrument = InstrumentCatalog.all.single { it.id == tuning.instrumentId }
+            assertTrue(tuning.validateFor(instrument).isEmpty())
+
+            var physicalIndex = 0
+            instrument.courses.sortedBy { it.order }.forEachIndexed { courseIndex, course ->
+                course.strings.sortedBy { it.orderInCourse }.forEach {
+                    val note = ChordAudioEngine.noteForPhysicalString(
+                        instrument = instrument,
+                        tuning = tuning,
+                        physicalStringIndex = physicalIndex,
+                        fret = 0
+                    )
+                    assertEquals(physicalIndex, note.physicalStringIndex)
+                    assertEquals(courseIndex, note.courseIndex)
+                    physicalIndex++
+                }
+            }
+            assertEquals(instrument.physicalStringCount, physicalIndex)
+        }
+    }
+
+    @Test
+    fun ukuleleHighAndLowGTuningsUseDifferentOctaves() {
+        val highG = ChordAudioEngine.noteForPhysicalString(
+            InstrumentCatalog.ukulele,
+            TuningCatalog.ukuleleHighG,
+            physicalStringIndex = 0
+        )
+        val lowG = ChordAudioEngine.noteForPhysicalString(
+            InstrumentCatalog.ukulele,
+            TuningCatalog.ukuleleLowG,
+            physicalStringIndex = 0
+        )
+
+        assertEquals(67, highG.midiNote) // G4
+        assertEquals(55, lowG.midiNote) // G3
+        assertEquals(2.0, highG.frequencyHz / lowG.frequencyHz, 0.000001)
+    }
+
+    @Test
+    fun violaCaipiraTemplateContainsFiveDoubleCourses() {
+        assertEquals(5, InstrumentCatalog.violaCaipira.courses.size)
+        assertEquals(10, InstrumentCatalog.violaCaipira.physicalStringCount)
+    }
+
+    @Test
     fun invalidPhysicalStringIndexIsRejected() {
         val error = runCatching {
             ChordAudioEngine.noteForPhysicalString(
