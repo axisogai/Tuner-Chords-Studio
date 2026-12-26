@@ -173,8 +173,10 @@ fun ChordDetailFretboardScreen(
     }
     val hasPairedCourses = orderedCourses.any { it.strings.size > 1 }
     val compactPairedCourses = hasPairedCourses && displayRows.size >= 10
-    val courseGapUnits = if (compactPairedCourses) 0.25f else if (hasPairedCourses) 0.12f else 0f
-    val rowSpacing = if (compactPairedCourses) 10.5f else if (hasPairedCourses) 20f else 32f
+    // In 12-string instruments, bring the two physical strings of each course
+    // closer while preserving a slightly larger gap between neighboring courses.
+    val courseGapUnits = if (compactPairedCourses) 0.45f else if (hasPairedCourses) 0.12f else 0f
+    val rowSpacing = if (compactPairedCourses) 7.5f else if (hasPairedCourses) 20f else 32f
     val totalRowUnits = (displayRows.size - 1).coerceAtLeast(0) +
         (orderedCourses.size - 1).coerceAtLeast(0) * courseGapUnits
     // The 12-string layout uses a compact 16 dp margin and 10.5 dp per physical string.
@@ -262,10 +264,10 @@ fun ChordDetailFretboardScreen(
                                 startFret, totalRowUnits, instrument, verticalMarginPx
                             ) {
                                 detectTapGestures { tap ->
-                                    val left = 100f
+                                    val left = 150f
                                     val right = size.width.toFloat() - 12f
                                     val top = verticalMarginPx
-                                    val bottom = size.height.toFloat() - 32f
+                                    val bottom = size.height.toFloat() - verticalMarginPx
                                     val fretGap = (right - left) / fretCount
                                     val rowUnitGap = (bottom - top) /
                                         totalRowUnits.coerceAtLeast(1f)
@@ -311,7 +313,7 @@ fun ChordDetailFretboardScreen(
                             }
                     ) {
                     if (displayRows.isEmpty()) return@Canvas
-                    val left = 100f
+                    val left = 150f
                     val right = size.width - 12f
                     val top = verticalMarginPx
                     val bottom = size.height - verticalMarginPx
@@ -358,7 +360,7 @@ fun ChordDetailFretboardScreen(
                             (tuning.displayNoteNames?.getOrNull(row.physicalStringIndex) ?: it.noteName) + it.octave
                         } ?: "—"
                         if (showTopLabels) {
-                            native.drawText(displayName, left - 82f, y - 9f, smallPaint)
+                            native.drawText(displayName, left - 120f, y - 9f, smallPaint)
                         }
                         if (showBaseLabels) {
                             native.drawText(displayName, right - 8f, y + 4f, smallPaint)
