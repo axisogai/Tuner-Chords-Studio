@@ -135,6 +135,35 @@ class ChordFingeringGeneratorTest {
     }
 
     @Test
+    fun sevenAndEightStringChordNotesStayMappedToTheirOwnCourses() {
+        val cases = listOf(
+            InstrumentCatalog.guitar7 to TuningCatalog.guitar7Standard,
+            InstrumentCatalog.guitar8 to TuningCatalog.guitar8Standard
+        )
+        val allowedNotes = setOf("G", "B", "D")
+
+        cases.forEach { (instrument, tuning) ->
+            val shapes = ChordFingeringGenerator.generate(
+                instrument,
+                tuning,
+                "G",
+                ChordFormulaCatalog.major
+            )
+            assertTrue("Expected ${instrument.displayName} voicings", shapes.isNotEmpty())
+            shapes.forEach { shape ->
+                assertEquals(instrument.courses.size, shape.courses.size)
+                assertEquals(
+                    instrument.courses.size,
+                    shape.courses.map { it.courseNumber }.distinct().size
+                )
+                shape.courses.forEach { course ->
+                    assertTrue(course.noteNames.all { it in allowedNotes })
+                }
+            }
+        }
+    }
+
+    @Test
     fun powerChordsCanUseTwoSoundingCourses() {
         val shapes = ChordFingeringGenerator.generate(
             InstrumentCatalog.guitar6,
