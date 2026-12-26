@@ -171,11 +171,12 @@ fun ChordDetailFretboardScreen(
         }
     }
     val hasPairedCourses = orderedCourses.any { it.strings.size > 1 }
-    val courseGapUnits = if (hasPairedCourses) 0.45f else 0f
+    val courseGapUnits = if (hasPairedCourses) 0.12f else 0f
+    val rowSpacing = if (hasPairedCourses) 20f else 32f
     val totalRowUnits = (displayRows.size - 1).coerceAtLeast(0) +
         (orderedCourses.size - 1).coerceAtLeast(0) * courseGapUnits
     // Keep a readable minimum distance between physical strings; larger instruments scroll vertically.
-    val canvasHeight = (64f + totalRowUnits * 32f).coerceAtLeast(260f)
+    val canvasHeight = (64f + totalRowUnits * rowSpacing).coerceAtLeast(260f)
 
     Column(
         modifier = modifier.fillMaxSize().background(StudioColors.Background)
@@ -254,7 +255,7 @@ fun ChordDetailFretboardScreen(
                                 startFret, totalRowUnits, instrument
                             ) {
                                 detectTapGestures { tap ->
-                                    val left = 28f
+                                    val left = 52f
                                     val right = size.width.toFloat() - 12f
                                     val top = 32f
                                     val bottom = size.height.toFloat() - 32f
@@ -303,7 +304,7 @@ fun ChordDetailFretboardScreen(
                             }
                     ) {
                     if (displayRows.isEmpty()) return@Canvas
-                    val left = 28f
+                    val left = 52f
                     val right = size.width - 12f
                     val top = 32f
                     val bottom = size.height - 32f
@@ -350,7 +351,7 @@ fun ChordDetailFretboardScreen(
                             (tuning.displayNoteNames?.getOrNull(row.physicalStringIndex) ?: it.noteName) + it.octave
                         } ?: "—"
                         if (showTopLabels) {
-                            native.drawText(displayName, left - 12f, y - 9f, smallPaint)
+                            native.drawText(displayName, left - 36f, y - 9f, smallPaint)
                         }
                         if (showBaseLabels) {
                             native.drawText(displayName, right - 8f, y + 4f, smallPaint)
