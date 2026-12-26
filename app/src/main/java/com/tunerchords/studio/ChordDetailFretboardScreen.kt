@@ -103,6 +103,7 @@ fun ChordDetailFretboardScreen(
     val scope = rememberCoroutineScope()
 
     fun playPreview(label: String, playback: () -> Boolean) {
+        notePlaybackToken++
         highlightedNote = null
         audioStatus = "Preparando $label…"
         scope.launch {
@@ -433,6 +434,7 @@ fun ChordDetailFretboardScreen(
                     OutlinedButton(
                         onClick = {
                             audioPlayer.stop()
+                            notePlaybackToken++
                             highlightedNote = null
                             audioStatus = "Reprodução parada"
                         },
