@@ -1,7 +1,9 @@
 package com.tunerchords.studio.core.music
 
 import com.tunerchords.studio.core.instruments.InstrumentCatalog
+import com.tunerchords.studio.core.instruments.StringPitch
 import com.tunerchords.studio.core.instruments.TuningCatalog
+import com.tunerchords.studio.core.instruments.TuningDefinition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -92,6 +94,39 @@ class ChordFingeringGeneratorTest {
                 }
             }
             assertEquals(tuning.physicalStringPitches.size, physicalIndex)
+        }
+    }
+
+    @Test
+    fun configuredViolaCaipiraTemplateGeneratesFiveDoubleCourseVoicings() {
+        val instrument = InstrumentCatalog.violaCaipira
+        // Synthetic test tuning only: the product template intentionally has no
+        // default viola tuning until the user chooses one.
+        val tuning = TuningDefinition(
+            id = "test-viola-configured",
+            instrumentId = instrument.id,
+            displayName = "Afinação sintética de teste",
+            physicalStringPitches = listOf(
+                StringPitch("E", 2), StringPitch("E", 3),
+                StringPitch("A", 2), StringPitch("A", 3),
+                StringPitch("D", 3), StringPitch("D", 4),
+                StringPitch("G", 3), StringPitch("G", 4),
+                StringPitch("B", 3), StringPitch("B", 3)
+            )
+        )
+
+        val shapes = ChordFingeringGenerator.generate(
+            instrument,
+            tuning,
+            "G",
+            ChordFormulaCatalog.major
+        )
+
+        assertTrue("Expected generated viola caipira voicings", shapes.isNotEmpty())
+        shapes.forEach { shape ->
+            assertEquals(5, shape.courses.size)
+            assertTrue(shape.courses.all { it.noteNames.size == 2 || it.fret == null })
+            assertTrue(shape.coveredPitchClasses.containsAll(setOf(7, 11, 2)))
         }
     }
 
