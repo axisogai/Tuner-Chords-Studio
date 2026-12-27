@@ -58,6 +58,44 @@ class ChordFingeringGeneratorTest {
     }
 
     @Test
+    fun twelveStringChordNotesStayMappedToEachPhysicalStringInItsCourse() {
+        val instrument = InstrumentCatalog.guitar12
+        val tuning = TuningCatalog.guitar12Standard
+        val shapes = ChordFingeringGenerator.generate(
+            instrument,
+            tuning,
+            "G",
+            ChordFormulaCatalog.major
+        )
+        val pitchClassByName = mapOf(
+            "C" to 0, "C♯" to 1, "D" to 2, "D♯" to 3, "E" to 4, "F" to 5,
+            "F♯" to 6, "G" to 7, "G♯" to 8, "A" to 9, "A♯" to 10, "B" to 11
+        )
+
+        assertTrue(shapes.isNotEmpty())
+        shapes.forEach { shape ->
+            var physicalIndex = 0
+            instrument.courses.sortedBy { it.order }.forEachIndexed { courseIndex, definition ->
+                val physicalPitches = definition.strings
+                    .sortedBy { it.orderInCourse }
+                    .map { tuning.physicalStringPitches[physicalIndex++] }
+                val fingering = shape.courses[courseIndex]
+                if (fingering.fret != null) {
+                    val expectedPitchClasses = physicalPitches.map {
+                        (pitchClassByName.getValue(it.noteName) + fingering.fret) % 12
+                    }.toSet()
+                    val actualPitchClasses = fingering.noteNames
+                        .map { pitchClassByName.getValue(it) }
+                        .toSet()
+                    assertEquals(expectedPitchClasses, actualPitchClasses)
+                    assertEquals(physicalPitches.size, fingering.noteNames.size)
+                }
+            }
+            assertEquals(tuning.physicalStringPitches.size, physicalIndex)
+        }
+    }
+
+    @Test
     fun ukuleleFingeringsUseItsFourPhysicalCourses() {
         val shapes = ChordFingeringGenerator.generate(
             InstrumentCatalog.ukulele,
