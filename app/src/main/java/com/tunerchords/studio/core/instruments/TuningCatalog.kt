@@ -33,6 +33,17 @@ object TuningCatalog {
     private fun pitches(vararg values: Pair<String, Int>) =
         values.map { (note, octave) -> StringPitch(note, octave) }
 
+    private fun viola(
+        id: String,
+        name: String,
+        vararg values: Pair<String, Int>
+    ) = TuningDefinition(
+        id = id,
+        instrumentId = "viola-caipira-10",
+        displayName = name,
+        physicalStringPitches = pitches(*values)
+    )
+
     val guitar6Standard = TuningDefinition(
         "guitar-6-standard", "guitar-6", "Standard (E padrão)",
         pitches("E" to 2, "A" to 2, "D" to 3, "G" to 3, "B" to 3, "E" to 4)
@@ -111,12 +122,47 @@ object TuningCatalog {
         pitches("G" to 3, "C" to 4, "E" to 4, "A" to 4)
     )
 
+    // Viola caipira: courses are stored from the 5th (lowest) to the 1st.
+    // In each octave course, the lower-pitched physical string comes first.
+    val violaCebolaoD = viola(
+        "viola-cebolao-d", "Cebolão em Ré",
+        "A" to 2, "A" to 3, "D" to 3, "D" to 4, "F♯" to 3, "F♯" to 4,
+        "A" to 3, "A" to 3, "D" to 4, "D" to 4
+    )
+    val violaCebolaoE = viola(
+        "viola-cebolao-e", "Cebolão em Mi",
+        "B" to 2, "B" to 3, "E" to 3, "E" to 4, "G♯" to 3, "G♯" to 4,
+        "B" to 3, "B" to 3, "E" to 4, "E" to 4
+    )
+    val violaRioAbaixo = viola(
+        "viola-rio-abaixo", "Rio Abaixo",
+        "G" to 1, "G" to 2, "D" to 2, "D" to 3, "G" to 2, "G" to 3,
+        "B" to 2, "B" to 2, "D" to 3, "D" to 3
+    )
+    val violaNatural = viola(
+        "viola-natural", "Natural",
+        "A" to 1, "A" to 2, "D" to 2, "D" to 3, "G" to 2, "G" to 3,
+        "B" to 2, "B" to 2, "E" to 3, "E" to 3
+    )
+    val violaBoiadeira = viola(
+        "viola-boiadeira", "Boiadeira",
+        "G" to 1, "G" to 2, "D" to 2, "D" to 3, "F♯" to 2, "F♯" to 3,
+        "A" to 2, "A" to 2, "D" to 3, "D" to 3
+    )
+    val violaRioAcima = viola(
+        "viola-rio-acima", "Rio Acima",
+        "E" to 2, "E" to 3, "C" to 3, "C" to 4, "G" to 3, "G" to 4,
+        "E" to 3, "E" to 3, "C" to 4, "C" to 4
+    )
+
     val all = listOf(
         guitar6Standard, guitar6EbStandard, guitar6DropD, guitar6DStandard,
         guitar6DropC, guitar6OpenG, guitar6OpenD, guitar6Dadgad,
         guitar7Standard, guitar7DropA, guitar7DropGSharp, guitar7AStandard,
         guitar7DropG, guitar7AllFourths, guitar8Standard, guitar12Standard,
-        ukuleleHighG, ukuleleLowG
+        ukuleleHighG, ukuleleLowG,
+        violaCebolaoD, violaCebolaoE, violaRioAbaixo, violaNatural,
+        violaBoiadeira, violaRioAcima
     )
 
     fun forInstrument(instrument: InstrumentDefinition): List<TuningDefinition> =
