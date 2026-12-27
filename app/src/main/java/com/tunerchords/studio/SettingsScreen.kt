@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.tunerchords.studio.core.instruments.HeadstockLayoutFactory
 import com.tunerchords.studio.core.instruments.InstrumentCatalog
 import com.tunerchords.studio.core.instruments.InstrumentDefinition
+import com.tunerchords.studio.core.instruments.InstrumentFamily
 import com.tunerchords.studio.core.instruments.TuningCatalog
 import com.tunerchords.studio.core.instruments.TuningDefinition
 import kotlinx.coroutines.launch
@@ -127,7 +128,7 @@ fun SettingsScreen(
                     options = instruments.map { it.displayName },
                     onSelected = { name ->
                         val next = instruments.first { it.displayName == name }
-                        val nextTuningId = TuningCatalog.forInstrument(next).firstOrNull()?.id.orEmpty()
+                        val nextTuningId = if (next.family == InstrumentFamily.VIOLA_CAIPIRA) ""\n                            else TuningCatalog.forInstrument(next).firstOrNull()?.id.orEmpty()
                         val nextPresetId = HeadstockLayoutFactory.supportedPresets(next).firstOrNull()?.id.orEmpty()
                         scope.launch {
                             AppPreferencesRepository.updateInstrumentSetup(
@@ -139,12 +140,12 @@ fun SettingsScreen(
             }
             SettingsInfoRow(
                 title = "Afinação",
-                subtitle = selectedTuning?.displayName ?: "Nenhuma afinação cadastrada",
+                subtitle = selectedTuning?.displayName\n                    ?: if (tunings.isEmpty()) "Nenhuma afinação cadastrada" else "Selecione uma afinação",
                 trailing = if (tunings.isEmpty()) "—" else "Alterar"
             ) {
                 if (tunings.isNotEmpty()) {
                     SelectionMenu(
-                        selected = selectedTuning?.displayName ?: tunings.first().displayName,
+                        selected = selectedTuning?.displayName ?: "Selecione uma afinação",
                         options = tunings.map { it.displayName },
                         onSelected = { name ->
                             val nextId = tunings.first { it.displayName == name }.id
