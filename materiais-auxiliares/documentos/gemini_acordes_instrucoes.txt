@@ -1,0 +1,84 @@
+ORIENTAÇÕES PARA O GEMINI — TELA ACORDES
+Projeto: Tuner & Chords Studio (Android / Kotlin / Jetpack Compose)
+Repositório: https://github.com/axisogai/Tuner-Chords-Studio
+Branch de referência do código: main (não faça commits nem tente acessar o GitHub; os arquivos e imagens precisam ser anexados pelo usuário).
+
+OBJETIVO
+Revisar e produzir o código de interface da área Acordes, com fidelidade estrita às imagens oficiais anexadas. A área inclui:
+1. Dicionário de Acordes (busca, fundamental, famílias/fórmulas e lista de digitações).
+2. Detalhe do acorde no braço do instrumento (diagrama tradicional e braço completo).
+
+REGRA VISUAL OBRIGATÓRIA
+- Antes de escrever código, examine TODAS as imagens de referência anexadas e identifique quais mostram a tela Acordes e quais mostram o detalhe.
+- As imagens oficiais são a fonte de verdade para hierarquia, proporções, alinhamento, espaçamento, cores, tipografia, cartões, chips, diagramas, ícones e densidade visual.
+- Não invente componentes, seções, textos, botões, cores, ilustrações ou funcionalidades que não estejam nas referências ou no comportamento atual.
+- Não use um layout genérico do Material 3 no lugar do desenho mostrado nas imagens.
+- Não redesenhe a Home nem o Afinador. Essas telas já foram tratadas/aprovadas e estão fora do escopo.
+- Se alguma região estiver ilegível ou não houver referência visual suficiente, preserve a solução atual em vez de adivinhar.
+
+ARQUIVOS DE REFERÊNCIA VISUAL (anexar ao Gemini)
+Pasta: materiais-auxiliares/documentos/
+- 1798118070253.jpg
+- 1798118081864.jpg
+- 1798118086956.jpg
+- 1798118093942.jpg
+- 1798118098266.jpg
+- 1798118107280.jpg (referência da Home; usar apenas para consistência geral, NÃO copiar o layout)
+- 1798118111457.jpg
+
+O usuário precisa anexar essas imagens ao Gemini, pois o Gemini não tem acesso ao GitHub. Peça para ele comparar visualmente as telas e não presumir que a Home seja a tela Acordes.
+
+ARQUIVOS DE CÓDIGO QUE DEVEM SER ENTREGUES COMPLETOS
+1. app/src/main/java/com/tunerchords/studio/ChordDictionaryScreen.kt
+2. app/src/main/java/com/tunerchords/studio/ChordDetailFretboardScreen.kt
+
+CONTEXTO DO CÓDIGO EXISTENTE
+A implementação atual já possui lógica funcional importante. Use os arquivos atuais anexados como base e faça uma revisão de interface, não uma reimplementação do domínio.
+- ChordDictionaryScreen já integra AppPreferencesRepository, InstrumentCatalog, TuningCatalog, ChordShapeDatabase, ChordFormulaCatalog, ChordSearchQuery, ChordFingeringGenerator, ChordVoicingAnalyzer e callback onOpenDetail.
+- A busca reconhece nomes/fórmulas e atualiza fundamental/fórmula selecionadas.
+- Há grupos de fórmulas e filtros de inversão; as digitações são carregadas do banco offline quando disponíveis e, caso contrário, calculadas.
+- ChordDetailFretboardScreen já recebe rootNote, formula, fingering, instrument e tuning; possui alternância diagrama tradicional/braço completo, destro/canhoto, rótulos Ambos/Topo/Base e persistência de favoritos.
+- Os diagramas são calculados a partir de dados musicais e do instrumento; não devem ser substituídos por imagens estáticas.
+- O projeto suporta instrumentos com cursos e cordas físicas, incluindo guitarra, violão de 12 cordas, ukulele e viola caipira. Não codifique a tela assumindo sempre seis cordas.
+
+REGRAS DE PRESERVAÇÃO — NÃO NEGOCIÁVEIS
+- Preserve assinaturas públicas, parâmetros, callbacks, rotas e contratos usados por MainActivity.
+- Preserve estados e comportamento de busca, seleção de fundamental, seleção de família/fórmula, inversões, filtragem, geração/ordenação de digitações e abertura do detalhe.
+- Preserve carregamento offline e fallback do ChordShapeDatabase para ChordFingeringGenerator.
+- Preserve compatibilidade com instrumento, afinação, cursos e cordas físicas.
+- Preserve alternância entre diagrama tradicional e braço completo, destro/canhoto, rótulos Ambos/Topo/Base, favorito e simplificação.
+- Não remova ou altere lógica musical, cálculos de notas, pitch classes, validação de posições, dedos, pestanas, inversões ou dificuldade.
+- Não introduza dependência de rede, login ou bibliotecas novas.
+- Não altere MainActivity, navegação, banco de dados, modelos, catálogo de fórmulas, gerador, datasets ou outras telas.
+- Não mude cores globais/tema para resolver um problema local. Use tokens StudioColors e MaterialTheme já existentes.
+- Não adicione conteúdo de cifras/músicas: esse módulo é futuro e está fora desta tela.
+
+REQUISITOS DE INTERFACE E RESPONSIVIDADE
+- Reproduza a composição visual das imagens anexadas, inclusive ordem e densidade dos elementos.
+- Faça a tela funcionar em retrato e paisagem, com rolagem adequada e sem sobreposição/corte.
+- Não reduza diagramas a ponto de perder legibilidade; se necessário, use rolagem horizontal no braço completo, preservando proporções.
+- Em instrumentos com cursos duplos, represente corretamente cada corda física e sua relação com o curso.
+- Mantenha estados selecionados visualmente claros e consistentes com a referência.
+- Respeite tamanho de fonte e áreas de toque acessíveis sem descaracterizar o layout.
+- Não substitua informação existente por textos genéricos ou placeholders.
+- Não exiba dedos quando a fonte de dados não fornece essa informação; preserve a distinção entre cordas soltas, pressionadas e abafadas.
+
+VALIDAÇÃO ANTES DE ENTREGAR
+- Compare lado a lado o resultado com cada imagem oficial relevante.
+- Verifique busca por C, C#, Cb e acordes com extensões/alterações (incluindo Cadd9 e Caum, conforme catálogo e parser existentes).
+- Verifique mudança de fundamental, família, fórmula e inversão.
+- Verifique abertura do detalhe e retorno à lista.
+- Verifique diagrama tradicional, braço completo, destro/canhoto e rótulos Ambos/Topo/Base.
+- Verifique salvar/remover favorito e ação de simplificação sem quebrar seus callbacks.
+- Verifique guitarra de 6 cordas e ao menos um instrumento com número/configuração diferente de seis cordas usando dados sintéticos/automatizados; não presuma que o usuário possui fisicamente todos os instrumentos.
+- Garanta que não haja regressões em cálculos, busca, persistência ou navegação.
+
+FORMATO DA RESPOSTA
+Entregue os DOIS arquivos Kotlin completos, não apenas trechos ou pseudocódigo. Para cada arquivo, informe:
+1. caminho exato;
+2. código completo;
+3. resumo objetivo das mudanças exclusivamente visuais;
+4. lista de funcionalidades preservadas;
+5. qualquer ponto que não pôde ser reproduzido fielmente por falta de referência (não invente solução).
+
+Não faça commit, não altere arquivos fora dos dois composables e não declare testes/build executados se não os executou.
