@@ -128,7 +128,7 @@ fun SettingsScreen(
                     options = instruments.map { it.displayName },
                     onSelected = { name ->
                         val next = instruments.first { it.displayName == name }
-                        val nextTuningId = if (next.family == InstrumentFamily.VIOLA_CAIPIRA) ""\n                            else TuningCatalog.forInstrument(next).firstOrNull()?.id.orEmpty()
+                        val nextTuningId = if (next.family == InstrumentFamily.VIOLA_CAIPIRA) "" else TuningCatalog.forInstrument(next).firstOrNull()?.id.orEmpty()
                         val nextPresetId = HeadstockLayoutFactory.supportedPresets(next).firstOrNull()?.id.orEmpty()
                         scope.launch {
                             AppPreferencesRepository.updateInstrumentSetup(
@@ -140,7 +140,7 @@ fun SettingsScreen(
             }
             SettingsInfoRow(
                 title = "Afinação",
-                subtitle = selectedTuning?.displayName\n                    ?: if (tunings.isEmpty()) "Nenhuma afinação cadastrada" else "Selecione uma afinação",
+                subtitle = selectedTuning?.displayName ?: if (tunings.isEmpty()) "Nenhuma afinação cadastrada" else "Selecione uma afinação",
                 trailing = if (tunings.isEmpty()) "—" else "Alterar"
             ) {
                 if (tunings.isNotEmpty()) {
