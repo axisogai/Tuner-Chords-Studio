@@ -121,7 +121,9 @@ object ChordFingeringGenerator {
         val flattenedPitches = instrument.courses
             .sortedBy { it.order }
             .flatMap { course -> course.strings.sortedBy { it.orderInCourse }.map { it.pitch } }
-        if (flattenedPitches.size != tuning.physicalStringPitches.size || flattenedPitches.any { it == null }) {
+        // Course pitch metadata may be unset for configurable instruments such as
+        // viola caipira. The selected tuning is the authoritative source of pitches.
+        if (flattenedPitches.size != tuning.physicalStringPitches.size) {
             return emptyList()
         }
 

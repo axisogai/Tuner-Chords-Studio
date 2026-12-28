@@ -1,7 +1,9 @@
 package com.tunerchords.studio.core.music
 
 import com.tunerchords.studio.core.instruments.InstrumentCatalog
+import com.tunerchords.studio.core.instruments.StringPitch
 import com.tunerchords.studio.core.instruments.TuningCatalog
+import com.tunerchords.studio.core.instruments.TuningDefinition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -54,6 +56,77 @@ class ChordFingeringGeneratorTest {
             assertEquals(6, shape.courses.size)
             assertEquals(6, shape.courses.map { it.courseNumber }.distinct().size)
             assertTrue(shape.courses.all { it.noteNames.size == 2 || it.fret == null })
+        }
+    }
+
+    @Test
+    fun twelveStringChordNotesStayMappedToEachPhysicalStringInItsCourse() {
+        val instrument = InstrumentCatalog.guitar12
+        val tuning = TuningCatalog.guitar12Standard
+        val shapes = ChordFingeringGenerator.generate(
+            instrument,
+            tuning,
+            "G",
+            ChordFormulaCatalog.major
+        )
+        val pitchClassByName = mapOf(
+            "C" to 0, "C♯" to 1, "D" to 2, "D♯" to 3, "E" to 4, "F" to 5,
+            "F♯" to 6, "G" to 7, "G♯" to 8, "A" to 9, "A♯" to 10, "B" to 11
+        )
+
+        assertTrue(shapes.isNotEmpty())
+        shapes.forEach { shape ->
+            var physicalIndex = 0
+            instrument.courses.sortedBy { it.order }.forEachIndexed { courseIndex, definition ->
+                val physicalPitches = definition.strings
+                    .sortedBy { it.orderInCourse }
+                    .map { tuning.physicalStringPitches[physicalIndex++] }
+                val fingering = shape.courses[courseIndex]
+                if (fingering.fret != null) {
+                    val expectedPitchClasses = physicalPitches.map {
+                        (pitchClassByName.getValue(it.noteName) + fingering.fret) % 12
+                    }.toSet()
+                    val actualPitchClasses = fingering.noteNames
+                        .map { pitchClassByName.getValue(it) }
+                        .toSet()
+                    assertEquals(expectedPitchClasses, actualPitchClasses)
+                    assertEquals(physicalPitches.size, fingering.noteNames.size)
+                }
+            }
+            assertEquals(tuning.physicalStringPitches.size, physicalIndex)
+        }
+    }
+
+    @Test
+    fun configuredViolaCaipiraTemplateGeneratesFiveDoubleCourseVoicings() {
+        val instrument = InstrumentCatalog.violaCaipira
+        // Synthetic test tuning only: the product template intentionally has no
+        // default viola tuning until the user chooses one.
+        val tuning = TuningDefinition(
+            id = "test-viola-configured",
+            instrumentId = instrument.id,
+            displayName = "Afinação sintética de teste",
+            physicalStringPitches = listOf(
+                StringPitch("E", 2), StringPitch("E", 3),
+                StringPitch("A", 2), StringPitch("A", 3),
+                StringPitch("D", 3), StringPitch("D", 4),
+                StringPitch("G", 3), StringPitch("G", 4),
+                StringPitch("B", 3), StringPitch("B", 3)
+            )
+        )
+
+        val shapes = ChordFingeringGenerator.generate(
+            instrument,
+            tuning,
+            "G",
+            ChordFormulaCatalog.major
+        )
+
+        assertTrue("Expected generated viola caipira voicings", shapes.isNotEmpty())
+        shapes.forEach { shape ->
+            assertEquals(5, shape.courses.size)
+            assertTrue(shape.courses.all { it.noteNames.size == 2 || it.fret == null })
+            assertTrue(shape.coveredPitchClasses.containsAll(setOf(7, 11, 2)))
         }
     }
 
@@ -132,6 +205,55 @@ class ChordFingeringGeneratorTest {
         assertTrue("Expected eight-course voicings", eight.isNotEmpty())
         assertTrue(seven.all { it.courses.size == 7 })
         assertTrue(eight.all { it.courses.size == 8 })
+    }
+
+    @Test
+    fun sevenAndEightStringChordNotesStayMappedToTheirOwnCourses() {
+        val cases = listOf(
+            InstrumentCatalog.guitar7 to TuningCatalog.guitar7Standard,
+            InstrumentCatalog.guitar8 to TuningCatalog.guitar8Standard
+        )
+        val allowedNotes = setOf("G", "B", "D")
+
+        cases.forEach { (instrument, tuning) ->
+            val shapes = ChordFingeringGenerator.generate(
+                instrument,
+                tuning,
+                "G",
+                ChordFormulaCatalog.major
+            )
+            assertTrue("Expected ${instrument.displayName} voicings", shapes.isNotEmpty())
+            shapes.forEach { shape ->
+                assertEquals(instrument.courses.size, shape.courses.size)
+                assertEquals(
+                    instrument.courses.size,
+                    shape.courses.map { it.courseNumber }.distinct().size
+                )
+                val pitchClassByName = mapOf(
+                    "C" to 0, "C♯" to 1, "D" to 2, "D♯" to 3, "E" to 4, "F" to 5,
+                    "F♯" to 6, "G" to 7, "G♯" to 8, "A" to 9, "A♯" to 10, "B" to 11
+                )
+                var physicalIndex = 0
+                shape.courses.forEachIndexed { courseIndex, course ->
+                    assertTrue(course.noteNames.all { it in allowedNotes })
+                    val physicalStrings = instrument.courses.sortedBy { it.order }[courseIndex]
+                        .strings.sortedBy { it.orderInCourse }
+                    val openPitches = physicalStrings.map {
+                        tuning.physicalStringPitches[physicalIndex++]
+                    }
+                    if (course.fret != null) {
+                        val expected = openPitches.map {
+                            (pitchClassByName.getValue(it.noteName) + course.fret) % 12
+                        }.toSet()
+                        assertEquals(
+                            expected,
+                            course.noteNames.map { pitchClassByName.getValue(it) }.toSet()
+                        )
+                    }
+                }
+                assertEquals(tuning.physicalStringPitches.size, physicalIndex)
+            }
+        }
     }
 
     @Test
