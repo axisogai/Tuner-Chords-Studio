@@ -1,0 +1,713 @@
+# CONTEXTO DE CÓDIGO — TELA AFINADOR
+# Snapshot do branch main após merge da Home aprovada.
+# Objetivo: fornecer ao Gemini o código real atual; não editar diretamente este arquivo.
+# Fonte principal: app/src/main/java/com/tunerchords/studio/MainActivity.kt
+# TunerScreen foi extraída sem alterações; os helpers abaixo também são cópias do main.
+
+===== TunerScreen (extraída de MainActivity.kt) =====
+@Composable
+private fun TunerScreen(initialStrobeMode: Boolean = false) {
+    val context = LocalContext.current
+    val historyScope = rememberCoroutineScope()
+    val preferencesFlow = remember(context) { AppPreferencesRepository.observe(context) }
+    val appPreferences by preferencesFlow.collectAsState(initial = AppPreferences())
+    val referenceA4Hz = appPreferences.referenceA4Hz.toDouble()
+    val instrument = InstrumentCatalog.all.firstOrNull { it.id == appPreferences.instrumentId }
+        ?: InstrumentCatalog.guitar6
+    val selectedTuning = TuningCatalog.forInstrument(instrument)
+        .firstOrNull { it.id == appPreferences.tuningId }
+        ?: TuningCatalog.forInstrument(instrument).firstOrNull()
+    val readingState = remember { mutableStateOf<TunerReading?>(null) }
+    var status by rememberSaveable { mutableStateOf("Pronto para afinar") }
+    var isRunning by rememberSaveable { mutableStateOf(false) }
+    var strobeMode by rememberSaveable { mutableStateOf(initialStrobeMode) }
+    var matrixMode by rememberSaveable { mutableStateOf(false) }
+    var selectedStringNumber by rememberSaveable { mutableStateOf(0) }
+    var stringMenuExpanded by remember { mutableStateOf(false) }
+    val stringCount = selectedTuning?.physicalStringPitches?.size ?: 0
+    val effectiveStringNumber = selectedStringNumber.takeIf { it in 1..stringCount } ?: 0
+
+    val controller = remember(context, referenceA4Hz) {
+        TunerController(
+            context = context,
+            onReading = { readingState.value = it },
+            onError = { message ->
+                isRunning = false
+                status = message
+            },
+            referenceA4Hz = referenceA4Hz
+        )
+    }
+    val currentController by rememberUpdatedState(controller)
+
+    fun beginCapture() {
+        try {
+            readingState.value = null
+            controller.start()
+            isRunning = true
+            status = "Ouvindo… toque uma corda"
+        } catch (error: Throwable) {
+            isRunning = false
+            status = error.message ?: "Não foi possível iniciar o microfone."
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) beginCapture()
+        else status = "Permissão do microfone negada. Autorize para usar o afinador."
+    }
+
+    DisposableEffect(controller) {
+        onDispose {
+            currentController.close()
+        }
+    }
+
+    val reading = readingState.value
+    val stringMatch = reading?.let { current ->
+        selectedTuning?.let {
+            TuningStringMatcher.match(
+                current.frequencyHz,
+                it,
+                referenceA4Hz,
+                physicalStringNumber = effectiveStringNumber.takeIf { number -> number > 0 }
+            )
+        }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(StudioColors.Background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Afinador", style = MaterialTheme.typography.headlineMedium,
+                    color = StudioColors.TextPrimary)
+                Text(
+                    "${instrument.displayName} · ${selectedTuning?.displayName ?: "Afinação não definida"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = StudioColors.TextSecondary
+                )
+            }
+            Surface(
+                color = if (isRunning) Color(0xFF163329) else StudioColors.CardSurface,
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, if (isRunning) Color(0xFF235343) else StudioColors.SubtleBorder)
+            ) {
+                Text(
+                    if (isRunning) "Ouvindo" else "Offline",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    color = if (isRunning) StudioColors.TunedGreen else StudioColors.TextSecondary,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (strobeMode) {
+                OutlinedButton(onClick = { strobeMode = false }, modifier = Modifier.weight(1f)) {
+                    Text("Cromático")
+                }
+                Button(onClick = { strobeMode = true }, modifier = Modifier.weight(1f)) {
+                    Text("Estroboscópico")
+                }
+            } else {
+                Button(onClick = { strobeMode = false }, modifier = Modifier.weight(1f)) {
+                    Text("Cromático")
+                }
+                OutlinedButton(onClick = { strobeMode = true }, modifier = Modifier.weight(1f)) {
+                    Text("Estroboscópico")
+                }
+            }
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = StudioColors.CardSurface,
+            border = BorderStroke(1.dp, StudioColors.SubtleBorder)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Text(status, style = MaterialTheme.typography.labelMedium,
+                    color = StudioColors.TextSecondary)
+                Text(
+                    text = reading?.let { it.noteName + it.octave } ?: "—",
+                    style = MaterialTheme.typography.displayLarge,
+                    color = StudioColors.LavenderInteractive
+                )
+                Text(
+                    text = reading?.let { "%.2f Hz".format(it.frequencyHz) } ?: "Aguardando som",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = StudioColors.TextPrimary
+                )
+                Text(
+                    text = reading?.let {
+                        val direction = when {
+                            it.cents > 0.5 -> "acima"
+                            it.cents < -0.5 -> "abaixo"
+                            else -> "afinado"
+                        }
+                        "%+.1f cents · %s".format(it.cents, direction)
+                    } ?: "Toque uma corda perto do microfone",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (reading != null && kotlin.math.abs(reading.cents) <= 0.5)
+                        StudioColors.TunedGreen else StudioColors.TextSecondary
+                )
+                Text(
+                    text = when {
+                        selectedTuning == null -> "Selecione instrumento e afinação nas configurações"
+                        reading == null -> "Corda: aguardando leitura"
+                        stringMatch == null -> "Corda: nenhuma corda solta próxima nesta afinação"
+                        stringMatch.equivalentPhysicalStringNumbers.size > 1 ->
+                            "Cordas ${stringMatch.equivalentPhysicalStringNumbers.sorted().joinToString("/")} · ${stringMatch.noteName}${stringMatch.octave} (frequência compartilhada)"
+                        else -> "${stringMatch.physicalStringNumber}ª corda · ${stringMatch.noteName}${stringMatch.octave} · ${"%+.1f".format(stringMatch.centsFromOpenString)} cents"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = StudioColors.TextSecondary
+                )
+                Text(
+                    text = reading?.let {
+                        "Estabilidade: ${(it.confidence * 100).toInt()}% · Sinal: ${"%.0f".format(it.signalLevelDbfs)} dBFS"
+                    } ?: "Referência A4 = ${"%.0f".format(referenceA4Hz)} Hz",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = StudioColors.TextSecondary
+                )
+                if (strobeMode) {
+                    StrobeTunerIndicator(
+                        cents = reading?.cents,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        text = when {
+                            reading == null -> "Aguardando uma nota estável"
+                            kotlin.math.abs(reading.cents) <= 0.35 -> "Estável · afinado"
+                            reading.cents > 0.0 -> "Movimento para agudo"
+                            else -> "Movimento para grave"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = StudioColors.TextSecondary
+                    )
+                }
+            }
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
+                OutlinedButton(
+                    onClick = { stringMenuExpanded = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = stringCount > 0
+                ) {
+                    Text(
+                        if (effectiveStringNumber == 0) "Corda: automática"
+                        else "Acompanhar ${effectiveStringNumber}ª"
+                    )
+                }
+                DropdownMenu(
+                    expanded = stringMenuExpanded,
+                    onDismissRequest = { stringMenuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Automática (qualquer corda)") },
+                        onClick = {
+                            selectedStringNumber = 0
+                            stringMenuExpanded = false
+                        }
+                    )
+                    (1..stringCount).forEach { number ->
+                        val pitch = selectedTuning!!.physicalStringPitches[stringCount - number]
+                        DropdownMenuItem(
+                            text = { Text("${number}ª corda · ${pitch.noteName}${pitch.octave}") },
+                            onClick = {
+                                selectedStringNumber = number
+                                stringMenuExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+            OutlinedButton(
+                onClick = { matrixMode = !matrixMode },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(if (matrixMode) "Ocultar matriz" else "Matriz de cordas")
+            }
+        }
+
+        if (matrixMode) {
+            TunerMatrixPanel(
+                instrument = instrument,
+                tuning = selectedTuning,
+                headstockPresetId = appPreferences.headstockPresetId,
+                reading = reading,
+                stringMatch = stringMatch,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        Button(
+            onClick = {
+                if (isRunning) {
+                    controller.stop()
+                    reading?.let { lastReading ->
+                        historyScope.launch {
+                            HistoryRepository.recordTuningSession(
+                                context = context,
+                                reading = lastReading,
+                                instrumentName = instrument.displayName,
+                                tuningName = selectedTuning?.displayName ?: "",
+                                referenceA4Hz = referenceA4Hz,
+                                stringNumber = stringMatch?.physicalStringNumber,
+                                stringNote = stringMatch?.let { match -> match.noteName + match.octave }
+                            )
+                        }
+                    }
+                    isRunning = false
+                    status = "Afinador pausado"
+                } else if (
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.RECORD_AUDIO
+                    ) == PackageManager.PERMISSION_GRANTED
+                ) {
+                    beginCapture()
+                } else {
+                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (isRunning) "Parar afinador" else "Iniciar afinador")
+        }
+
+        OutlinedButton(
+            onClick = {
+                val report = AppDiagnostics.read()
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, "Diagnóstico - Tuner & Chords Studio")
+                    putExtra(Intent.EXTRA_TEXT, report)
+                }
+                context.startActivity(
+                    Intent.createChooser(shareIntent, "Compartilhar diagnóstico")
+                )
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Compartilhar diagnóstico")
+        }
+        Text(
+            "O relatório fica salvo somente no aparelho. Compartilhe-o aqui para investigarmos falhas.",
+            style = MaterialTheme.typography.bodySmall,
+            color = StudioColors.TextSecondary
+        )
+        Text(
+            "Dica: toque uma corda por vez e reduza o ruído ao redor para obter uma leitura mais estável.",
+            style = MaterialTheme.typography.bodySmall,
+            color = StudioColors.TextSecondary
+        )
+    }
+}
+
+===== app/src/main/java/com/tunerchords/studio/StrobeTunerIndicator.kt =====
+package com.tunerchords.studio
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.unit.dp
+import com.tunerchords.studio.core.audio.StrobeMotion
+import kotlin.math.ceil
+
+@Composable
+fun StrobeTunerIndicator(cents: Double?, modifier: Modifier = Modifier) {
+    val motion = StrobeMotion.fromCents(cents ?: 0.0)
+    val duration = if (motion.cyclesPerSecond > 0f) {
+        (1000f / motion.cyclesPerSecond).toInt().coerceAtLeast(250)
+    } else 1000
+    val transition = rememberInfiniteTransition(label = "strobe")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = duration),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "strobePhase"
+    )
+
+    Canvas(modifier = modifier.fillMaxWidth().height(76.dp)) {
+        val radius = CornerRadius(12.dp.toPx())
+        drawRoundRect(
+            color = Color(0xFF17212B),
+            cornerRadius = radius,
+            size = size
+        )
+        val barWidth = size.width / 18f
+        val pitchPeriod = barWidth * 2f
+        val shift = phase * pitchPeriod * motion.direction
+        clipRect {
+            var x = -pitchPeriod + shift
+            val count = ceil(size.width / pitchPeriod).toInt() + 3
+            repeat(count) {
+                drawRoundRect(
+                    color = Color(0xFF72E0B2),
+                    topLeft = Offset(x, size.height * 0.18f),
+                    size = Size(barWidth, size.height * 0.64f),
+                    cornerRadius = CornerRadius(3.dp.toPx())
+                )
+                x += pitchPeriod
+            }
+        }
+    }
+}
+
+
+===== app/src/main/java/com/tunerchords/studio/TunerMatrixPanel.kt =====
+package com.tunerchords.studio
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.tunerchords.studio.core.audio.TunerReading
+import com.tunerchords.studio.core.instruments.HeadstockLayoutFactory
+import com.tunerchords.studio.core.instruments.InstrumentDefinition
+import com.tunerchords.studio.core.instruments.TuningDefinition
+import com.tunerchords.studio.core.instruments.TuningStringMatch
+import kotlin.math.abs
+
+/**
+ * Visualizes the selected instrument's real courses and headstock.
+ * Only the string identified by the current monophonic pitch reading is marked active.
+ */
+@Composable
+fun TunerMatrixPanel(
+    instrument: InstrumentDefinition,
+    tuning: TuningDefinition?,
+    headstockPresetId: String,
+    reading: TunerReading?,
+    stringMatch: TuningStringMatch?,
+    modifier: Modifier = Modifier
+) {
+    val preset = HeadstockLayoutFactory.supportedPresets(instrument)
+        .firstOrNull { it.id == headstockPresetId }
+        ?: HeadstockLayoutFactory.supportedPresets(instrument).firstOrNull()
+    val layout = preset?.let { HeadstockLayoutFactory.create(instrument, it) }
+    val activeStringNumbers = stringMatch?.equivalentPhysicalStringNumbers?.toSet()
+        ?: stringMatch?.physicalStringNumber?.let(::setOf).orEmpty()
+    val allStrings = instrument.courses.sortedBy { it.order }
+        .flatMap { it.strings.sortedBy { string -> string.orderInCourse } }
+    val pitchByStringId = buildMap {
+        allStrings.forEachIndexed { index, string ->
+            tuning?.physicalStringPitches?.getOrNull(index)?.let { pitch ->
+                put(
+                    string.id,
+                    tuning.displayNoteNames?.getOrNull(index)?.let { display ->
+                        "$display${pitch.octave}"
+                    } ?: "${pitch.noteName}${pitch.octave}"
+                )
+            }
+        }
+    }
+    val activeStringIds = activeStringNumbers.mapNotNull { number ->
+        allStrings.getOrNull(allStrings.size - number)?.id
+    }.toSet()
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Surface(
+            color = StudioColors.CardSurface,
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    "Matriz de cordas",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = StudioColors.TextPrimary
+                )
+                Text(
+                    when {
+                        tuning == null -> "Selecione uma afinação compatível para identificar as cordas."
+                        reading == null -> "Toque uma corda para identificar sua posição na matriz."
+                        stringMatch == null -> "Leitura ativa, mas fora da faixa de uma corda solta desta afinação."
+                        stringMatch.equivalentPhysicalStringNumbers.size > 1 ->
+                            "Leitura atual: cordas ${stringMatch.equivalentPhysicalStringNumbers.sorted().joinToString("/")} · ${stringMatch.noteName}${stringMatch.octave} (mesma frequência; não distinguíveis)"
+                        else -> "Leitura atual: ${stringMatch.physicalStringNumber}ª corda · ${stringMatch.noteName}${stringMatch.octave}"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = StudioColors.TextSecondary
+                )
+                if (reading != null) {
+                    Text(
+                        "${"%.2f".format(reading.frequencyHz)} Hz · ${"%+.1f".format(reading.cents)} cents · estabilidade ${(reading.confidence * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = StudioColors.LavenderInteractive
+                    )
+                }
+            }
+        }
+
+        if (layout != null) {
+            Surface(
+                color = StudioColors.CardSurface,
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, StudioColors.SubtleBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        "Headstock · ${layout.displayName}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = StudioColors.TextPrimary
+                    )
+                    Canvas(Modifier.fillMaxWidth().height(190.dp)) {
+                        val centerX = size.width / 2f
+                        val boardWidth = size.width * 0.19f
+                        val boardHeight = size.height * 0.86f
+                        val top = (size.height - boardHeight) / 2f
+                        drawRoundRect(
+                            color = StudioColors.LavenderAccent,
+                            topLeft = Offset(centerX - boardWidth / 2f, top),
+                            size = Size(boardWidth, boardHeight),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(boardWidth / 2f)
+                        )
+                        drawRoundRect(
+                            color = StudioColors.LavenderInteractive,
+                            topLeft = Offset(centerX - boardWidth / 2f, top),
+                            size = Size(boardWidth, boardHeight),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(boardWidth / 2f),
+                            style = Stroke(width = 2.dp.toPx())
+                        )
+                        layout.pegs.forEach { peg ->
+                            val pegX = size.width * peg.normalizedX
+                            val pegY = top + boardHeight * peg.normalizedY
+                            val isActive = peg.physicalStringId in activeStringIds
+                            val pegColor = if (isActive) StudioColors.TunedGreen else StudioColors.TextSecondary
+                            drawLine(
+                                color = pegColor,
+                                start = Offset(centerX, pegY),
+                                end = Offset(pegX, pegY),
+                                strokeWidth = if (isActive) 3.dp.toPx() else 1.5.dp.toPx()
+                            )
+                            drawCircle(
+                                color = pegColor,
+                                radius = if (isActive) 9.dp.toPx() else 6.dp.toPx(),
+                                center = Offset(pegX, pegY)
+                            )
+                            if (isActive) {
+                                drawCircle(
+                                    color = StudioColors.TextPrimary,
+                                    radius = 12.dp.toPx(),
+                                    center = Offset(pegX, pegY),
+                                    style = Stroke(width = 2.dp.toPx())
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        "Verde = corda identificada pela leitura atual.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = StudioColors.TextSecondary
+                    )
+                }
+            }
+        }
+
+        instrument.courses.sortedByDescending { it.order }.forEachIndexed { displayIndex, course ->
+            val courseStrings = course.strings.sortedByDescending { it.orderInCourse }
+            val courseIsActive = courseStrings.any { it.id in activeStringIds }
+            Surface(
+                color = if (courseIsActive) Color(0xFF18352B) else StudioColors.CardSurface,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(
+                    1.dp,
+                    if (courseIsActive) StudioColors.TunedGreen else StudioColors.SubtleBorder
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "${instrument.courses.size - displayIndex}º curso",
+                            fontWeight = FontWeight.SemiBold,
+                            color = StudioColors.TextPrimary
+                        )
+                        Text(
+                            if (courseIsActive) "LEITURA ATUAL" else "AGUARDANDO LEITURA",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (courseIsActive) StudioColors.TunedGreen else StudioColors.TextSecondary
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        courseStrings.forEach { string ->
+                            val index = allStrings.indexOfFirst { it.id == string.id }
+                            val stringNumber = allStrings.size - index
+                            val isActive = string.id in activeStringIds
+                            val pitchLabel = pitchByStringId[string.id] ?: "—"
+                            Surface(
+                                color = if (isActive) StudioColors.TunedGreen.copy(alpha = 0.16f)
+                                    else StudioColors.Background,
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isActive) StudioColors.TunedGreen else StudioColors.SubtleBorder
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        "${stringNumber}ª corda",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = StudioColors.TextSecondary
+                                    )
+                                    Text(
+                                        pitchLabel,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isActive) StudioColors.TunedGreen else StudioColors.TextPrimary
+                                    )
+                                    Text(
+                                        if (isActive) "Detectada" else "—",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isActive) StudioColors.TunedGreen else StudioColors.TextSecondary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            "O detector atual analisa uma frequência fundamental por vez. As demais cordas permanecem aguardando leitura; esta matriz não representa detecção polifônica simultânea.",
+            style = MaterialTheme.typography.bodySmall,
+            color = StudioColors.TextSecondary
+        )
+    }
+}
+
+
+===== app/src/main/java/com/tunerchords/studio/TunerChordsTheme.kt =====
+package com.tunerchords.studio
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+
+/**
+ * Paleta visual do Tuner & Chords Studio.
+ *
+ * O violeta escuro é usado em superfícies de destaque; a cor primária
+ * permanece clara para manter contraste em botões, ícones e estados ativos.
+ */
+object StudioColors {
+    val Background = Color(0xFF121316)
+    val CardSurface = Color(0xFF1C1E22)
+    val LavenderAccent = Color(0xFF4E4A66)
+    val SubtleBorder = Color(0xFF34373D)
+    val TextPrimary = Color(0xFFF1F2F5)
+    val TextSecondary = Color(0xFF9EA3AE)
+    val TunedGreen = Color(0xFF34D399)
+    val WarningAmber = Color(0xFFF59E0B)
+
+    // Contraste adequado para conteúdo interativo sobre superfícies escuras.
+    val LavenderInteractive = Color(0xFFB7A2FF)
+    val LavenderOnInteractive = Color(0xFF24134F)
+    val LavenderContainerText = Color(0xFFE9DEFF)
+}
+
+private val StudioColorScheme = darkColorScheme(
+    primary = StudioColors.LavenderInteractive,
+    onPrimary = StudioColors.LavenderOnInteractive,
+    primaryContainer = StudioColors.LavenderAccent,
+    onPrimaryContainer = StudioColors.LavenderContainerText,
+    secondary = Color(0xFFB9B1D0),
+    onSecondary = Color(0xFF292438),
+    secondaryContainer = Color(0xFF34313F),
+    onSecondaryContainer = StudioColors.TextPrimary,
+    tertiary = StudioColors.TunedGreen,
+    onTertiary = Color(0xFF003826),
+    background = StudioColors.Background,
+    onBackground = StudioColors.TextPrimary,
+    surface = StudioColors.CardSurface,
+    onSurface = StudioColors.TextPrimary,
+    surfaceVariant = Color(0xFF25282D),
+    onSurfaceVariant = StudioColors.TextSecondary,
+    outline = StudioColors.SubtleBorder,
+    outlineVariant = Color(0xFF2B2E34),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005)
+)
+
+@Composable
+fun TunerChordsTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = StudioColorScheme,
+        content = content
+    )
+}
