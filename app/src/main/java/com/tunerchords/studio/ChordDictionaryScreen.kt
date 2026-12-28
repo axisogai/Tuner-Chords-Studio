@@ -998,3 +998,56 @@ private fun SelectedChordFingerings(
                                                                 subtitle = "$instrumentName · ${tuningName ?: "Afinação não definida"}",
                                                                 details = "${fingering.fretNotation} · ${voicingAnalysis.description}"
                                                             )
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    ) {
+                                        Text(
+                                            if (isVoicingFavorite) "★" else "☆",
+                                            color = MaterialTheme.colorScheme.primary,
+                                            style = MaterialTheme.typography.titleLarge
+                                        )
+                                    }
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    "$rootNote${formula.symbol}",
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    color = StudioColors.TextPrimary,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                )
+                                Text(
+                                    formula.name,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = StudioColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
+                            }
+                            ChordDiagram(fingering, stringLabels)
+                            OutlinedButton(onClick = { onOpenDetail(fingering) }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Ver braço completo")
+                            }
+                            Text(voicingAnalysis.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                            Text(fingering.fretNotation, style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                fingering.sourceLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+
+                        }
+                    }
+                }
+                }
+            }
+        }
+    }
+}
